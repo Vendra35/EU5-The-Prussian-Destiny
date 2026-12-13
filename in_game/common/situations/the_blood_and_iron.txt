@@ -1,0 +1,741 @@
+﻿the_blood_and_iron = {
+	monthly_spawn_chance = 100
+	can_start = {
+		# Prusya 2. Aşamayı daha önce İmparatora karşı KAYBETTİYSE, bu senaryo asla başlayamaz!
+		NOT = {
+			has_global_variable = PD_hegemony_lost
+		}
+		# Phase 3'ü başlatacak global değişken
+		has_game_rule = PD_blood_and_iron_mechanic_enabled
+		has_global_variable = blood_and_iron_active
+		# PRU veya NGC'den en az biri var olmalı
+		OR = {
+			country_exists = c:PRU
+			country_exists = c:NGC
+		}
+		# France is no longer required: on_start chooses the Rival, and with no
+		# Rival at all the Ems Dispatch proclaims the Empire (docs/RIVAL-DESIGN.md).
+		# PRU veya NGC (hangisi aktifse) barışta olmalı
+		NOT = {
+			any_country = {
+				# tag = never resolves c:TAG: PRU is consumed when the Confederation forms, and
+				# `this = c:PRU` here threw once per country per month (1,961 lines, 1.4.5 run).
+				OR = {
+					tag = PRU
+					tag = NGC
+				}
+				at_war = yes
+			}
+		}
+		# --- DİNAMİK TARİH KİLİDİ ---
+		OR = {
+			# Durum B: Frontloaded (Hızlı) Mod
+			AND = {
+				has_game_rule = PD_timeline_frontloaded
+				current_date > 1638.1.1
+			}
+			# Durum C: Strict Historical Mod
+			AND = {
+				has_game_rule = PD_timeline_strict_historical
+				current_date > 1751.1.1
+			}
+		}
+	}
+	visible = {
+		OR = {
+			# One guard per tag, and each guard's limit covers exactly the tag
+			# its body names. The old single OR-limit was satisfied by c:NGC
+			# alone, and the body then compared against c:PRU as well - so once
+			# Prussia became the Confederation every evaluation threw
+			# "Invalid right side during comparison 'c'" (jomini_script_system.cpp:252).
+			# The optional operator does not help here: it guards the LEFT side,
+			# and the invalid scope is on the right. Shape matches this mod's own
+			# brandenburg_rise.txt:10-20 and vanilla
+			# rise_of_the_ottomans.txt:21-30; "this ?= c:TAG" inside such a guard
+			# is vanilla scripted_triggers/religion_triggers.txt:299-304.
+			trigger_if = {
+				limit = {
+					country_exists = c:PRU
+				}
+				OR = {
+					this ?= c:PRU
+					is_neighbor_of = c:PRU
+					is_rival_of = c:PRU
+				}
+			}
+			trigger_if = {
+				limit = {
+					country_exists = c:NGC
+				}
+				OR = {
+					this ?= c:NGC
+					is_neighbor_of = c:NGC
+					is_rival_of = c:NGC
+				}
+			}
+			PD_is_bi_rival = yes
+			has_presence_in = continent:europe
+		}
+	}
+	# --- SITUATION BİTİRME KONTROLÜ ---
+	# How the situation ends: 1.4's outcome blocks (see brandenburg_rise.txt).
+	# Every ending shares on_ended; nothing is branch-specific here. The
+	# proclamation stands first.
+	outcome = {
+		name = "PD_bi_outcome_empire"
+		desc = "PD_bi_outcome_empire_desc"
+		trigger = {
+			custom_tooltip = {
+				text = blood_and_iron_victory_tt
+				has_global_variable = german_empire_formed
+			}
+		}
+	}
+	# The Rival has halted the unification.
+	outcome = {
+		name = "PD_bi_outcome_defeat"
+		desc = "PD_bi_outcome_defeat_desc"
+		trigger = {
+			custom_tooltip = {
+				text = blood_and_iron_defeat_tt
+				has_global_variable = blood_and_iron_lost
+			}
+		}
+	}
+	# Neither Prussia nor the Confederation exists any longer.
+	outcome = {
+		name = "PD_bi_outcome_germany_gone"
+		desc = "PD_bi_outcome_germany_gone_desc"
+		trigger = {
+			custom_tooltip = {
+				text = blood_and_iron_ngc_destroyed_tt
+				NOT = {
+					OR = {
+						country_exists = c:PRU
+						country_exists = c:NGC
+					}
+				}
+			}
+		}
+	}
+	# The Rival destroyed or absorbed after the Ems Dispatch.
+	outcome = {
+		name = "PD_bi_outcome_rival_gone"
+		desc = "PD_bi_outcome_rival_gone_desc"
+		trigger = {
+			custom_tooltip = {
+				text = blood_and_iron_fra_destroyed_tt
+				has_global_variable = ems_dispatch_fired
+				trigger_if = {
+					limit = {
+						has_global_variable = PD_bi_rival
+					}
+					NOT = {
+						country_exists = global_var:PD_bi_rival
+					}
+				}
+				trigger_else_if = {
+					limit = {
+						has_global_variable = PD_bi_no_rival
+					}
+					always = no
+				}
+				trigger_else = {
+					NOT = {
+						country_exists = c:FRA
+					}
+				}
+			}
+		}
+		# 5.1.0: with the Rival wiped off the map after Ems nobody is left to
+		# stop the unification, so the Empire is proclaimed here as it is at 100
+		# with no Rival (the proclamation event .306). The German power first,
+		# then whichever of the two tags still stands. An outcome's immediate
+		# firing an event is vanilla's shape (fall_of_delhi.txt:26); the ?= forms
+		# keep a tooltip walk quiet when a tag is gone.
+		immediate = {
+			if = {
+				limit = {
+					has_variable = PD_bi_german_power
+					country_exists = var:PD_bi_german_power
+				}
+				var:PD_bi_german_power ?= {
+					trigger_event_non_silently = pd_brandenburg.306
+				}
+			}
+			else_if = {
+				limit = {
+					country_exists = c:NGC
+				}
+				c:NGC ?= {
+					trigger_event_non_silently = pd_brandenburg.306
+				}
+			}
+			else_if = {
+				limit = {
+					country_exists = c:PRU
+				}
+				c:PRU ?= {
+					trigger_event_non_silently = pd_brandenburg.306
+				}
+			}
+		}
+	}
+	# Three attempts at war and no decisive treaty.
+	outcome = {
+		name = "PD_bi_outcome_stalemate"
+		desc = "PD_bi_outcome_stalemate_desc"
+		trigger = {
+			custom_tooltip = {
+				text = blood_and_iron_stalemate_tt
+				# Ems Telgrafı çoktan patlamış olmalı (Yani Kan ve Demir aşamasına geçilmiş olmalı)
+				has_global_variable = ems_dispatch_fired
+				# Özel zafer veya yıkım antlaşmaları KULLANILMAMIŞ olmalı
+				NOT = {
+					has_global_variable = german_empire_formed
+				}
+				NOT = {
+					has_global_variable = blood_and_iron_lost
+				}
+				# Savaş bitmiş olmalı (the Rival no longer at war with the German power)
+				trigger_if = {
+					limit = {
+						has_variable = PD_bi_german_power
+						has_global_variable = PD_bi_rival
+					}
+					var:PD_bi_german_power = {
+						NOT = {
+							is_at_war_with = global_var:PD_bi_rival
+						}
+					}
+				}
+				trigger_else_if = {
+					limit = {
+						has_variable = PD_bi_german_power
+						NOT = {
+							has_global_variable = PD_bi_no_rival
+						}
+						country_exists = c:FRA
+					}
+					var:PD_bi_german_power = {
+						NOT = {
+							is_at_war_with = c:FRA
+						}
+					}
+				}
+				trigger_else = {
+					always = yes
+				}
+				# Tansiyon 200'ü geçmiş olmalı!
+				# (Ems 100'de patlıyor. Bu, savaş kararı verildikten sonra oyunda en az 8-9 yıl geçmiş demek.
+				# Oyuncu Fransa Event 304'te "Savaşı Erteleyeceğim (5 Yıl)" seçeneğini seçerse, Situation'ın erken kapanmasını KESİNLİKLE engeller!)
+				var:PD_franco_prussian_tension > 450
+			}
+		}
+	}
+	# 5.1.0: the tension is a declared variable, as 1.4's own situations keep
+	# theirs (golden_century.txt:73): the engine applies monthly_change itself,
+	# draws the gauge, its name and the change breakdown in the panel
+	# (GetVariableSpec), and the variable stays an ordinary var: for every
+	# reader below. Base +1 a month, as it has been since 3.0.0; the two actions
+	# of generic_actions/PD_blood_and_iron_actions.txt add their terms through
+	# timed country variables, so the breakdown names them.
+	variables = {
+		PD_franco_prussian_tension = {
+			format        = "PD_BI_TENSION_DISPLAY"
+			change_format = "VARIABLE_CHANGE_FORMAT"
+			min   = 0
+			max   = 500
+			start = 0
+			monthly_change = {
+				add = {
+					desc  = PD_bi_drift_base
+					value = 1
+				}
+				add = {
+					desc  = PD_bi_drift_press
+					value = 0
+					if = {
+						limit = {
+							has_variable = PD_bi_german_power
+							var:PD_bi_german_power ?= {
+								has_variable = PD_bi_press_campaign
+							}
+						}
+						value = 2
+					}
+				}
+				add = {
+					desc  = PD_bi_drift_guarantees
+					value = 0
+					if = {
+						limit = {
+							has_global_variable = PD_bi_rival
+							global_var:PD_bi_rival ?= {
+								has_variable = PD_bi_guarantees
+							}
+						}
+						value = -1
+					}
+				}
+			}
+		}
+	}
+	on_start = {
+		# The German side of the war: NGC while the Confederation stands, PRU
+		# before it. Stored here because the situation panel cannot branch on
+		# which tag exists; it reads this back as
+		# GetVariable('PD_bi_german_power').GetCountry
+		# (vanilla pattern, rise_of_the_ottomans.gui:14). Left unset when
+		# neither exists, and the panel guards on IsValid.
+		if = {
+			limit = {
+				country_exists = c:NGC
+			}
+			set_variable = {
+				name = PD_bi_german_power
+				value = c:NGC
+			}
+		}
+		else_if = {
+			limit = {
+				country_exists = c:PRU
+			}
+			set_variable = {
+				name = PD_bi_german_power
+				value = c:PRU
+			}
+		}
+		# The Rival (docs/RIVAL-DESIGN.md): France while it is a real power,
+		# otherwise whoever holds German land against us. Sends it .301.
+		PD_bi_choose_rival_effect = yes
+		PD_bi_save_rival_effect = yes
+		# --- OPTİMİZE EDİLMİŞ EVENT TETİKLEME (on_start) ---
+		if = {
+			limit = {
+				country_exists = c:NGC
+			}
+			c:NGC = {
+				trigger_event_non_silently = pd_brandenburg.300
+			}
+		}
+		else_if = {
+			limit = {
+				country_exists = c:PRU
+			}
+			c:PRU = {
+				trigger_event_non_silently = pd_brandenburg.300
+			}
+		}
+		# The Rival's ten-year mutual truce with the German side, as France always
+		# had; skipped against a side it is already fighting.
+		if = {
+			limit = {
+				exists = scope:pd_rival
+				exists = scope:pd_german_power
+			}
+			scope:pd_rival = {
+				if = {
+					limit = {
+						NOT = {
+							is_at_war_with = scope:pd_german_power
+						}
+					}
+					add_truce_with = {
+						target = scope:pd_german_power
+						years = 10
+						mutual = yes
+					}
+				}
+			}
+		}
+	}
+	on_monthly = {
+		# The tension's +1 a month is the declared variable's monthly_change now.
+		# Keep the panel's German side correct: the Confederation can form or
+		# fall while the situation runs, and a stale variable would leave the
+		# header showing a throne that no longer exists.
+		if = {
+			limit = {
+				country_exists = c:NGC
+			}
+			set_variable = {
+				name = PD_bi_german_power
+				value = c:NGC
+			}
+		}
+		else_if = {
+			limit = {
+				country_exists = c:PRU
+			}
+			set_variable = {
+				name = PD_bi_german_power
+				value = c:PRU
+			}
+		}
+		# The Rival: chosen again, until the Ems Dispatch, whenever there is none -
+		# a save from before the Rival existed, nobody qualifying yet, or a Rival
+		# that is gone. After Ems the war has its enemy, and a Rival that dies
+		# ends the stage through can_end.
+		if = {
+			limit = {
+				NOT = {
+					has_global_variable = ems_dispatch_fired
+				}
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_global_variable = PD_bi_rival
+					}
+				}
+				PD_bi_choose_rival_effect = yes
+			}
+			else_if = {
+				limit = {
+					NOT = {
+						country_exists = global_var:PD_bi_rival
+					}
+				}
+				PD_bi_choose_rival_effect = yes
+			}
+		}
+		# A save that reached the Ems Dispatch before the Rival existed was
+		# fighting France.
+		else_if = {
+			limit = {
+				NOT = {
+					has_global_variable = PD_bi_rival
+				}
+				NOT = {
+					has_global_variable = PD_bi_no_rival
+				}
+				country_exists = c:FRA
+			}
+			set_variable = {
+				name = PD_bi_rival
+				value = c:FRA
+			}
+			set_global_variable = {
+				name = PD_bi_rival
+				value = c:FRA
+			}
+		}
+		PD_bi_save_rival_effect = yes
+		# Tansiyon 25: The Luxembourg Crisis
+		if = {
+			limit = {
+				var:PD_franco_prussian_tension >= 25
+				NOT = {
+					has_global_variable = pd_tension_25_fired
+				}
+			}
+			every_country = {
+				limit = {
+					has_presence_in = continent:europe
+				}
+				trigger_event_non_silently = pd_brandenburg.309
+			}
+			set_global_variable = pd_tension_25_fired
+		}
+		# Tansiyon 50: The Arms Race
+		if = {
+			limit = {
+				var:PD_franco_prussian_tension >= 50
+				NOT = {
+					has_global_variable = pd_tension_50_fired
+				}
+			}
+			every_country = {
+				limit = {
+					has_presence_in = continent:europe
+				}
+				trigger_event_non_silently = pd_brandenburg.310
+			}
+			set_global_variable = pd_tension_50_fired
+		}
+		# Tansiyon 75: The Diplomatic Breakdown
+		if = {
+			limit = {
+				var:PD_franco_prussian_tension >= 75
+				NOT = {
+					has_global_variable = pd_tension_75_fired
+				}
+			}
+			every_country = {
+				limit = {
+					has_presence_in = continent:europe
+				}
+				trigger_event_non_silently = pd_brandenburg.311
+			}
+			set_global_variable = pd_tension_75_fired
+		}
+		# Tansiyon 100 olunca Ems Telgrafı patlar!
+		if = {
+			limit = {
+				var:PD_franco_prussian_tension >= 100
+				NOT = {
+					has_global_variable = ems_dispatch_fired
+				}
+			}
+			# OPTİMİZE EDİLMİŞ HEDEFLEME (O(1) Complexity)
+			if = {
+				limit = {
+					exists = scope:pd_rival
+				}
+				if = {
+					limit = {
+						country_exists = c:NGC
+					}
+					c:NGC = {
+						trigger_event_non_silently = pd_brandenburg.302
+					}
+				}
+				else_if = {
+					limit = {
+						country_exists = c:PRU
+					}
+					c:PRU = {
+						trigger_event_non_silently = pd_brandenburg.302
+					}
+				}
+			}
+			# Nobody holds German land against us (RIVAL-DESIGN D5): the Empire is
+			# proclaimed without a war, through the same .306 the war would end in.
+			else_if = {
+				limit = {
+					country_exists = c:NGC
+				}
+				c:NGC = {
+					trigger_event_non_silently = pd_brandenburg.306
+				}
+			}
+			else_if = {
+				limit = {
+					country_exists = c:PRU
+				}
+				c:PRU = {
+					trigger_event_non_silently = pd_brandenburg.306
+				}
+			}
+			set_global_variable = ems_dispatch_fired
+		}
+		# --- YENİ EKLENEN BRUTE FORCE KISMI ---
+		# RÖVANŞ 1 (Round 2): Tansiyon 250 (Ems'ten ~12.5 Yıl Sonra)
+		if = {
+			limit = {
+				var:PD_franco_prussian_tension >= 250
+				NOT = {
+					has_global_variable = german_empire_formed
+				}
+				NOT = {
+					has_global_variable = blood_and_iron_lost
+				}
+				# Once. With no flag the event went out every month the two sides
+				# were at peace, so a player Rival who chose to wait was asked again
+				# every month.
+				NOT = {
+					has_global_variable = pd_rematch_250_fired
+				}
+				# O an savaşta OLMAMALARI lazım!
+				exists = scope:pd_rival
+				scope:pd_rival = {
+					at_war = no
+				}
+				has_variable = PD_bi_german_power
+				var:PD_bi_german_power = {
+					at_war = no
+				}
+			}
+			# The Rival reads the dispatch again.
+			scope:pd_rival = {
+				trigger_event_non_silently = pd_brandenburg.304
+			}
+			set_global_variable = pd_rematch_250_fired
+		}
+		# RÖVANŞ 2 (Round 3): Tansiyon 480 (Ems'ten ~31.5 Yıl Sonra)
+		if = {
+			limit = {
+				var:PD_franco_prussian_tension >= 400
+				NOT = {
+					has_global_variable = german_empire_formed
+				}
+				NOT = {
+					has_global_variable = blood_and_iron_lost
+				}
+				# Once. With no flag the event went out every month the two sides
+				# were at peace, so a player Rival who chose to wait was asked again
+				# every month.
+				NOT = {
+					has_global_variable = pd_rematch_400_fired
+				}
+				# O an savaşta OLMAMALARI lazım!
+				exists = scope:pd_rival
+				scope:pd_rival = {
+					at_war = no
+				}
+				has_variable = PD_bi_german_power
+				var:PD_bi_german_power = {
+					at_war = no
+				}
+			}
+			# The Rival reads the dispatch again.
+			scope:pd_rival = {
+				trigger_event_non_silently = pd_brandenburg.304
+			}
+			set_global_variable = pd_rematch_400_fired
+		}
+	}
+	# --- BİTİŞ TEMİZLİĞİ (ON ENDING) ---
+	on_ended = {
+		every_country = {
+			limit = {
+				has_country_modifier = PD_preparing_for_blood_and_iron
+			}
+			remove_country_modifier = PD_preparing_for_blood_and_iron
+		}
+		every_country = {
+			limit = {
+				has_country_modifier = PD_prussian_general_staff_buff
+			}
+			remove_country_modifier = PD_prussian_general_staff_buff
+		}
+		every_country = {
+			limit = {
+				has_country_modifier = PD_prussian_general_staff_buff_historical
+			}
+			remove_country_modifier = PD_prussian_general_staff_buff_historical
+		}
+		PD_bi_save_rival_effect = yes
+		scope:pd_rival ?= {
+			if = {
+				limit = {
+					country_exists = c:PRU
+					has_casus_belli_of_type_on = {
+						target = c:PRU
+						type = casus_belli:cb_PD_blood_and_iron
+					}
+				}
+				remove_casus_belli = {
+					target = c:PRU
+					type = casus_belli:cb_PD_blood_and_iron
+				}
+			}
+			if = {
+				limit = {
+					country_exists = c:NGC
+					has_casus_belli_of_type_on = {
+						target = c:NGC
+						type = casus_belli:cb_PD_blood_and_iron
+					}
+				}
+				remove_casus_belli = {
+					target = c:NGC
+					type = casus_belli:cb_PD_blood_and_iron
+				}
+			}
+		}
+		remove_variable = PD_franco_prussian_tension
+		remove_variable = PD_bi_german_power
+		remove_global_variable = blood_and_iron_active
+		remove_global_variable = pd_tension_25_fired
+		remove_global_variable = pd_tension_50_fired
+		remove_global_variable = pd_tension_75_fired
+		remove_global_variable = ems_dispatch_fired
+		remove_global_variable = PD_ems_alliances_signed
+		remove_global_variable = german_empire_formed
+		remove_global_variable = blood_and_iron_lost
+		if = {
+			limit = {
+				has_variable = PD_bi_rival
+			}
+			remove_variable = PD_bi_rival
+		}
+		remove_global_variable = PD_bi_rival
+		remove_global_variable = PD_bi_no_rival
+		remove_global_variable = pd_rematch_250_fired
+		remove_global_variable = pd_rematch_400_fired
+	}
+	tooltip = {
+		if = {
+			limit = {
+				PD_is_german_land = yes
+				NOT = {
+					owner ?= {
+						OR = {
+							tag = PRU
+							tag = NGC
+						}
+					}
+				}
+			}
+			custom_tooltip = PD_blood_and_iron_map_tt
+		}
+	}
+	# --- HARİTA MODU (RENKLER VE ÇİZGİLER) ---
+	map_color = {
+		if = {
+			limit = {
+				# tag = X reads a literal tag name instead of resolving c:X, so a
+				# belligerent that no longer exists is simply false here.
+				owner ?= {
+					OR = {
+						tag = PRU
+						tag = NGC
+						PD_is_bi_rival = yes
+					}
+				}
+			}
+			value = this.owner.country_color
+		}
+		else = {
+			value = define:NMapColors|DEFAULT_COLOR
+		}
+	}
+	secondary_map_color = {
+		if = {
+			limit = {
+				OR = {
+					PD_owner_is_subject_of = { TAG = PRU }
+					PD_owner_is_subject_of = { TAG = NGC }
+				}
+			}
+			value = dark_grey
+		}
+		else_if = {
+			limit = {
+				OR = {
+					PD_owner_allied_to = { TAG = PRU }
+					PD_owner_allied_to = { TAG = NGC }
+				}
+			}
+			value = dark_grey
+		}
+		else_if = {
+			limit = {
+				PD_owner_is_subject_of_bi_rival = yes
+			}
+			value = blue
+		}
+		else_if = {
+			limit = {
+				PD_owner_allied_to_bi_rival = yes
+			}
+			value = blue
+		}
+		else_if = {
+			limit = {
+				PD_is_german_land = yes
+				NOT = {
+					owner ?= {
+						OR = {
+							tag = PRU
+							tag = NGC
+						}
+					}
+				}
+			}
+			value = red
+		}
+	}
+}

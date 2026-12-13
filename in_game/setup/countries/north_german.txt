@@ -1,0 +1,6 @@
+﻿NGC = {
+	color = map_GER
+	color2 = map_GER
+	culture_definition = prussian
+	religion_definition = lutheran
+}

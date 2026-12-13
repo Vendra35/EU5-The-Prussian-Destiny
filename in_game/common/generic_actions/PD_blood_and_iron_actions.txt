@@ -1,0 +1,360 @@
+﻿# The Prussian Destiny, Blood and Iron: what the two courts can do while the
+# tension climbs (5.1.0). Four situation actions in the shape of 1.4's own
+# (dlc/D009_across_the_pillars/in_game/common/generic_actions/golden_century.txt,
+# spa_seize_colony): type = situation, a select_trigger on the situation, a
+# cooldown instead of a price (vanilla ships price-less situation actions,
+# council_of_trent.txt), the AI's monthly tick gated by
+# generic_action_ai_lists/PD_blood_and_iron_list.txt. The German side holds
+# the first two, the Rival the other two; potential reads the situation's
+# PD_bi_german_power and the global PD_bi_rival, as the panel does.
+#
+# The two tension terms are timed country variables the situation's
+# monthly_change reads (the_blood_and_iron.txt, variables): a term's
+# life is the variable's, and the breakdown names it while it stands.
+# Messages are off (show_message = no, as council_of_trent_withdraw_vote):
+# the actions speak through the gauge.
+
+PD_bi_stir_the_press = {
+	type = situation
+	ai_tick = monthly
+	ai_tick_frequency = 1
+	automation_tick = never
+	automation_tick_frequency = 12
+	show_message = no
+	show_message_to_target = no
+
+	potential = {
+		is_situation_active = situation:the_blood_and_iron
+		# a trigger_if, not a bare AND: opening any situation panel evaluates
+		# every situation action's potential in tooltip mode, where an AND does
+		# not short-circuit, and the bare var: read threw 28 times per panel
+		# open while the situation was not running (error.log 2026-10-29)
+		situation:the_blood_and_iron = {
+			trigger_if = {
+				limit = {
+					has_variable = PD_bi_german_power
+				}
+				var:PD_bi_german_power = {
+					this = scope:actor
+				}
+			}
+			trigger_else = {
+				always = no
+			}
+		}
+	}
+
+	allow = {
+		# each test under a custom_tooltip: the engine would otherwise print
+		# the raw variable name ("Does NOT have Variable: PD_bi_press_campaign")
+		custom_tooltip = {
+			text = PD_bi_before_ems_tt
+			NOT = {
+				has_global_variable = ems_dispatch_fired
+			}
+		}
+		custom_tooltip = {
+			text = PD_bi_tension_below_100_tt
+			situation:the_blood_and_iron = {
+				has_variable = PD_franco_prussian_tension
+				var:PD_franco_prussian_tension < 100
+			}
+		}
+		custom_tooltip = {
+			text = PD_bi_no_press_campaign_tt
+			scope:actor = {
+				NOT = {
+					has_variable = PD_bi_press_campaign
+				}
+			}
+		}
+	}
+
+	cooldown = {
+		type = PD_bi_stir_the_press
+		years = 5
+	}
+
+	select_trigger = {
+		looking_for_a = situation
+		target_flag = recipient
+		name = "choose_situation"
+		column = {
+			data = name
+		}
+		visible = {
+			this = situation:the_blood_and_iron
+			situation_is_active = yes
+		}
+	}
+
+	effect = {
+		scope:actor = {
+			set_variable = {
+				name = PD_bi_press_campaign
+				days = 730
+			}
+		}
+		custom_tooltip = PD_bi_stir_the_press_effect_tt
+	}
+
+	ai_will_do = {
+		add = {
+			desc = BASE_VALUE
+			value = 40
+		}
+		if = {
+			limit = {
+				has_global_variable = PD_bi_rival
+				scope:actor.military_strength > global_var:PD_bi_rival.military_strength
+			}
+			add = {
+				desc = RELATIVE_STRENGTH
+				value = 60
+			}
+		}
+	}
+}
+
+PD_bi_court_the_south = {
+	type = situation
+	ai_tick = monthly
+	ai_tick_frequency = 1
+	automation_tick = never
+	automation_tick_frequency = 12
+	show_message = no
+	show_message_to_target = no
+
+	potential = {
+		is_situation_active = situation:the_blood_and_iron
+		# a trigger_if, not a bare AND: opening any situation panel evaluates
+		# every situation action's potential in tooltip mode, where an AND does
+		# not short-circuit, and the bare var: read threw 28 times per panel
+		# open while the situation was not running (error.log 2026-10-29)
+		situation:the_blood_and_iron = {
+			trigger_if = {
+				limit = {
+					has_variable = PD_bi_german_power
+				}
+				var:PD_bi_german_power = {
+					this = scope:actor
+				}
+			}
+			trigger_else = {
+				always = no
+			}
+		}
+	}
+
+	allow = {
+		custom_tooltip = {
+			text = PD_bi_before_ems_tt
+			NOT = {
+				has_global_variable = ems_dispatch_fired
+			}
+		}
+		scope:actor = {
+			NOT = {
+				has_country_modifier = PD_bi_southern_courtship
+			}
+		}
+	}
+
+	cooldown = {
+		type = PD_bi_court_the_south
+		years = 10
+	}
+
+	select_trigger = {
+		looking_for_a = situation
+		target_flag = recipient
+		name = "choose_situation"
+		column = {
+			data = name
+		}
+		visible = {
+			this = situation:the_blood_and_iron
+			situation_is_active = yes
+		}
+	}
+
+	effect = {
+		scope:actor = {
+			add_country_modifier = {
+				modifier = PD_bi_southern_courtship
+				years = 5
+			}
+		}
+	}
+
+	ai_will_do = {
+		add = {
+			desc = BASE_VALUE
+			value = 40
+		}
+		if = {
+			limit = {
+				situation:the_blood_and_iron = {
+					has_variable = PD_franco_prussian_tension
+					var:PD_franco_prussian_tension >= 50
+				}
+			}
+			add = {
+				desc = PD_bi_drift_base
+				value = 40
+			}
+		}
+	}
+}
+
+PD_bi_demand_guarantees = {
+	type = situation
+	ai_tick = monthly
+	ai_tick_frequency = 1
+	automation_tick = never
+	automation_tick_frequency = 12
+	show_message = no
+	show_message_to_target = no
+
+	potential = {
+		is_situation_active = situation:the_blood_and_iron
+		# the scripted trigger guards the global read with a trigger_if (the
+		# bare AND threw in tooltip mode: see the German side's note)
+		scope:actor = {
+			PD_is_bi_rival = yes
+		}
+	}
+
+	allow = {
+		custom_tooltip = {
+			text = PD_bi_before_ems_tt
+			NOT = {
+				has_global_variable = ems_dispatch_fired
+			}
+		}
+		custom_tooltip = {
+			text = PD_bi_tension_25_to_100_tt
+			situation:the_blood_and_iron = {
+				has_variable = PD_franco_prussian_tension
+				var:PD_franco_prussian_tension >= 25
+				var:PD_franco_prussian_tension < 100
+			}
+		}
+		custom_tooltip = {
+			text = PD_bi_no_guarantees_tt
+			scope:actor = {
+				NOT = {
+					has_variable = PD_bi_guarantees
+				}
+			}
+		}
+	}
+
+	cooldown = {
+		type = PD_bi_demand_guarantees
+		years = 5
+	}
+
+	select_trigger = {
+		looking_for_a = situation
+		target_flag = recipient
+		name = "choose_situation"
+		column = {
+			data = name
+		}
+		visible = {
+			this = situation:the_blood_and_iron
+			situation_is_active = yes
+		}
+	}
+
+	effect = {
+		scope:actor = {
+			set_variable = {
+				name = PD_bi_guarantees
+				days = 365
+			}
+		}
+		custom_tooltip = PD_bi_demand_guarantees_effect_tt
+	}
+
+	ai_will_do = {
+		add = {
+			desc = BASE_VALUE
+			value = 30
+		}
+		if = {
+			limit = {
+				situation:the_blood_and_iron = {
+					has_variable = PD_bi_german_power
+					var:PD_bi_german_power.military_strength > scope:actor.military_strength
+				}
+			}
+			add = {
+				desc = RELATIVE_STRENGTH
+				value = 60
+			}
+		}
+	}
+}
+
+PD_bi_fortify_the_frontier = {
+	type = situation
+	ai_tick = monthly
+	ai_tick_frequency = 1
+	automation_tick = never
+	automation_tick_frequency = 12
+	show_message = no
+	show_message_to_target = no
+
+	potential = {
+		is_situation_active = situation:the_blood_and_iron
+		# the scripted trigger guards the global read with a trigger_if (the
+		# bare AND threw in tooltip mode: see the German side's note)
+		scope:actor = {
+			PD_is_bi_rival = yes
+		}
+	}
+
+	allow = {
+		scope:actor = {
+			NOT = {
+				has_country_modifier = PD_bi_frontier_fortified
+			}
+		}
+	}
+
+	cooldown = {
+		type = PD_bi_fortify_the_frontier
+		years = 15
+	}
+
+	select_trigger = {
+		looking_for_a = situation
+		target_flag = recipient
+		name = "choose_situation"
+		column = {
+			data = name
+		}
+		visible = {
+			this = situation:the_blood_and_iron
+			situation_is_active = yes
+		}
+	}
+
+	effect = {
+		scope:actor = {
+			add_country_modifier = {
+				modifier = PD_bi_frontier_fortified
+				years = 10
+			}
+		}
+	}
+
+	ai_will_do = {
+		add = {
+			desc = BASE_VALUE
+			value = 50
+		}
+	}
+}

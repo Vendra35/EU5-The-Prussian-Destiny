@@ -1,0 +1,1175 @@
+﻿the_prussian_ambition = {
+	monthly_spawn_chance = 100
+	can_start = {
+		has_global_variable = prussian_ambition_active
+		country_exists = c:BRA
+		# No country_exists = c:TEU here. pd_brandenburg.10 grants the Imperial
+		# Outcast (blocks_country_formation) and only on_ended lifts it, so a
+		# start gate the opening event does not share strands it for ever: an
+		# Order annexed before 1450 left Brandenburg unable to form Prussia and
+		# the chain dead (5.1.1). Without the Order the situation runs on the
+		# fallbacks written for an Order that falls mid-way: the target picker,
+		# the third safety-net scenario, the first outcome's else branch and
+		# PD_ambition_outcome_order_gone.
+	}
+	visible = {
+		OR = {
+			trigger_if = {
+				limit = {
+					country_exists = c:BRA
+				}
+				OR = {
+					is_neighbor_of = c:BRA
+					is_rival_of = c:BRA
+					is_enemy_of = c:BRA
+					is_subject_or_below_of = c:BRA
+				}
+			}
+			has_presence_in = region:north_german_region
+			has_presence_in = region:south_german_region
+			has_presence_in = region:baltic_region
+			has_presence_in = region:france_region
+			has_presence_in = region:italy_region
+		}
+	}
+	# --- SİTUATİON BİTİRME SCRİPTED TRİGGERI ---
+	# How the situation ends. 1.4 ends a situation by its outcome blocks
+	# (vanilla's 23 situations carry 60, can_end none; the panel's Outcomes card
+	# is drawn from them, panels/situation/common.gui:266). The first true
+	# outcome runs its immediate, then on_ended cleans up for all of them.
+	# Brandenburg's victory: the Order its subject, or driven from the three
+	# areas (or off the map altogether) while the Elector holds Koenigsberg or
+	# Danzig. The trigger_if keeps every c:TEU read behind country_exists: the
+	# panel draws this trigger every render, and an Order Brandenburg annexed
+	# itself used to satisfy neither branch, so the Outcast stayed until the
+	# 1500/1525 floor of the next outcome.
+	outcome = {
+		name = "PD_ambition_outcome_brandenburg"
+		desc = "PD_ambition_outcome_brandenburg_desc"
+		trigger = {
+			custom_tooltip = {
+				text = prussian_ambition_knockout_teu_tt
+				trigger_if = {
+					limit = {
+						country_exists = c:TEU
+					}
+					OR = {
+						c:TEU = {
+							is_subject_of = c:BRA
+						}
+						AND = {
+							NOT = {
+								c:TEU = {
+									OR = {
+										has_presence_in = area:prussia_area
+										has_presence_in = area:brandenburg_area
+										has_presence_in = area:pomerania_area
+									}
+								}
+							}
+							c:BRA = {
+								OR = {
+									owns = location:konigsberg
+									owns = location:gdansk
+								}
+							}
+						}
+					}
+				}
+				trigger_else = {
+					c:BRA = {
+						OR = {
+							owns = location:konigsberg
+							owns = location:gdansk
+						}
+					}
+				}
+			}
+		}
+		immediate = {
+			PD_ambition_brandenburg_wins_effect = yes
+		}
+	}
+	# The Order destroyed while Brandenburg holds neither Koenigsberg nor Danzig
+	# (the first outcome takes it otherwise), after the timeline's floor, which
+	# leaves the AI safety net time to hand the Prussian core over: counted as
+	# Brandenburg's win.
+	outcome = {
+		name = "PD_ambition_outcome_order_gone"
+		desc = "PD_ambition_outcome_order_gone_desc"
+		trigger = {
+			custom_tooltip = {
+				text = prussian_ambition_teu_destroyed_by_other_tt
+				AND = {
+					NOT = {
+						country_exists = c:TEU
+					}
+					OR = {
+						AND = {
+							has_game_rule = PD_timeline_frontloaded
+							current_date > 1500.1.1
+						}
+						AND = {
+							has_game_rule = PD_timeline_strict_historical
+							current_date > 1525.1.1
+						}
+					}
+				}
+			}
+		}
+		immediate = {
+			PD_ambition_brandenburg_wins_effect = yes
+		}
+	}
+	# The Order's victory: Brandenburg its subject, gone, or driven from the
+	# three areas.
+	outcome = {
+		name = "PD_ambition_outcome_order"
+		desc = "PD_ambition_outcome_order_desc"
+		trigger = {
+			custom_tooltip = {
+				text = prussian_ambition_knockout_bra_tt
+				OR = {
+					# c:TEU on the right side throws while the Order is off the map
+					# unless country_exists stands beside it (KB scope.c-tag-right-side-errors-offmap).
+					AND = {
+						country_exists = c:TEU
+						c:BRA = {
+							is_subject_of = c:TEU
+						}
+					}
+					NOT = {
+						country_exists = c:BRA
+					}
+					NOT = {
+						c:BRA = {
+							OR = {
+								has_presence_in = area:prussia_area
+								has_presence_in = area:brandenburg_area
+								has_presence_in = area:pomerania_area
+							}
+						}
+					}
+				}
+			}
+		}
+		immediate = {
+			PD_ambition_order_wins_effect = yes
+		}
+	}
+	# The time limit, both sides at peace: the score decides.
+	outcome = {
+		name = "PD_ambition_outcome_time"
+		desc = "PD_ambition_outcome_time_desc"
+		trigger = {
+			custom_tooltip = {
+				text = prussian_ambition_time_limit_tt
+				AND = {
+					country_exists = c:TEU
+					country_exists = c:BRA
+					c:BRA = {
+						at_war = no
+					}
+					c:TEU = {
+						at_war = no
+					}
+					OR = {
+						AND = {
+							has_game_rule = PD_timeline_frontloaded
+							current_date > 1500.1.1
+						}
+						AND = {
+							has_game_rule = PD_timeline_strict_historical
+							current_date > 1525.1.1
+						}
+					}
+				}
+			}
+		}
+		immediate = {
+			# The higher score wins; a tie counts as Brandenburg's (docs/AMBITION-NOTES.md).
+			if = {
+				limit = {
+					var:PD_bra_score >= var:PD_teu_score
+				}
+				PD_ambition_brandenburg_wins_effect = yes
+			}
+			else = {
+				PD_ambition_order_wins_effect = yes
+			}
+		}
+	}
+	on_start = {
+		set_variable = {
+			name = PD_conquest_cooldown
+			value = 100
+		}
+		set_variable = {
+			name = PD_conquest_target
+			value = 0
+		}
+		set_variable = {
+			name = PD_conquest_target_rival
+			value = 0
+		}
+		set_variable = {
+			name = PD_conquest_target_country
+			value = c:BRA
+		}
+		set_variable = {
+			name = PD_conquest_target_rival_country
+			value = c:BRA
+		}
+		# Teuton için değişkenler
+		set_variable = {
+			name = PD_teu_conquest_cooldown
+			value = 0
+		}
+		set_variable = {
+			name = PD_teu_conquest_target
+			value = 0
+		}
+		# A placeholder, as Brandenburg's own target country is: the situation
+		# can open after the Order has gone (can_start above).
+		set_variable = {
+			name = PD_teu_conquest_target_country
+			value = c:BRA
+		}
+		if = {
+			limit = {
+				country_exists = c:TEU
+			}
+			set_variable = {
+				name = PD_teu_conquest_target_country
+				value = c:TEU
+			}
+		}
+		# Both scores exist from the first day: the panel reads them before the
+		# first monthly tick, and without the Order PD_teu_score is never computed.
+		set_variable = {
+			name = PD_bra_score
+			value = 0
+		}
+		set_variable = {
+			name = PD_teu_score
+			value = 0
+		}
+		# The panel names the Order through this variable, never GetCountry('TEU'):
+		# a tag that can leave the map is read from a variable the situation keeps
+		# (KB gui.country-header-reads-a-variable-not-a-literal-tag). Set while the
+		# Order stands, removed by on_monthly when it falls; the panel then says so.
+		if = {
+			limit = {
+				country_exists = c:TEU
+			}
+			set_variable = {
+				name = PD_order_country
+				value = c:TEU
+			}
+		}
+		# SİTUATİON BAŞLADIKTAN SONRA HEMEN YAKIN BÖLGEDEKİ ALLİANCE'LARI KIRIYORUZ
+		c:BRA = {
+			trigger_event_non_silently = pd_brandenburg.100
+			if = {
+				limit = {
+					is_ai = yes
+				}
+				add_country_modifier = {
+					modifier = PD_brandenburg_preparing_for_conquest
+					years = -1
+					mode = replace
+				}
+			}
+		}
+		if = {
+			limit = {
+				country_exists = c:TEU
+			}
+			c:TEU = {
+				if = {
+					limit = {
+						is_ai = yes
+					}
+					add_country_modifier = {
+						modifier = PD_brandenburg_preparing_for_conquest
+						years = -1
+						mode = replace
+					}
+				}
+			}
+		}
+		# Sinek yutma Free city.
+		if = {
+			limit = {
+				c:BRA = {
+					is_ai = yes
+				}
+			}
+			# --- BRANDENBURGTAKİ TEK TOPRAKLI SİNEKLERİ (FREE CITY) TEMİZLEME ---
+			# ---(WE DO THIS BECAUSE OF FREE CITIES, IN EARLY GAME FC CAN LOCK BRANDENBURG EXPANSION DUE TO THE HRE DEFEND THEM)---
+			every_country = {
+				limit = {
+					is_ai = yes					# Kurban da AI olmalı (Multiplayer'da oyuncuyu yutmasın)
+					NOT = {
+						this = c:BRA
+					}
+					NOT = {
+						is_subject_of = c:BRA
+					}
+					# SADECE TEK TOPRAĞI OLANLARI BUL
+					num_locations = 1
+					# Sadece Brandenburg bölgesindekileri yut! (OR bloğuna gerek yok, direkt şart olarak yazdık)
+					has_presence_in = area:brandenburg_area
+				}
+				# Radar birini buldu! Şimdi Brandenburg'a geçip "Bulduğum bu adamı (prev) yut" diyoruz:
+				c:BRA = {
+					annex_country = {
+						country = prev						# 'prev', yani radara yakalanan o tek topraklı ülke
+						reason = Diplomatic
+						transfer = yes
+					}
+				}
+			}
+		}
+		every_country = {
+			limit = {
+				this != c:BRA
+				OR = {
+					has_presence_in = region:north_german_region
+					has_presence_in = region:south_german_region
+					has_presence_in = region:baltic_region
+					has_presence_in = region:france_region
+					has_presence_in = region:italy_region
+				}
+				NOT = {
+					any_owned_location = {
+						OR = {
+							this.area = area:brandenburg_area
+							this.area = area:pomerania_area
+							this.area = area:prussia_area
+						}
+					}
+				}
+			}
+			# Spectator Ülkelere Situation Başladı Eventı Yolluyoruz Haber Veriyoruz.
+			trigger_event_non_silently = pd_brandenburg.101
+		}
+		every_country = {
+			limit = {
+				this != c:BRA
+				any_owned_location = {
+					OR = {
+						this.area = area:brandenburg_area
+						this.area = area:pomerania_area
+						this.area = area:prussia_area
+					}
+				}
+			}
+			# Kurbanlara Ülkelere Situation Başladı Eventı Yolluyoruz Haber Veriyoruz.
+			trigger_event_non_silently = pd_brandenburg.102
+		}
+		# KAPSAMI (SCOPE) BRANDENBURG OLARAK BELİRLİYORUZ
+		c:BRA = {
+			# 1. EĞER BAŞKENT BERLİN DEĞİLSE, ZORLA BERLİN'E TAŞI
+			if = {
+				limit = {
+					NOT = {
+						capital = location:berlin
+					}
+				}
+				set_capital = location:berlin
+			}
+			# 2. BAŞKENTİ TAŞISAK DA TAŞIMASAK DA O MODIFIER'I BERLİN'E KESİN OLARAK VER!
+			location:berlin = {
+				add_location_modifier = {
+					modifier = PD_berlin_iron_capital
+					years = -1
+				}
+			}
+		}
+		# Historical rivals while both are AI: vanilla's add_historical_rival_scripted
+		# (scripted_effects/country_effects.txt:1527) marks them in the diplomacy
+		# screen, sets a rivalry and breaks any alliance between them. A player is
+		# never touched. Both countries are remembered so on_ending undoes this
+		# pair even after a retag.
+		if = {
+			limit = {
+				country_exists = c:TEU
+				c:BRA = {
+					is_ai = yes
+				}
+				c:TEU = {
+					is_ai = yes
+				}
+			}
+			set_variable = {
+				name = PD_phase1_rival_a
+				value = c:BRA
+			}
+			set_variable = {
+				name = PD_phase1_rival_b
+				value = c:TEU
+			}
+			c:BRA = {
+				add_historical_rival_scripted = {
+					target = c:TEU
+					trigger_recipient_event = no
+				}
+			}
+			c:TEU = {
+				add_historical_rival_scripted = {
+					target = c:BRA
+					trigger_recipient_event = no
+				}
+			}
+		}
+	}
+	# on_monthly bloğu
+	on_monthly = {
+		# --- PUAN HESAPLAMA (SCORE CALCULATION) ---
+		situation:the_prussian_ambition = {
+			if = {
+				limit = {
+					country_exists = c:BRA
+				}
+				set_variable = {
+					name = PD_bra_score
+					value = c:BRA.military_strength
+				}
+				change_variable = {
+					name = PD_bra_score
+					add = c:BRA.monthly_income_trade_and_tax
+				}
+				c:BRA = {
+					set_variable = {
+						name = temp_prestige
+						value = prestige
+					}
+					change_variable = {
+						name = temp_prestige
+						multiply = 0.2
+					}
+				}
+				change_variable = {
+					name = PD_bra_score
+					add = c:BRA.var:temp_prestige
+				}
+			}
+			if = {
+				limit = {
+					country_exists = c:TEU
+				}
+				set_variable = {
+					name = PD_teu_score
+					value = c:TEU.military_strength
+				}
+				change_variable = {
+					name = PD_teu_score
+					add = c:TEU.monthly_income_trade_and_tax
+				}
+				c:TEU = {
+					set_variable = {
+						name = temp_prestige
+						value = prestige
+					}
+					change_variable = {
+						name = temp_prestige
+						multiply = 0.2
+					}
+				}
+				change_variable = {
+					name = PD_teu_score
+					add = c:TEU.var:temp_prestige
+				}
+				set_variable = {
+					name = PD_order_country
+					value = c:TEU
+				}
+			}
+			# An Order that has fallen carries no strength; its last month's
+			# score would otherwise stand on the panel for the rest of the game.
+			else = {
+				set_variable = {
+					name = PD_teu_score
+					value = 0
+				}
+				if = {
+					limit = {
+						has_variable = PD_order_country
+					}
+					remove_variable = PD_order_country
+				}
+			}
+		}
+		if = {
+			limit = {
+				has_game_rule = PD_brandenburg_rise_auto_conquest_yes
+				OR = {
+					# Frontloaded ise 1495'ten sonra başla
+					AND = {
+						has_game_rule = PD_timeline_frontloaded
+						current_date > 1495.1.1
+					}
+					# Historical ise 1520'den sonra başla (1525 bitişine yakın)
+					AND = {
+						has_game_rule = PD_timeline_strict_historical
+						current_date > 1520.1.1
+					}
+				}
+			}
+			# 1. SENARYO: BRANDENBURG ÜSTÜN İSE (VEYA EŞİTSE)
+			if = {
+				limit = {
+					country_exists = c:TEU
+					situation:the_prussian_ambition = {
+						var:PD_bra_score >= var:PD_teu_score
+					}
+					c:BRA = {
+						is_ai = yes
+						at_war = no
+					}
+				}
+				# Doğrudan Knockout At! (Tötonları Vassal/Fiefdom Yaparak End Trigger'ı tetikler) (Gerek yok çünkü zaten on_ending kısmında vassal'ı yapıyoruz ama yine de kalsın, daha hızlı bitirir durumu ayrıca zaten toprak verme sadece burda var ondan kalmalı)
+				c:TEU = {
+					trigger_event_non_silently = pd_brandenburg.113					# Teutonlara Knockout Atarak Subject Yapar.
+				}
+				# Hedef Prusya formlanması olduğu için ufak AI komşularını aradan çıkarmaya (Pomerania vs) devam eder BRA için.
+				area:brandenburg_area = {
+					every_ownable_location_in_area = {
+						limit = {
+							owner = {
+								is_ai = yes
+								NOT = {
+									this = c:BRA
+									is_subject_of = c:BRA
+								}
+							}
+						}
+						change_location_owner = c:BRA
+					}
+				}
+				area:pomerania_area = {
+					every_ownable_location_in_area = {
+						limit = {
+							owner = {
+								is_ai = yes
+								NOT = {
+									this = c:BRA
+									is_subject_of = c:BRA
+								}
+							}
+						}
+						change_location_owner = c:BRA
+					}
+				}
+				province_definition:danzig_province = {
+					every_ownable_location_in_province_definition = {
+						limit = {
+							owner = {
+								is_ai = yes
+								NOT = {
+									this = c:BRA
+									is_subject_of = c:BRA
+								}
+							}
+						}
+						change_location_owner = c:BRA
+					}
+				}
+				province_definition:lower_prussia_province = {
+					every_ownable_location_in_province_definition = {
+						limit = {
+							owner = {
+								is_ai = yes
+								NOT = {
+									this = c:BRA
+									is_subject_of = c:BRA
+								}
+							}
+						}
+						change_location_owner = c:BRA
+					}
+				}
+			}
+			# 2. SENARYO: TÖTON ŞÖVALYELERİ ÜSTÜN İSE
+			else_if = {
+				limit = {
+					country_exists = c:BRA
+					country_exists = c:TEU
+					situation:the_prussian_ambition = {
+						var:PD_teu_score > var:PD_bra_score
+					}
+					c:TEU = {
+						is_ai = yes
+						at_war = no
+					}
+				}
+				# Brandenburg'a Knockout Atarak Subject Yapıp End Trigger'ı tetikler
+				c:BRA = {
+					trigger_event_non_silently = pd_brandenburg.115					# Brandenburga Knockout Atarak Subject Yapar.
+				}
+				# Hedef Prusya formlanması olduğu için ufak AI komşularını aradan çıkarmaya (Pomerania vs) devam eder TEU için
+				area:brandenburg_area = {
+					every_ownable_location_in_area = {
+						limit = {
+							owner = {
+								is_ai = yes
+								NOT = {
+									this = c:BRA
+									is_subject_of = c:BRA
+								}
+							}
+						}
+						change_location_owner = c:BRA
+					}
+				}
+				area:pomerania_area = {
+					every_ownable_location_in_area = {
+						limit = {
+							owner = {
+								is_ai = yes
+								NOT = {
+									this = c:TEU
+									is_subject_of = c:TEU
+								}
+							}
+						}
+						change_location_owner = c:TEU
+					}
+				}
+			}
+			# 3. SENARYO (FALLBACK): TÖTON ŞÖVALYELERİ ÜÇÜNCÜ BİR ÜLKE TARAFINDAN TAMAMEN YOK EDİLDİ
+			# (TEU artık yok, kıyaslanacak skor kalmadı; Brandenburg hayattaysa Prusya mirasını
+			#  doğrudan ona ver ki 2. situation başlayabilsin)
+			else_if = {
+				limit = {
+					NOT = {
+						country_exists = c:TEU
+					}
+					country_exists = c:BRA
+					c:BRA = {
+						is_ai = yes
+						at_war = no
+					}
+				}
+				area:brandenburg_area = {
+					every_ownable_location_in_area = {
+						limit = {
+							owner = {
+								is_ai = yes
+								NOT = {
+									this = c:BRA
+									is_subject_of = c:BRA
+								}
+							}
+						}
+						change_location_owner = c:BRA
+					}
+				}
+				area:pomerania_area = {
+					every_ownable_location_in_area = {
+						limit = {
+							owner = {
+								is_ai = yes
+								NOT = {
+									this = c:BRA
+									is_subject_of = c:BRA
+								}
+							}
+						}
+						change_location_owner = c:BRA
+					}
+				}
+				province_definition:danzig_province = {
+					every_ownable_location_in_province_definition = {
+						limit = {
+							owner = {
+								is_ai = yes
+								NOT = {
+									this = c:BRA
+									is_subject_of = c:BRA
+								}
+							}
+						}
+						change_location_owner = c:BRA
+					}
+				}
+				province_definition:lower_prussia_province = {
+					every_ownable_location_in_province_definition = {
+						limit = {
+							owner = {
+								is_ai = yes
+								NOT = {
+									this = c:BRA
+									is_subject_of = c:BRA
+								}
+							}
+						}
+						change_location_owner = c:BRA
+					}
+				}
+			}
+		}
+		##########
+		if = {
+			limit = {
+				var:PD_conquest_target = 0
+				c:BRA = {
+					at_war = no
+				}
+			}
+			c:BRA = {
+				ordered_neighbor_country = {
+					limit = {
+						is_rebel_country = no
+						NOT = {
+							has_truce_with = prev
+						}
+						NOT = {
+							is_subject_of = prev
+						}
+						# Hedefin TÜM defansif ittifak ağı gücü, BRA'nın çıplak gücünden KÜÇÜK olmalı.
+						defensive_alliance_strength < c:BRA.offensive_alliance_strength
+						any_owned_location = {
+							OR = {
+								this.area = area:brandenburg_area
+								this.area = area:pomerania_area
+								this.area = area:prussia_area
+							}
+						}
+					}
+					max = 1
+					# Smallest first among equals - the gate above has already discarded
+					# anything unwinnable, so the easy war before the hard one is right.
+					# But size must NOT outrank the objective. This situation ends on
+					# something a BIG country holds, and without the bonus below that
+					# country sorts LAST, behind every minor neighbour - so the AI would
+					# take the one target that finishes the job last, if ever. Nothing
+					# errors; it simply never does the thing the situation is about.
+					# Conditional order_by per country_interactions/hre.txt:2143.
+					# The objective is the Order, and whoever holds the Prussian coast
+					# the first outcome asks for: once the Order has fallen (to Poland,
+					# say) the coast's holder would otherwise sort last. The bonus only
+					# ranks what passed the strength gate above; it adds no candidate.
+					order_by = {
+						value = num_locations
+						multiply = -1
+						if = {
+							limit = {
+								OR = {
+									tag = TEU
+									owns = location:konigsberg
+									owns = location:gdansk
+								}
+							}
+							add = 100000
+						}
+					}
+					situation:the_prussian_ambition = {
+						set_variable = {
+							name = PD_conquest_target_country
+							value = prev
+						}
+						set_variable = {
+							name = PD_conquest_target
+							value = 1
+						}
+					}
+				}
+			}
+		}
+		########## (BRA)
+		if = {
+			limit = {
+				var:PD_conquest_target_rival = 0
+				var:PD_conquest_target_rival_country = c:BRA
+				c:BRA = {
+					at_war = no
+				}
+			}
+			### Rİval yardım
+			c:BRA = {
+				trigger_event_silently = pd_brandenburg.108
+			}
+		}
+		change_variable = {
+			name = PD_conquest_cooldown
+			add = 1
+		}
+		# --- GÜVENLİK SİGORTASI (FALLBACK) BRANDENBURG İÇİN ---
+		if = {
+			limit = {
+				var:PD_conquest_target = 1
+				OR = {
+					# 1. Hedef ülke haritadan silindiyse (ilhak edildiyse) veya multiplayer'da scope koptuysa
+					NOT = {
+						country_exists = var:PD_conquest_target_country
+					}
+					# 2. Hedef bir şekilde bizim vasalımız olduysa veya araya ateşkes girdiyse
+					var:PD_conquest_target_country = {
+						OR = {
+							is_subject_of = c:BRA
+							has_truce_with = c:BRA
+							# 3. Out of reach now: the strength gate is checked when the
+							# target is picked, and the war comes up to twenty years
+							# later. This runs every month before the war block, so the
+							# declaration month is checked too (5.1.1).
+							defensive_alliance_strength >= c:BRA.offensive_alliance_strength
+						}
+					}
+				}
+			}
+			# Hedef geçersiz! Sistemi sıfırla ki motor yeni hedef arasın:
+			situation:the_prussian_ambition = {
+				set_variable = {
+					name = PD_conquest_target
+					value = 0
+				}
+			}
+		}
+		# --- GÜVENLİK SİGORTASI (FALLBACK) TÖTONLAR İÇİN ---
+		# The Order's three blocks below all read c:TEU; each is behind
+		# country_exists because the situation runs on after the Order falls.
+		if = {
+			limit = {
+				country_exists = c:TEU
+				var:PD_teu_conquest_target = 1
+				OR = {
+					NOT = {
+						country_exists = var:PD_teu_conquest_target_country
+					}
+					var:PD_teu_conquest_target_country = {
+						OR = {
+							is_subject_of = c:TEU
+							has_truce_with = c:TEU
+							# Out of reach now, as for Brandenburg above: the Order's war
+							# can come forty years after its target was picked (5.1.1).
+							defensive_alliance_strength >= c:TEU.offensive_alliance_strength
+						}
+					}
+				}
+			}
+			situation:the_prussian_ambition = {
+				set_variable = {
+					name = PD_teu_conquest_target
+					value = 0
+				}
+			}
+		}
+		###### Etrafa savaş açmaya başlar.(BRA)
+		if = {
+			limit = {
+				var:PD_conquest_target = 1
+				OR = {
+					# Terminator Mode: Hızlı agresif genişleme (1 yılda bir)
+					AND = {
+						has_game_rule = BRA_buff_enabled
+						var:PD_conquest_cooldown > 12
+					}
+					# Historical / Vanilla Mode: Yavaş ve istikrarlı genişleme (20 yılda bir / 240 ay)
+					AND = {
+						NOT = {
+							has_game_rule = BRA_buff_enabled
+						}
+						var:PD_conquest_cooldown > 240
+					}
+				}
+				OR = {
+					var:PD_conquest_target_rival = 1
+					var:PD_conquest_target_rival_country = {
+						NOT = {
+							OR = {
+								tag = BRA
+								tag = PRU
+							}
+						}
+						at_war = no
+					}
+				}
+			}
+			c:BRA = {
+				if = {
+					limit = {
+						OR = {
+							# Terminator Mode: Son savaştan 1 yıl (12 ay) geçtiyse saldırabilir.
+							AND = {
+								has_game_rule = BRA_buff_enabled
+								months_since_war >= 12
+							}
+							# Historical / Vanilla Mode: Son savaştan en az 2 yıl (24 ay) geçmiş olmalı.
+							AND = {
+								NOT = {
+									has_game_rule = BRA_buff_enabled
+								}
+								months_since_war >= 24
+							}
+						}
+						situation:the_prussian_ambition = {
+							var:PD_conquest_target_country = {
+								NOT = {
+									is_subject_of = prev
+								}
+								NOT = {
+									has_truce_with = prev
+								}
+							}
+						}
+					}
+					trigger_event_silently = pd_brandenburg.103
+				}
+			}
+		}
+		##########(TEU)
+		if = {
+			limit = {
+				country_exists = c:TEU
+				var:PD_teu_conquest_target = 0
+				c:TEU = {
+					at_war = no
+				}
+			}
+			c:TEU = {
+				ordered_neighbor_country = {
+					limit = {
+						is_rebel_country = no
+						NOT = {
+							has_truce_with = prev
+						}
+						NOT = {
+							is_subject_of = prev
+						}
+						# Hedefin TÜM defansif ittifak ağı gücü, TEU'nun çıplak gücünden KÜÇÜK olmalı.
+						defensive_alliance_strength < c:TEU.offensive_alliance_strength
+						any_owned_location = {
+							OR = {
+								this.area = area:brandenburg_area
+								this.area = area:pomerania_area
+								this.area = area:prussia_area
+							}
+						}
+					}
+					max = 1
+					# Smallest first among equals - the gate above has already discarded
+					# anything unwinnable, so the easy war before the hard one is right.
+					# But size must NOT outrank the objective. This situation ends on
+					# something a BIG country holds, and without the bonus below that
+					# country sorts LAST, behind every minor neighbour - so the AI would
+					# take the one target that finishes the job last, if ever. Nothing
+					# errors; it simply never does the thing the situation is about.
+					# Conditional order_by per country_interactions/hre.txt:2143.
+					# Brandenburg is the objective, by name.
+					order_by = {
+						value = num_locations
+						multiply = -1
+						if = {
+							limit = {
+								tag = BRA
+							}
+							add = 100000
+						}
+					}
+					situation:the_prussian_ambition = {
+						set_variable = {
+							name = PD_teu_conquest_target_country
+							value = prev
+						}
+						set_variable = {
+							name = PD_teu_conquest_target
+							value = 1
+						}
+					}
+				}
+			}
+		}
+		change_variable = {
+			name = PD_teu_conquest_cooldown
+			add = 1
+		}
+		###### Etrafa savaş açmaya başlar.(TEU)
+		if = {
+			limit = {
+				country_exists = c:TEU
+				var:PD_teu_conquest_target = 1
+				OR = {
+					# Terminator Mode: Hızlı agresif genişleme (10 yılda bir)
+					AND = {
+						has_game_rule = BRA_buff_enabled
+						var:PD_teu_conquest_cooldown > 48
+					}
+					# Historical / Vanilla Mode: Yavaş ve istikrarlı genişleme (20 yılda bir / 240 ay)
+					AND = {
+						NOT = {
+							has_game_rule = BRA_buff_enabled
+						}
+						var:PD_teu_conquest_cooldown > 480
+					}
+				}
+			}
+			c:TEU = {
+				if = {
+					limit = {
+						OR = {
+							# Terminator Mode: Son savaştan 1 yıl (12 ay) geçtiyse saldırabilir.
+							AND = {
+								has_game_rule = BRA_buff_enabled
+								months_since_war >= 12
+							}
+							# Historical / Vanilla Mode: Son savaştan en az 2 yıl (24 ay) geçmiş olmalı.
+							AND = {
+								NOT = {
+									has_game_rule = BRA_buff_enabled
+								}
+								months_since_war >= 24
+							}
+						}
+						situation:the_prussian_ambition = {
+							var:PD_teu_conquest_target_country = {
+								NOT = {
+									is_subject_of = prev
+								}
+								NOT = {
+									has_truce_with = prev
+								}
+							}
+						}
+					}
+					trigger_event_silently = pd_brandenburg.117
+				}
+			}
+		}
+	}
+	# SİTUATİON BİTİRME BAŞARILI YA DA BAŞARISIZ KONTROLÜ VE ÖDÜL/PENALTY VERME:
+	on_ended = {
+		# Undo the historical rivalry on_start set: the loser becomes the winner's
+		# fief, and the Hohenzollern held both crowns from 1618.
+		if = {
+			limit = {
+				has_variable = PD_phase1_rival_a
+				has_variable = PD_phase1_rival_b
+				country_exists = var:PD_phase1_rival_a
+				country_exists = var:PD_phase1_rival_b
+			}
+			var:PD_phase1_rival_b = {
+				save_scope_as = pd_rival_b
+			}
+			var:PD_phase1_rival_a = {
+				save_scope_as = pd_rival_a
+				remove_historical_rival_scripted = {
+					target = scope:pd_rival_b
+					trigger_recipient_event = no
+				}
+			}
+			scope:pd_rival_b = {
+				remove_historical_rival_scripted = {
+					target = scope:pd_rival_a
+					trigger_recipient_event = no
+				}
+			}
+		}
+		if = {
+			limit = {
+				has_variable = PD_phase1_rival_a
+			}
+			remove_variable = PD_phase1_rival_a
+		}
+		if = {
+			limit = {
+				has_variable = PD_phase1_rival_b
+			}
+			remove_variable = PD_phase1_rival_b
+		}
+		# 1. Eski Modifier'ları Temizle
+		c:BRA ?= {
+			remove_country_modifier = prussian_destiny_modifier
+			remove_country_modifier = prussian_destiny_modifier_1
+			remove_country_modifier = prussian_historical_modifier
+			remove_country_modifier = PD_brandenburg_preparing_for_conquest
+		}
+		c:TEU ?= {
+			remove_country_modifier = prussian_destiny_modifier
+			remove_country_modifier = prussian_historical_modifier
+			remove_country_modifier = PD_brandenburg_preparing_for_conquest			# (Daha TEU'ya conquest yapma özelliği vermediğimiz için bu modifier'ı eklemedik ona, ondan şuanlık yazmaya gerek yok)
+		}
+		# Değişkenleri Temizle
+		remove_global_variable = prussian_ambition_active
+		remove_variable = PD_conquest_cooldown
+		remove_variable = PD_conquest_target
+		remove_variable = PD_conquest_target_rival
+		remove_variable = PD_conquest_target_country
+		remove_variable = PD_conquest_target_rival_country
+		remove_variable = PD_teu_conquest_cooldown
+		remove_variable = PD_teu_conquest_target
+		remove_variable = PD_teu_conquest_target_country
+		remove_variable = PD_bra_score
+		remove_variable = PD_teu_score
+		if = {
+			limit = {
+				has_variable = PD_order_country
+			}
+			remove_variable = PD_order_country
+		}
+	}
+	tooltip = {
+		custom_tooltip = PD_PRUSSIAN_TARGET_LOCATION_TT
+	}
+	# --- HARİTA MODU (ÇİZGİLER) ---
+	map_color = {
+		if = {
+			limit = {
+				# tag = X reads a literal name instead of resolving c:X, so a tag
+				# that has left the map is simply false here rather than throwing
+				# once per location per redraw.
+				owner ?= {
+					tag = BRA
+				}
+			}
+			value = this.owner.country_color
+		}
+		else_if = {
+			limit = {
+				owner ?= {
+					tag = TEU
+				}
+			}
+			value = this.owner.country_color
+		}
+		else = {
+			value = define:NMapColors|DEFAULT_COLOR
+		}
+	}
+	secondary_map_color = {
+		if = {
+			limit = {
+				PD_owner_is_subject_of = { TAG = BRA }
+			}
+			value = brown
+		}
+		else_if = {
+			limit = {
+				PD_owner_is_subject_of = { TAG = TEU }
+			}
+			value = dark_grey
+		}
+		else_if = {
+			limit = {
+				OR = {
+					this.area = area:brandenburg_area
+					this.area = area:pomerania_area
+					this.area = area:prussia_area
+					#this.province = province:poznan_province
+				}
+				NOT = {
+					owner ?= {
+						tag = BRA
+					}
+				}
+				NOT = {
+					owner ?= {
+						tag = TEU
+					}
+				}
+			}
+			value = yellow
+		}
+	}
+}

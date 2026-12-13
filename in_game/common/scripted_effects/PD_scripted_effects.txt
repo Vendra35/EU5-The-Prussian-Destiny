@@ -1,0 +1,387 @@
+﻿# --- BLOOD AND IRON: THE RIVAL (docs/RIVAL-DESIGN.md) -------------------------
+
+# Saves the Rival as scope:pd_rival for an event. Falls back to France exactly
+# as PD_is_bi_rival does, and leaves the scope unset when the Rival is gone, so
+# every caller guards on exists = scope:pd_rival. The save sits inside a scope
+# change, so the call site's depth does not move it.
+PD_bi_save_rival_effect = {
+	if = {
+		limit = {
+			has_global_variable = PD_bi_rival
+			country_exists = global_var:PD_bi_rival
+		}
+		global_var:PD_bi_rival = {
+			save_scope_as = pd_rival
+		}
+	}
+	else_if = {
+		limit = {
+			NOT = {
+				has_global_variable = PD_bi_rival
+			}
+			NOT = {
+				has_global_variable = PD_bi_no_rival
+			}
+			country_exists = c:FRA
+		}
+		c:FRA = {
+			save_scope_as = pd_rival
+		}
+	}
+}
+
+# Chooses the Rival and writes it to the situation (the panel reads it there)
+# and to global_var:PD_bi_rival (for everything else). Situation scope, after
+# PD_bi_german_power is set.
+#   D1: France while it is an independent great or regional power.
+#   D3: otherwise the best-scored PD_bi_rival_candidate (PD_bi_rival_score).
+#   D5: otherwise nobody - PD_bi_no_rival - and the Ems Dispatch proclaims the
+#       Empire without a war.
+# A new Rival is warned (.301) and, while both sides are AI, made the German
+# power's historical rival (D8): vanilla's add_historical_rival_scripted
+# (scripted_effects/country_effects.txt:1527) also breaks an alliance between
+# them, which would otherwise forbid the war.
+PD_bi_choose_rival_effect = {
+	if = {
+		limit = {
+			has_variable = PD_bi_german_power
+		}
+		var:PD_bi_german_power = {
+			save_scope_as = pd_german_power
+		}
+	}
+	if = {
+		limit = {
+			exists = scope:pd_german_power
+			country_exists = c:FRA
+			c:FRA = {
+				is_subject = no
+				OR = {
+					is_great_power = yes
+					is_regional_power = yes
+				}
+			}
+		}
+		c:FRA = {
+			save_scope_as = pd_rival_pick
+		}
+	}
+	else_if = {
+		limit = {
+			exists = scope:pd_german_power
+		}
+		ordered_country = {
+			limit = {
+				PD_bi_rival_candidate = yes
+			}
+			order_by = PD_bi_rival_score
+			save_scope_as = pd_rival_pick
+		}
+	}
+	if = {
+		limit = {
+			exists = scope:pd_rival_pick
+		}
+		set_variable = {
+			name = PD_bi_rival
+			value = scope:pd_rival_pick
+		}
+		set_global_variable = {
+			name = PD_bi_rival
+			value = scope:pd_rival_pick
+		}
+		remove_global_variable = PD_bi_no_rival
+		if = {
+			limit = {
+				scope:pd_german_power = {
+					is_ai = yes
+				}
+				scope:pd_rival_pick = {
+					is_ai = yes
+				}
+			}
+			scope:pd_german_power = {
+				add_historical_rival_scripted = {
+					target = scope:pd_rival_pick
+					trigger_recipient_event = no
+				}
+			}
+			scope:pd_rival_pick = {
+				add_historical_rival_scripted = {
+					target = scope:pd_german_power
+					trigger_recipient_event = no
+				}
+			}
+		}
+		scope:pd_rival_pick = {
+			trigger_event_non_silently = pd_brandenburg.301
+		}
+	}
+	else = {
+		if = {
+			limit = {
+				has_variable = PD_bi_rival
+			}
+			remove_variable = PD_bi_rival
+		}
+		remove_global_variable = PD_bi_rival
+		set_global_variable = PD_bi_no_rival
+	}
+}
+
+# --- THE PRUSSIAN AMBITION: THE TWO ENDINGS (brandenburg_rise.txt outcomes) ---
+
+# Brandenburg has won: its reward by game rule, the Order made its subject,
+# the neighbourhood told. Called from the outcomes that end in its favour and
+# from the time limit when its score is the higher one (a tie is Brandenburg's).
+# Root is the situation; the branch-specific endings moved here from
+# on_ending when 1.4 replaced can_end with outcome blocks.
+PD_ambition_brandenburg_wins_effect = {
+	# Brandenburg Ödüllerini Alır
+	c:BRA ?= {
+		if = {
+			limit = {
+				has_game_rule = BRA_buff_enabled
+			}
+			add_country_modifier = {
+				modifier = prussian_destiny_modifier_2
+				years = -1
+			}
+		}
+		else_if = {
+			limit = {
+				has_game_rule = BRA_buff_historical
+			}
+			add_country_modifier = {
+				modifier = prussian_historical_modifier_2
+				years = -1
+			}
+		}
+		else_if = {
+			limit = {
+				has_game_rule = BRA_buff_disabled
+			}
+			add_country_modifier = {
+				modifier = prussian_ambition_balanced_reward
+				years = 20
+			}
+		}
+		if = {
+			limit = {
+				is_ai = yes
+			}
+			add_country_modifier = {
+				modifier = PD_the_sleeping_giant
+				years = -1
+				mode = replace
+			}
+		}
+		trigger_event_non_silently = pd_brandenburg.105				# Brandenburg Win For Himself
+	}
+	# Teutonic Order'ı Subject Yap
+	if = {
+		limit = {
+			country_exists = c:TEU
+			NOT = {
+				c:TEU = {
+					is_subject_of = c:BRA
+				}
+			}
+		}
+		c:TEU = {
+			trigger_event_non_silently = pd_brandenburg.113					# Teuton Scoreda kaybederse Brandenburg Onu vassal yaparkenki teuton'a gidecek event.
+			trigger_event_non_silently = pd_brandenburg.111					# Teuton Lose For Himself		
+		}
+	}
+	# Spectator Haberleşmesi
+	every_country = {
+		limit = {
+			NOT = { tag = BRA }
+			OR = {
+				has_presence_in = region:north_german_region
+				has_presence_in = region:south_german_region
+				has_presence_in = region:baltic_region
+			}
+		}
+		trigger_event_non_silently = pd_brandenburg.104				# Brandenburg Win For Spectators
+	}
+}
+
+# The Order has won: its reward by game rule and a seat in the Empire,
+# Brandenburg's penalty (pd_brandenburg.2) and subjugation, the neighbourhood told.
+PD_ambition_order_wins_effect = {
+	# TEUTONIC ZAFERİ (Fallback)
+	c:TEU ?= {
+		if = {
+			limit = {
+				has_game_rule = BRA_buff_enabled
+			}
+			add_country_modifier = {
+				modifier = prussian_destiny_modifier_2
+				years = -1
+			}
+			international_organization:hre = {
+				add_country_to_international_organization = c:TEU
+			}
+		}
+		else_if = {
+			limit = {
+				has_game_rule = BRA_buff_historical
+			}
+			add_country_modifier = {
+				modifier = prussian_historical_modifier_2
+				years = -1
+			}
+			international_organization:hre = {
+				add_country_to_international_organization = c:TEU
+			}
+		}
+		else_if = {
+			limit = {
+				has_game_rule = BRA_buff_disabled
+			}
+			add_country_modifier = {
+				modifier = prussian_ambition_balanced_reward
+				years = 20
+			}
+			international_organization:hre = {
+				add_country_to_international_organization = c:TEU
+			}
+		}
+		if = {
+			limit = {
+				is_ai = yes
+			}
+			add_country_modifier = {
+				modifier = PD_the_sleeping_giant
+				years = -1
+				mode = replace
+			}
+		}
+	}
+	# Brandenburg, if it still stands, carries the shattered ambition: pd_brandenburg.2
+	# lays the penalty of its seat (AI or player) for twenty years.
+	c:BRA ?= {
+		trigger_event_non_silently = pd_brandenburg.2
+	}
+	# Brandenburg'u Subject Yap
+	if = {
+		limit = {
+			country_exists = c:BRA
+			NOT = {
+				c:BRA = {
+					is_subject_of = c:TEU
+				}
+			}
+		}
+		c:BRA = {
+			trigger_event_non_silently = pd_brandenburg.115					# Brandenburg Scoreda kaybederse Teuton Onu vassal yaparkenki Brandenburg'a gidecek event.
+		}
+	}
+	# Spectator Haberleşmesi
+	every_country = {
+		limit = {
+			NOT = { tag = TEU }
+			OR = {
+				has_presence_in = region:north_german_region
+				has_presence_in = region:south_german_region
+				has_presence_in = region:baltic_region
+			}
+		}
+		trigger_event_non_silently = pd_brandenburg.112				# Teuton Win For Spectators
+	}
+}
+
+# --- THE PRUSSIAN ASCENSION: THE TWO ENDINGS (the_prussian_ascension.txt outcomes) ---
+
+# The great victory: the new order's modifier, the Empire dissolved, the
+# northern subjects annexed, the Confederation offered (pd_brandenburg.205) and
+# the neighbourhood told (.204). Root is the situation; runs inside Prussia.
+PD_ascension_victory_effect = {
+	c:PRU ?= {
+		if = {
+			limit = {
+				NOT = {
+					has_game_rule = BRA_buff_disabled
+				}
+			}
+			add_country_modifier = {
+				modifier = PD_the_new_german_order
+				years = -1
+			}
+		}
+		# #######################################################################
+		# --- BÜYÜK ZAFER: KUZEY ALMAN FEDERASYONU (NGF) DOĞUYOR ---
+		# #######################################################################
+		# 1. Zollverein ile bağladığımız tüm küçük devletleri tek çatı altında topluyoruz (Anschluss)
+		# --- İLHAK (ANNEX) İŞLEMİ DÜZELTİLDİ ---
+		# ÇÖZÜM BURADA: HRE hala ayaktaysa (Barışla yıkılmamışsa veya hükmen kazanılmışsa), acımadan burada YIK!
+		if = {
+			limit = {
+				exists = international_organization:hre
+			}
+			destroy_international_organization = {
+				target = international_organization:hre
+			}
+		}
+		every_subject = {
+			limit = {
+				OR = {
+					has_presence_in = region:north_german_region
+				}
+			}
+			# Prusya'ya dönüp diyoruz ki: "Şu an baktığımız vasalı (this) ilhak et."
+			c:PRU = {
+				annex_country = {
+					country = prev							# 'prev', yani bir önceki scope olan vasalı (every_subject) kasteder
+					reason = Diplomatic
+					transfer = yes
+				}
+			}
+		}
+		# Başardıysa Kendine ve Spectator Ülkelere Event yolluyor haber veriyoruz.
+		every_country = {
+			limit = {
+				this != c:PRU
+				OR = {
+					has_presence_in = region:north_german_region
+					has_presence_in = region:south_german_region
+					has_presence_in = region:baltic_region
+					has_presence_in = region:france_region
+					has_presence_in = region:italy_region
+				}
+			}
+			# Prussia win the situaton and Great War
+			trigger_event_non_silently = pd_brandenburg.204
+		}
+		c:PRU = {
+			# Prussia win the situaton and Great War and Changing Tag to NGC Event.
+			trigger_event_non_silently = pd_brandenburg.205
+		}
+	}
+}
+
+# Every other ending: the neighbourhood (.206) and Prussia, if it still
+# stands (.207), are told.
+PD_ascension_failure_effect = {
+	# BAŞARISIZ BİTİŞ CEZALARI
+	# Başarısızsa Kendine ve Spectator Ülkelere Event yolluyor haber veriyoruz.
+	every_country = {
+		limit = {
+			NOT = { tag = PRU }
+			OR = {
+				has_presence_in = region:north_german_region
+				has_presence_in = region:south_german_region
+				has_presence_in = region:baltic_region
+				has_presence_in = region:france_region
+				has_presence_in = region:italy_region
+			}
+		}
+		# Prussia lose
+		trigger_event_non_silently = pd_brandenburg.206
+	}
+	c:PRU ?= {
+		# Prussia lose
+		trigger_event_non_silently = pd_brandenburg.207
+	}
+}

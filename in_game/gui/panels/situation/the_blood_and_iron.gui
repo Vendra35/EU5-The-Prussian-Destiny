@@ -1,0 +1,1123 @@
+# Situation panel for the_blood_and_iron.
+#
+# Every number on this panel is read from the situation itself rather than
+# restated by hand: PD_franco_prussian_tension rises +1 a month and fires the
+# four crises at 25 / 50 / 75 / 100, then keeps climbing to the rematch clocks
+# at 250 and 400 (the_blood_and_iron.txt:124-260). PD_bi_german_power holds
+# whichever of NGC / PRU is the German side, because a panel cannot branch on
+# which tag exists on its own.
+#
+# Patterns: vanilla italian_wars.gui (tension strip and threshold medallions),
+# vanilla hundred_years_war.gui:173-250 (the two camps side cards), vanilla
+# rise_of_the_ottomans.gui:14 (reading a country out of a situation variable).
+
+types PrussianDestinyBloodAndIronTypes {
+
+	# Threshold medallion that sits on the tension bar.
+	# Shape copied from vanilla italian_wars.gui:2-22 (tension_threshold_icon)
+	# and renamed, so this file never depends on another situation's types
+	# still being registered.
+	type pd_bi_threshold_icon = widget {
+		ignore_layout = yes
+		block "pd_bi_threshold_icon_position" { position = { 385 4 } }
+		size = { 34 38 }
+
+		icon = {
+			parentanchor = center
+			size = { 34 34 }
+			block "pd_bi_threshold_texture" {
+				texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_medallion.dds"
+			}
+			text_single = {
+				margin_left = 1
+				maximumsize = { 26 18 }
+				autoresize = yes
+				parentanchor = center
+				fontsize = 13
+				block "pd_bi_threshold_text" {}
+			}
+		}
+	}
+
+	# One rung of the road-to-war ladder: a state dot, the crisis it names, and
+	# the tension it fires at. Both dots carry a default, so a row that forgets
+	# an override still renders as "not yet reached" rather than as both.
+	type pd_bi_road_row = hbox {
+		layoutpolicy_horizontal = expanding
+		spacing = 8
+		block "pd_bi_road_tooltip" {}
+
+		icon = {
+			size = { 16 16 }
+			texture = "gfx/interface/progressbars/orange_circle_bg.dds"
+			block "pd_bi_road_reached" { visible = no }
+		}
+		icon = {
+			size = { 16 16 }
+			texture = "gfx/interface/progressbars/empty_circle_bg.dds"
+			block "pd_bi_road_pending" { visible = yes }
+		}
+		text_single = {
+			fontsize = 15
+			block "pd_bi_road_name" { raw_text = "Crisis" }
+		}
+		expand = {}
+		text_single = {
+			fontsize = 14
+			default_format = "#subtle_name"
+			block "pd_bi_road_value" { raw_text = "0" }
+		}
+	}
+
+	# 5.1.0: an action banner in the shape of Golden Century's
+	# (dlc D009 golden_century.gui:631-700), built from base parts only: the
+	# button performs the action through scripted_action_tooltip and greys
+	# itself through IsUberButtonEnabled (shared/cards.gui:1770-1785), the
+	# pop-out tooltip is vanilla's own (cooltip_types.gui:95), the icon and
+	# the name read the GenericAction the instance binds as its datacontext
+	# (estate_actions_lateralview.gui:41,57; alertmanager.gui:1313). The
+	# instance overrides the texture, the action and the two ends of the
+	# overlay, because the eagle sits at the left end of the German banner
+	# and the crown at the right end of the Rival's.
+	type PD_bi_action_banner = widget {
+		size = { 195 41 }
+
+		# The other court's lever: the same banner dimmed, with a plain tooltip
+		# (name, description, whose it is). Measured 2026-10-29: an uber button
+		# for an action whose potential fails for the viewer draws an EMPTY
+		# pop-out, so the other court's levers are not buttons at all. The
+		# instance says whose it is from the panel's own data (.IsPlayer).
+		icon = {
+			size = { 100% 100% }
+			parentanchor = center
+			alpha = 0.55
+			block "pd_bi_banner_theirs" {}
+			block "pd_bi_banner_texture" {
+				texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_banner_german.dds"
+			}
+			tooltipwidget = {
+				ContextualTooltipType = {
+					blockoverride "title_icon_texture" {
+						texture = "[GenericAction.GetIcon]"
+					}
+					blockoverride "title_text" {
+						text = "[GenericAction.GetNameWithNoTooltip]"
+					}
+					blockoverride "concept_link" {
+						text = "[action|E]"
+					}
+					blockoverride "tooltip_content" {
+						TooltipTextBlock = {
+							blockoverride "text" {
+								block "pd_bi_banner_desc" {
+									text = "PD_bi_stir_the_press_desc"
+								}
+							}
+						}
+						TooltipTextBlock = {
+							blockoverride "text" {
+								text = "PD_bi_other_court_tt"
+							}
+						}
+					}
+				}
+			}
+		}
+
+		# The viewer's own lever: a real button. Its tooltip is vanilla's
+		# generic_action_tooltip (cooltip_types.gui:108), which takes the title
+		# and the icon from the GenericAction datacontext; action_tooltip_pop_out
+		# drew neither here (measured 2026-10-29), because it reads a tooltip
+		# meta title that only vanilla's card buttons set.
+		button = {
+			size = { 100% 100% }
+			parentanchor = center
+			spriteType = stretched
+			block "pd_bi_banner_mine" {}
+			block "pd_bi_banner_texture" {
+				texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_banner_german.dds"
+			}
+			block "pd_bi_banner_action" {}
+			tooltipwidget = { using = generic_action_tooltip }
+		}
+
+		hbox = {
+			size = { 100% 100% }
+			parentanchor = center
+			alwaystransparent = yes
+			block "pd_bi_banner_leading" {}
+			text_single = {
+				layoutpolicy_horizontal = expanding
+				autoresize = yes
+				align = center
+				fontsize = 12
+				default_format = "#header_titles"
+				alwaystransparent = yes
+				text = "[GenericAction.GetNameWithNoTooltip]"
+			}
+			block "pd_bi_banner_trailing" {}
+		}
+	}
+}
+
+situation_panel = {
+
+	##################################### TOP HEADER #####################################
+	# The tension strip. The bar caps at 100 because that is where the Ems
+	# Dispatch lands; the number beside it is deliberately uncapped, because
+	# after Ems the same counter keeps running to the rematches at 250 and 400.
+
+	blockoverride "situation_top_subheader_content" {
+		hbox = {
+			layoutpolicy_horizontal = expanding
+			background = {
+				texture = "gfx/interface/progressbars/tension_header_bg.dds"
+			}
+
+			# 5.1.0: the engine's gauge for the declared variable, in the old
+			# readout's 60x28 so the bar and its medallions keep their geometry
+			# (the subheader is a 45px widget, common.gui:45; a second row pushed
+			# the bar out of it in the first test). The spec binds a
+			# MonthlySavedVariable as Golden Century's dials do (dlc D009
+			# golden_century.gui:936-1010); the pie shows the first hundred, the
+			# tooltip carries the name, the explanation, the monthly change
+			# breakdown and the description. Every template is vanilla's.
+			hbox = {
+				size = { 60 28 }
+				margin = { 6 5 }
+				visible = "[SituationView.GetActiveSituation.HasVariable('PD_franco_prussian_tension')]"
+				datacontext = "[SituationView.GetActiveSituation.GetVariableSpec('PD_franco_prussian_tension')]"
+
+				widget = {
+					size = { 24 24 }
+
+					piechart = {
+						size = { 100% 100% }
+						parentanchor = center
+						using = piechart_angles
+						using = bg_circle_piechart
+
+						pieslice_no_highlight = {
+							using = bg_pie_chart_alpha_80_texture
+							value = "[Min_float(FixedPointToFloat(SituationView.GetActiveSituation.GetVariable('PD_franco_prussian_tension')), '(float)100')]"
+							using = color_value_progress_red
+						}
+						pieslice_no_highlight = {
+							using = bg_pie_chart_alpha_80_texture
+							value = "[Max_float(Subtract_float('(float)100.0', FixedPointToFloat(SituationView.GetActiveSituation.GetVariable('PD_franco_prussian_tension'))), '(float)0')]"
+							using = color_value_progress_gray
+						}
+
+						icon = {
+							size = { 60% 60% }
+							parentanchor = center
+							texture = "gfx/interface/icons/situations/tension.dds"
+						}
+					}
+				}
+
+				text_single = {
+					autoresize = yes
+					minimumsize = { 32 -1 }
+					maximumsize = { 32 -1 }
+					fontsize = 13
+					text = "[SituationView.GetActiveSituation.GetVariableText(MonthlySavedVariable.Self)]"
+				}
+
+				tooltipwidget = {
+					ContextualTooltipType = {
+						blockoverride "title_icon_texture" {
+							texture = "gfx/interface/icons/situations/tension.dds"
+						}
+						blockoverride "title_text" {
+							text = "[MonthlySavedVariable.GetName]"
+						}
+						blockoverride "concept_link" {
+							text = "[situation|e]"
+						}
+						blockoverride "tooltip_content" {
+							TooltipTextBlock = {
+								blockoverride "text" {
+									text = "PD_bi_tension_explain_tt"
+								}
+							}
+							TooltipScrolledStringPairList = {
+								visible = "[And(Not(MonthlySavedVariable.IsMonthlyChangeHidden), Not(StringIsEmpty(MonthlySavedVariable.GetMonthlyChangeBreakdown(SituationView.GetActiveSituation.GetBaseClass))))]"
+								blockoverride "block_scrollarea" { maximumsize = { -1 450 } }
+								blockoverride "block_title" { text = "PD_bi_tension_monthly_title" }
+								textcontext = "[MonthlySavedVariable.GetMonthlyChangeBreakdown(SituationView.GetActiveSituation.GetBaseClass)]"
+							}
+							TooltipTextBlock = {
+								blockoverride "text" {
+									text = "[MonthlySavedVariable.GetDesc]"
+								}
+							}
+						}
+					}
+				}
+			}
+
+			# 5.1.0: the commissioned rail (900x106 at density 2, drawn 390x46); its
+			# channel measured at x 4.3%..95.7% and y 16%..72% of the texture, so
+			# vanilla's threshold bar sits at (17,14) 356x12 inside it and a
+			# medallion's x in the row is 60 + f*356
+			widget = {
+				size = { 390 46 }
+				icon = {
+					size = { 100% 100% }
+					texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_rail.dds"
+				}
+				# the paint in the channel is the bar: a mirrored progressbar
+				# (vanilla: battle_lateralview.gui:1011-1015) whose opaque dark fill
+				# grows from the right over 100 - tension and covers what is not yet
+				# reached; the transparent track leaves the paint visible up to it
+				progressbar = {
+					position = { 17 7 }
+					size = { 356 26 }
+					mirror = horizontal
+					noprogresstexture = "gfx/interface/icons/unit_view/moral_bar_transparent.dds"
+					progresstexture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_cover.dds"
+					spriteType = stretched
+					min = 0
+					max = 100
+					value = "[Max_float(Subtract_float('(float)100.0', FixedPointToFloat(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue)), '(float)0')]"
+				}
+			}
+			expand = {}
+		}
+
+		pd_bi_threshold_icon = {
+			blockoverride "pd_bi_threshold_icon_position" { position = { 149 1 } }
+			enabled = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)25')]"
+			blockoverride "pd_bi_threshold_text" { text = "PD_bi_first_tension_threshold" }
+			tooltipwidget = {
+				SimpleContextualStringPairTooltipType = {
+					blockoverride "title_icon" {
+						icon = {
+							using = tooltip_title_icon_size
+							texture = "gfx/interface/icons/situations/the_blood_and_iron.dds"
+						}
+					}
+					lowpriotextcontext = PD_bi_tension_25_tt
+				}
+			}
+		}
+		pd_bi_threshold_icon = {
+			blockoverride "pd_bi_threshold_icon_position" { position = { 238 1 } }
+			enabled = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)50')]"
+			blockoverride "pd_bi_threshold_text" { text = "PD_bi_second_tension_threshold" }
+			tooltipwidget = {
+				SimpleContextualStringPairTooltipType = {
+					blockoverride "title_icon" {
+						icon = {
+							using = tooltip_title_icon_size
+							texture = "gfx/interface/icons/situations/the_blood_and_iron.dds"
+						}
+					}
+					lowpriotextcontext = PD_bi_tension_50_tt
+				}
+			}
+		}
+		pd_bi_threshold_icon = {
+			blockoverride "pd_bi_threshold_icon_position" { position = { 327 1 } }
+			enabled = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)75')]"
+			blockoverride "pd_bi_threshold_text" { text = "PD_bi_third_tension_threshold" }
+			tooltipwidget = {
+				SimpleContextualStringPairTooltipType = {
+					blockoverride "title_icon" {
+						icon = {
+							using = tooltip_title_icon_size
+							texture = "gfx/interface/icons/situations/the_blood_and_iron.dds"
+						}
+					}
+					lowpriotextcontext = PD_bi_tension_75_tt
+				}
+			}
+		}
+		pd_bi_threshold_icon = {
+			blockoverride "pd_bi_threshold_icon_position" { position = { 416 1 } }
+			enabled = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)100')]"
+			blockoverride "pd_bi_threshold_text" { text = "PD_bi_fourth_tension_threshold" }
+			tooltipwidget = {
+				SimpleContextualStringPairTooltipType = {
+					blockoverride "title_icon" {
+						icon = {
+							using = tooltip_title_icon_size
+							texture = "gfx/interface/icons/situations/the_blood_and_iron.dds"
+						}
+					}
+					lowpriotextcontext = PD_bi_tension_100_tt
+				}
+			}
+		}
+	}
+
+	##################################### MAIN IMAGE #####################################
+	# The mod's own header art, with both thrones standing on it.
+
+	blockoverride "situation_panel_image" {
+		using = two_countries_header_template
+
+		# This mod keeps its art under illustrations/situationS/<name>_header.dds,
+		# which is not where GetSituationIllustration looks (vanilla
+		# in_game/gui/panels/situation/common.gui:113 documents
+		# illustrations/situation/), so the texture is named outright.
+		block "two_countries_header_image" {
+			background = {
+				texture = "gfx/interface/illustrations/situations/the_blood_and_iron_header.dds"
+				spriteType = stretched
+
+				modify_texture = {
+					texture = "gfx/interface/component_masks/mask_fade_horizontal_middle.dds"
+					texture_density = 2
+					spriteType = stretched
+					spriteborder = { 250 250 }
+					blend_mode = alphamultiply
+					alpha = 0.4
+				}
+			}
+		}
+
+		# The German side is the Confederation once it stands and Prussia
+		# before it. The situation writes the answer to PD_bi_german_power
+		# every month, because a panel cannot branch on which tag exists.
+		blockoverride "FirstCountryVisible" {
+			visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsValid]"
+		}
+		blockoverride "FirstCountryContext" {
+			datacontext = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry]"
+		}
+
+		blockoverride "SecondCountryVisible" {
+			visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsValid]"
+		}
+		blockoverride "SecondCountryContext" {
+			datacontext = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry]"
+		}
+
+		blockoverride "first_character_portrait_anchor" {
+			parentanchor = bottom|left
+		}
+		blockoverride "second_character_portrait_anchor" {
+			parentanchor = bottom|right
+		}
+		blockoverride "character_religion_visibility" {
+			visible = no
+		}
+		blockoverride "character_name_maximumsize" {
+			maximumsize = { 270 -1 }
+		}
+	}
+
+	##################################### SUBHEADER #####################################
+
+	blockoverride "situation_subheader_content" {}
+
+	##################################### MAIN CONTENT #####################################
+
+	##################################### THE TWO COURTS ##################################
+	# 5.1.0: under the Breakdown title and before the engine's Outcomes card
+	# (vanilla's block holds only `using = situation_outcomes`, common.gui:272;
+	# the line is repeated here so the card stays). Inside the commissioned
+	# frame (a cornered-stretched background, corners 89x109 of the 1000x632
+	# texture at density 2): the German cause and the Rival, each an emblem in
+	# colour for the viewer's own side and its greyed twin otherwise, the
+	# court's name and its two actions as banners; between the emblems the
+	# tension plate over a column. The two courts are the situation's own
+	# variables, read as the header reads them; a panel cannot branch on which
+	# tag exists.
+	blockoverride "situation_panel_main_content_top" {
+		vbox = {
+			layoutpolicy_horizontal = expanding
+			background = {
+				texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_frame.dds"
+				spriteType = Corneredstretched
+				spriteborder = { 89 109 }
+				texture_density = 2
+			}
+			margin = { 46 66 }
+			spacing = 6
+
+			text_single = {
+				layoutpolicy_horizontal = expanding
+				align = center
+				fontsize = 16
+				default_format = "#header_titles"
+				text = "PD_bi_scene_title"
+			}
+
+			# the emblems, the divider between them
+			hbox = {
+				spacing = 0
+					widget = {
+						size = { 195 110 }
+						widget = {
+							size = { 100 100 }
+							parentanchor = center
+							icon = {
+								size = { 100% 100% }
+								parentanchor = center
+								texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_emblem_german.dds"
+								visible = "[And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsValid, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsPlayer)]"
+							}
+							icon = {
+								size = { 100% 100% }
+								parentanchor = center
+								texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_emblem_german_unavailable.dds"
+								visible = "[Not(And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsValid, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsPlayer))]"
+							}
+							tooltipwidget = {
+								ContextualTooltipType = {
+									blockoverride "title_icon_texture" {
+										texture = "gfx/interface/icons/situations/the_blood_and_iron.dds"
+									}
+									blockoverride "title_text" {
+										text = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.GetName]"
+									}
+									blockoverride "concept_link" {
+										text = "[situation|e]"
+									}
+									blockoverride "tooltip_content" {
+										TooltipTextBlock = {
+											blockoverride "text" {
+												text = "PD_bi_court_german_tt"
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+					# the tension plate and the column between the courts: the middle
+					# widget is 10px wide and the divider overflows it on purpose, drawn
+					# after the emblems so it lies on top; the plate shows the declared
+					# variable the way the subheader gauge does, same tooltip
+					widget = {
+						size = { 10 110 }
+						# explicit positions, no layout: a vbox child's parentanchor =
+						# hcenter put the column's left edge at the centre (measured)
+						widget = {
+							size = { 48 110 }
+							parentanchor = center
+							widget = {
+								size = { 48 61 }
+								position = { 0 0 }
+								datacontext = "[SituationView.GetActiveSituation.GetVariableSpec('PD_franco_prussian_tension')]"
+								icon = {
+									size = { 100% 100% }
+									parentanchor = center
+									texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_plate.dds"
+								}
+								text_single = {
+									size = { 100% 100% }
+									parentanchor = center
+									align = center|nobaseline
+									fontsize = 12
+									default_format = "#header_titles"
+									alwaystransparent = yes
+									text = "[SituationView.GetActiveSituation.GetVariableText(MonthlySavedVariable.Self)]"
+								}
+								tooltipwidget = {
+									ContextualTooltipType = {
+										blockoverride "title_icon_texture" {
+											texture = "gfx/interface/icons/situations/tension.dds"
+										}
+										blockoverride "title_text" {
+											text = "[MonthlySavedVariable.GetName]"
+										}
+										blockoverride "concept_link" {
+											text = "[situation|e]"
+										}
+										blockoverride "tooltip_content" {
+											TooltipTextBlock = {
+												blockoverride "text" {
+													text = "PD_bi_tension_explain_tt"
+												}
+											}
+											TooltipScrolledStringPairList = {
+												visible = "[And(Not(MonthlySavedVariable.IsMonthlyChangeHidden), Not(StringIsEmpty(MonthlySavedVariable.GetMonthlyChangeBreakdown(SituationView.GetActiveSituation.GetBaseClass))))]"
+												blockoverride "block_scrollarea" { maximumsize = { -1 450 } }
+												blockoverride "block_title" { text = "PD_bi_tension_monthly_title" }
+												textcontext = "[MonthlySavedVariable.GetMonthlyChangeBreakdown(SituationView.GetActiveSituation.GetBaseClass)]"
+											}
+											TooltipTextBlock = {
+												blockoverride "text" {
+													text = "[MonthlySavedVariable.GetDesc]"
+												}
+											}
+										}
+									}
+								}
+							}
+							icon = {
+								size = { 24 49 }
+								position = { 12 61 }
+								texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_column.dds"
+							}
+						}
+					}
+					widget = {
+						size = { 195 110 }
+						widget = {
+							size = { 100 100 }
+							parentanchor = center
+							icon = {
+								size = { 100% 100% }
+								parentanchor = center
+								texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_emblem_rival.dds"
+								visible = "[And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsValid, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsPlayer)]"
+							}
+							icon = {
+								size = { 100% 100% }
+								parentanchor = center
+								texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_emblem_rival_unavailable.dds"
+								visible = "[Not(And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsValid, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsPlayer))]"
+							}
+							tooltipwidget = {
+								ContextualTooltipType = {
+									blockoverride "title_icon_texture" {
+										texture = "gfx/interface/icons/situations/the_blood_and_iron.dds"
+									}
+									blockoverride "title_text" {
+										text = "[Select_CString(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsValid, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.GetName, Localize('PD_bi_no_rival_label'))]"
+									}
+									blockoverride "concept_link" {
+										text = "[situation|e]"
+									}
+									blockoverride "tooltip_content" {
+										TooltipTextBlock = {
+											blockoverride "text" {
+												text = "PD_bi_court_rival_tt"
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+			}
+
+			# the courts' names: a text keeps the width of its own text whatever
+			# size it is given (measured three times), so each name sits in a
+			# fixed 195x18 widget, anchored to its centre, as the plate's number does
+			hbox = {
+				spacing = 10
+				widget = {
+					size = { 195 18 }
+					text_single = {
+						parentanchor = center
+						align = center
+						fontsize = 13
+						default_format = "#header_titles"
+						text = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.GetName]"
+					}
+				}
+				widget = {
+					size = { 195 18 }
+					text_single = {
+						parentanchor = center
+						align = center
+						fontsize = 13
+						default_format = "#header_titles"
+						text = "[Select_CString(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsValid, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.GetName, Localize('PD_bi_no_rival_label'))]"
+					}
+				}
+			}
+
+			# the first lever of each court
+			hbox = {
+				spacing = 10
+					PD_bi_action_banner = {
+						visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsValid]"
+						datacontext = "[GetGenericAction('PD_bi_stir_the_press')]"
+						blockoverride "pd_bi_banner_mine" {
+							visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsPlayer]"
+						}
+						blockoverride "pd_bi_banner_theirs" {
+							visible = "[Not(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsPlayer)]"
+						}
+						blockoverride "pd_bi_banner_desc" {
+							text = "PD_bi_stir_the_press_desc"
+						}
+						blockoverride "pd_bi_banner_action" {
+							scripted_action_tooltip = {
+								click_type = left
+								click_mode = confirm
+								action_name = "PD_bi_stir_the_press"
+								actor = "[SituationView.GetPlayer]"
+								parameter = {
+									parameter_name = "recipient"
+									parameter_value = "[SituationView.GetActiveSituation.GetSituation]"
+								}
+							}
+							enabled = "[PdxGuiWidget.IsUberButtonEnabled]"
+						}
+						blockoverride "pd_bi_banner_leading" {
+							widget = { size = { 42 10 } }
+						}
+						blockoverride "pd_bi_banner_trailing" {
+							icon = {
+								size = { 18 18 }
+								alwaystransparent = yes
+								texture = "[GenericAction.GetIcon]"
+							}
+							widget = { size = { 10 10 } }
+						}
+					}
+					PD_bi_action_banner = {
+						visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsValid]"
+						datacontext = "[GetGenericAction('PD_bi_demand_guarantees')]"
+						blockoverride "pd_bi_banner_texture" {
+							texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_banner_rival.dds"
+						}
+						blockoverride "pd_bi_banner_mine" {
+							visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsPlayer]"
+						}
+						blockoverride "pd_bi_banner_theirs" {
+							visible = "[Not(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsPlayer)]"
+						}
+						blockoverride "pd_bi_banner_desc" {
+							text = "PD_bi_demand_guarantees_desc"
+						}
+						blockoverride "pd_bi_banner_action" {
+							scripted_action_tooltip = {
+								click_type = left
+								click_mode = confirm
+								action_name = "PD_bi_demand_guarantees"
+								actor = "[SituationView.GetPlayer]"
+								parameter = {
+									parameter_name = "recipient"
+									parameter_value = "[SituationView.GetActiveSituation.GetSituation]"
+								}
+							}
+							enabled = "[PdxGuiWidget.IsUberButtonEnabled]"
+						}
+						blockoverride "pd_bi_banner_leading" {
+							widget = { size = { 11 10 } }
+							icon = {
+								size = { 18 18 }
+								alwaystransparent = yes
+								texture = "[GenericAction.GetIcon]"
+							}
+						}
+						blockoverride "pd_bi_banner_trailing" {
+							widget = { size = { 39 10 } }
+						}
+					}
+			}
+
+			# the second
+			hbox = {
+				spacing = 10
+					PD_bi_action_banner = {
+						visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsValid]"
+						datacontext = "[GetGenericAction('PD_bi_court_the_south')]"
+						blockoverride "pd_bi_banner_mine" {
+							visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsPlayer]"
+						}
+						blockoverride "pd_bi_banner_theirs" {
+							visible = "[Not(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsPlayer)]"
+						}
+						blockoverride "pd_bi_banner_desc" {
+							text = "PD_bi_court_the_south_desc"
+						}
+						blockoverride "pd_bi_banner_action" {
+							scripted_action_tooltip = {
+								click_type = left
+								click_mode = confirm
+								action_name = "PD_bi_court_the_south"
+								actor = "[SituationView.GetPlayer]"
+								parameter = {
+									parameter_name = "recipient"
+									parameter_value = "[SituationView.GetActiveSituation.GetSituation]"
+								}
+							}
+							enabled = "[PdxGuiWidget.IsUberButtonEnabled]"
+						}
+						blockoverride "pd_bi_banner_leading" {
+							widget = { size = { 42 10 } }
+						}
+						blockoverride "pd_bi_banner_trailing" {
+							icon = {
+								size = { 18 18 }
+								alwaystransparent = yes
+								texture = "[GenericAction.GetIcon]"
+							}
+							widget = { size = { 10 10 } }
+						}
+					}
+					PD_bi_action_banner = {
+						visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsValid]"
+						datacontext = "[GetGenericAction('PD_bi_fortify_the_frontier')]"
+						blockoverride "pd_bi_banner_texture" {
+							texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_banner_rival.dds"
+						}
+						blockoverride "pd_bi_banner_mine" {
+							visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsPlayer]"
+						}
+						blockoverride "pd_bi_banner_theirs" {
+							visible = "[Not(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsPlayer)]"
+						}
+						blockoverride "pd_bi_banner_desc" {
+							text = "PD_bi_fortify_the_frontier_desc"
+						}
+						blockoverride "pd_bi_banner_action" {
+							scripted_action_tooltip = {
+								click_type = left
+								click_mode = confirm
+								action_name = "PD_bi_fortify_the_frontier"
+								actor = "[SituationView.GetPlayer]"
+								parameter = {
+									parameter_name = "recipient"
+									parameter_value = "[SituationView.GetActiveSituation.GetSituation]"
+								}
+							}
+							enabled = "[PdxGuiWidget.IsUberButtonEnabled]"
+						}
+						blockoverride "pd_bi_banner_leading" {
+							widget = { size = { 11 10 } }
+							icon = {
+								size = { 18 18 }
+								alwaystransparent = yes
+								texture = "[GenericAction.GetIcon]"
+							}
+						}
+						blockoverride "pd_bi_banner_trailing" {
+							widget = { size = { 39 10 } }
+						}
+					}
+			}
+		}
+
+		using = situation_outcomes
+	}
+
+	# The banners carry the four actions; vanilla's own list (common.gui:350)
+	# would show the viewer's two a second time. Golden Century blanks it too.
+	blockoverride "situation_panel_main_actions" {}
+
+	blockoverride "situation_panel_main_content" {
+
+		# CARD 1: what the situation is.
+		situation_card_expandable = {
+			blockoverride "header_button_onclick" {
+				onclick = "[LateralView.Vars.Toggle( 'the_blood_and_iron_desc_toggled' )]"
+			}
+			blockoverride "header_text" {
+				text = "the_blood_and_iron"
+			}
+			blockoverride "header_icon" {
+				texture = "gfx/interface/icons/situations/the_blood_and_iron.dds"
+			}
+			blockoverride "bottom_content" {
+				text_multi = {
+					margin = { 15 10 }
+					layoutpolicy_horizontal = expanding
+					max_width = 500
+					autoresize = yes
+					text = "the_blood_and_iron_desc"
+				}
+			}
+			blockoverride "bottom_content_onclick" {
+				visible = "[LateralView.Vars.Exists( 'the_blood_and_iron_desc_toggled' )]"
+			}
+			blockoverride "icon_replace_visible_yes" {
+				visible = "[LateralView.Vars.Exists( 'the_blood_and_iron_desc_toggled' )]"
+			}
+			blockoverride "icon_replace_visible_not" {
+				visible = "[Not(LateralView.Vars.Exists( 'the_blood_and_iron_desc_toggled' ))]"
+			}
+		}
+
+		# CARD 2: what actually happened, 1866-1871.
+		# History lives here rather than in the situation description because
+		# the engine shows that description in places with far less room, and
+		# because vanilla keeps its situation descriptions purely in-world -
+		# italian_wars_desc, hundred_years_war_desc, rise_of_the_ottomans_desc
+		# and guelphs_and_ghibellines_desc all carry narrative only, with no
+		# mechanics and no history heading.
+		situation_card_expandable = {
+			blockoverride "header_button_onclick" {
+				onclick = "[LateralView.Vars.Toggle( 'the_blood_and_iron_history_toggled' )]"
+			}
+			blockoverride "header_text" {
+				text = "PD_bi_history_header"
+			}
+			blockoverride "header_icon" {
+				texture = "gfx/interface/icons/events/history.dds"
+			}
+			blockoverride "bottom_content" {
+				text_multi = {
+					margin = { 15 10 }
+					layoutpolicy_horizontal = expanding
+					max_width = 500
+					autoresize = yes
+					text = "PD_bi_history_body"
+				}
+			}
+			blockoverride "bottom_content_onclick" {
+				visible = "[LateralView.Vars.Exists( 'the_blood_and_iron_history_toggled' )]"
+			}
+			blockoverride "icon_replace_visible_yes" {
+				visible = "[LateralView.Vars.Exists( 'the_blood_and_iron_history_toggled' )]"
+			}
+			blockoverride "icon_replace_visible_not" {
+				visible = "[Not(LateralView.Vars.Exists( 'the_blood_and_iron_history_toggled' ))]"
+			}
+		}
+
+		# CARD 3: the road to war. One rung per crisis the tension fires.
+		situation_card_expandable = {
+			blockoverride "header_button_onclick" {
+				onclick = "[LateralView.Vars.Toggle( 'the_blood_and_iron_road_toggled' )]"
+			}
+			blockoverride "header_text" {
+				text = "PD_bi_road_header"
+			}
+			blockoverride "header_icon" {
+				texture = "gfx/interface/icons/situations/tension.dds"
+			}
+			blockoverride "header_content_rest" {
+				text_single = {
+					fontsize = 14
+					default_format = "#subtle_name"
+					raw_text = "[FixedPointToInt(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue)]%"
+					tooltip = "PD_bi_tension_explain_tt"
+				}
+			}
+			blockoverride "bottom_content" {
+				vbox = {
+					layoutpolicy_horizontal = expanding
+					margin = { 15 10 }
+					spacing = 8
+
+					text_single = {
+						layoutpolicy_horizontal = expanding
+						fontsize = 13
+						text = "PD_bi_road_hint"
+						default_format = "#subtle_name"
+						tooltip = "PD_bi_tension_explain_tt"
+					}
+
+					pd_bi_road_row = {
+						blockoverride "pd_bi_road_tooltip" { tooltip = "PD_bi_tension_25_tt" }
+						blockoverride "pd_bi_road_reached" {
+							visible = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)25')]"
+						}
+						blockoverride "pd_bi_road_pending" {
+							visible = "[Not(GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)25'))]"
+						}
+						blockoverride "pd_bi_road_name" { text = "PD_bi_road_25" }
+						blockoverride "pd_bi_road_value" { text = "PD_bi_first_tension_threshold" }
+					}
+
+					pd_bi_road_row = {
+						blockoverride "pd_bi_road_tooltip" { tooltip = "PD_bi_tension_50_tt" }
+						blockoverride "pd_bi_road_reached" {
+							visible = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)50')]"
+						}
+						blockoverride "pd_bi_road_pending" {
+							visible = "[Not(GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)50'))]"
+						}
+						blockoverride "pd_bi_road_name" { text = "PD_bi_road_50" }
+						blockoverride "pd_bi_road_value" { text = "PD_bi_second_tension_threshold" }
+					}
+
+					pd_bi_road_row = {
+						blockoverride "pd_bi_road_tooltip" { tooltip = "PD_bi_tension_75_tt" }
+						blockoverride "pd_bi_road_reached" {
+							visible = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)75')]"
+						}
+						blockoverride "pd_bi_road_pending" {
+							visible = "[Not(GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)75'))]"
+						}
+						blockoverride "pd_bi_road_name" { text = "PD_bi_road_75" }
+						blockoverride "pd_bi_road_value" { text = "PD_bi_third_tension_threshold" }
+					}
+
+					pd_bi_road_row = {
+						blockoverride "pd_bi_road_tooltip" { tooltip = "PD_bi_tension_100_tt" }
+						blockoverride "pd_bi_road_reached" {
+							visible = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)100')]"
+						}
+						blockoverride "pd_bi_road_pending" {
+							visible = "[Not(GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)100'))]"
+						}
+						blockoverride "pd_bi_road_name" { text = "PD_bi_road_100" }
+						blockoverride "pd_bi_road_value" { text = "PD_bi_fourth_tension_threshold" }
+					}
+
+					# The rematch clocks. Hidden until Ems has landed, because
+					# before that they are noise, and after it they are the
+					# only thing still counting.
+					text_single = {
+						layoutpolicy_horizontal = expanding
+						fontsize = 15
+						visible = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)100')]"
+						text = "PD_bi_sec_rematch"
+						default_format = "#T"
+					}
+
+					pd_bi_road_row = {
+						visible = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)100')]"
+						blockoverride "pd_bi_road_tooltip" { tooltip = "PD_bi_rematch_tt" }
+						blockoverride "pd_bi_road_reached" {
+							visible = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)250')]"
+						}
+						blockoverride "pd_bi_road_pending" {
+							visible = "[Not(GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)250'))]"
+						}
+						blockoverride "pd_bi_road_name" { text = "PD_bi_road_250" }
+						blockoverride "pd_bi_road_value" { raw_text = "250%" }
+					}
+
+					pd_bi_road_row = {
+						visible = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)100')]"
+						blockoverride "pd_bi_road_tooltip" { tooltip = "PD_bi_rematch_tt" }
+						blockoverride "pd_bi_road_reached" {
+							visible = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)400')]"
+						}
+						blockoverride "pd_bi_road_pending" {
+							visible = "[Not(GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)400'))]"
+						}
+						blockoverride "pd_bi_road_name" { text = "PD_bi_road_400" }
+						blockoverride "pd_bi_road_value" { raw_text = "400%" }
+					}
+				}
+			}
+			blockoverride "bottom_content_onclick" {
+				visible = "[LateralView.Vars.Exists( 'the_blood_and_iron_road_toggled' )]"
+			}
+			blockoverride "icon_replace_visible_yes" {
+				visible = "[LateralView.Vars.Exists( 'the_blood_and_iron_road_toggled' )]"
+			}
+			blockoverride "icon_replace_visible_not" {
+				visible = "[Not(LateralView.Vars.Exists( 'the_blood_and_iron_road_toggled' ))]"
+			}
+		}
+
+		# CARD 4: what a player can actually do, from all three seats.
+		situation_card_expandable = {
+			blockoverride "header_button_onclick" {
+				onclick = "[LateralView.Vars.Toggle( 'the_blood_and_iron_levers_toggled' )]"
+			}
+			blockoverride "header_text" {
+				text = "PD_bi_levers_header"
+			}
+			blockoverride "header_icon" {
+				texture = "gfx/interface/icons/situations/the_blood_and_iron.dds"
+			}
+			blockoverride "bottom_content" {
+				text_multi = {
+					margin = { 15 10 }
+					layoutpolicy_horizontal = expanding
+					max_width = 500
+					autoresize = yes
+					text = "PD_bi_levers_body"
+				}
+			}
+			blockoverride "bottom_content_onclick" {
+				visible = "[LateralView.Vars.Exists( 'the_blood_and_iron_levers_toggled' )]"
+			}
+			blockoverride "icon_replace_visible_yes" {
+				visible = "[LateralView.Vars.Exists( 'the_blood_and_iron_levers_toggled' )]"
+			}
+			blockoverride "icon_replace_visible_not" {
+				visible = "[Not(LateralView.Vars.Exists( 'the_blood_and_iron_levers_toggled' ))]"
+			}
+		}
+	}
+
+	##################################### THE TWO CAMPS #####################################
+	# Who would actually march. Both lists come from the engine's own will-join
+	# calculation, so they stay honest as alliances shift.
+
+	blockoverride "situation_panel_main_content_bottom" {
+		situation_side_cards = {
+
+			# The German side.
+			blockoverride "left_header_content" {
+				icon = {
+					size = { 30 30 }
+					blockoverride "left_header_icon" {}
+					texture = "gfx/interface/icons/situations/the_blood_and_iron.dds"
+					texture_density = 2
+				}
+				text_single = {
+					layoutpolicy_horizontal = expanding
+					align = center|nobaseline
+					text = "PD_bi_camp_german"
+					blockoverride "left_header_text" {}
+				}
+				expand = {}
+			}
+			blockoverride "left_bottom_content" {
+				scrollarea = {
+					layoutpolicy_horizontal = expanding
+					size = { -1 100 }
+					scrollbarpolicy_horizontal = always_off
+					scrollbar_vertical = {
+						using = Scrollbar_Vertical
+					}
+
+					scrollwidget = {
+						dynamicgridbox = {
+							datacontext = "[GetWillJoinCountryList(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.Self, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.Self)]"
+							visible = "[DataModelHasItems(WillJoinCountryList.GetJoinDefensive)]"
+							position = { 0 10 }
+							flipdirection = yes
+							datamodel_wrap = 6
+							maxhorizontalslots = 6
+							datamodel = "[WillJoinCountryList.GetJoinDefensive]"
+							item = {
+								country_flag_small = {}
+							}
+						}
+					}
+				}
+			}
+
+			# The Rival's side (France while France is a real power).
+			blockoverride "right_header_content" {
+				icon = {
+					size = { 30 30 }
+					blockoverride "right_header_icon" {}
+					texture = "gfx/interface/icons/situations/the_blood_and_iron.dds"
+					texture_density = 2
+				}
+				text_single = {
+					layoutpolicy_horizontal = expanding
+					align = center|nobaseline
+					text = "PD_bi_camp_french"
+					blockoverride "right_header_text" {}
+				}
+				expand = {}
+			}
+			blockoverride "right_bottom_content" {
+				scrollarea = {
+					layoutpolicy_horizontal = expanding
+					size = { -1 100 }
+					scrollbarpolicy_horizontal = always_off
+					scrollbar_vertical = {
+						using = Scrollbar_Vertical
+					}
+
+					scrollwidget = {
+						dynamicgridbox = {
+							datacontext = "[GetWillJoinCountryList(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.Self, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.Self)]"
+							visible = "[DataModelHasItems(WillJoinCountryList.GetJoinDefensive)]"
+							position = { 0 10 }
+							flipdirection = yes
+							datamodel_wrap = 6
+							maxhorizontalslots = 6
+							datamodel = "[WillJoinCountryList.GetJoinDefensive]"
+							item = {
+								country_flag_small = {}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}

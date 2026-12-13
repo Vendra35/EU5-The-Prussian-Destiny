@@ -1,0 +1,48 @@
+﻿# --- THE PRUSSIAN DESTINY - SCRIPTED GEOGRAPHY ------------------------------
+# Usage (vanilla scripted_geography.info):
+#   location scope  is_in_scripted_geography = scripted_geography:X
+#   country scope   has_presence_in = scripted_geography:X
+#   iteration       scripted_geography:X = { every_location_in_scripted_geography = { } }
+
+# German land: the German Empire's borders of 1871 (docs/RIVAL-DESIGN.md D2).
+# Stage 3's Rival, war goal, Empire treaty, proclamation land grab and map all
+# read it through PD_is_german_land. Whole areas where 1871 took the whole
+# area; single provinces where the border cut through one:
+#   Lorraine - only Metz and Sarreguemines, the Moselle the Treaty of
+#     Frankfurt took; Nancy, Bar, Verdun and nearly all of the Vosges stayed French.
+#   Silesia - without Opava and Teschen, which Austria kept in 1742.
+#   East Frisia - Prussian from 1744; the rest of Friesland is Dutch.
+# Left out: Greater Poland (in 1871 mostly Russian Poland), Austria, Bohemia,
+# Moravia and Switzerland (outside the Kleindeutsch Empire), Schleswig.
+# Keys read from map_data/definitions.txt 2026-09-19.
+PD_geo_german_land = {
+	area = {
+		brandenburg_area
+		pomerania_area
+		mecklenburg_area
+		holstein_area
+		lower_saxony_area
+		upper_saxony_area
+		westphalia_area
+		rhineland_area
+		hesse_area
+		franconia_area
+		swabia_area
+		bavaria_area
+		upper_rhine_area
+		alsace_area
+		prussia_area
+	}
+	province_definition = {
+		pays_messin_province
+		sarregueminois_province
+		glogow_province
+		legnica_province
+		olesnica_province
+		opole_province
+		swidnica_province
+		wroclaw_province
+		zagan_province
+		east_friesland_province
+	}
+}

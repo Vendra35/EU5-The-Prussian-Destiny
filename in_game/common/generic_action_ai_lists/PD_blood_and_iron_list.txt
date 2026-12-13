@@ -1,0 +1,14 @@
+﻿# The AI evaluates Blood and Iron's four actions only while it can see the
+# situation (generic_action_ai_lists/readme.txt: an action in no list falls
+# into the global one and is checked by every country).
+PD_blood_and_iron_list = {
+	potential = {
+		can_see_situation = situation:the_blood_and_iron
+	}
+	actions = {
+		PD_bi_stir_the_press
+		PD_bi_court_the_south
+		PD_bi_demand_guarantees
+		PD_bi_fortify_the_frontier
+	}
+}

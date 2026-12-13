@@ -1,0 +1,96 @@
+﻿# Read by the alliance relation's diplomatic_capacity_cost, which
+# tools/gen_alliance_addon.py points here instead of at vanilla's
+# alliance_upkeep_cost.
+#
+# From the Ems Dispatch (pd_brandenburg.302) until Blood and Iron ends, an
+# alliance between the German power and a state whose capital lies in German
+# land (PD_geo_german_land) costs neither side any diplomatic capacity. Every other alliance costs
+# exactly what vanilla charges. Without this the dispatch's alliances pushed an
+# AI Prussia to ten times its capacity (measured 2026-09-18: 71.29 / 6.64,
+# -486% crown power) for the whole of its war with France.
+PD_alliance_upkeep_cost = {
+	if = {
+		limit = {
+			has_global_variable = PD_ems_alliances_signed
+			OR = {
+				AND = {
+					scope:first = {
+						OR = {
+							tag = NGC
+							tag = PRU
+						}
+					}
+					scope:second = {
+						capital ?= {
+							PD_is_german_land = yes
+						}
+					}
+				}
+				AND = {
+					scope:second = {
+						OR = {
+							tag = NGC
+							tag = PRU
+						}
+					}
+					scope:first = {
+						capital ?= {
+							PD_is_german_land = yes
+						}
+					}
+				}
+			}
+		}
+		value = 0
+	}
+	else = {
+		value = alliance_upkeep_cost
+	}
+}
+
+# German-land locations a country holds, its subjects' counted to it
+# (RIVAL-DESIGN D3). Country scope.
+PD_bi_german_holdings = {
+	value = 0
+	every_owned_location = {
+		limit = {
+			PD_is_german_land = yes
+		}
+		add = 1
+	}
+	every_subject = {
+		every_owned_location = {
+			limit = {
+				PD_is_german_land = yes
+			}
+			add = 1
+		}
+	}
+}
+
+# How strongly a candidate is the Rival: German land first, then its weight in
+# Europe and whether it borders the German power. Country scope; reads
+# scope:pd_german_power, which PD_bi_choose_rival_effect saves.
+PD_bi_rival_score = {
+	value = PD_bi_german_holdings
+	multiply = 10
+	if = {
+		limit = {
+			is_great_power = yes
+		}
+		add = 50
+	}
+	else_if = {
+		limit = {
+			is_regional_power = yes
+		}
+		add = 20
+	}
+	if = {
+		limit = {
+			exists = scope:pd_german_power
+			is_neighbor_of = scope:pd_german_power
+		}
+		add = 30
+	}
+}

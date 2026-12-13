@@ -1,0 +1,37 @@
+﻿TRY_INJECT:enforce_landfriede = {
+	# The Prussian Destiny: while a protagonist's situation runs, no AI Emperor
+	# wants to enforce the Landfriede on it, so the railroad wars are not
+	# white-peaced from above. A second ai_will_do block injected into
+	# vanilla's (hre.txt:1622), as it has been since 1.0.
+	#
+	# is_situation_active is a global on/off (triggers.log:7604; vanilla
+	# writes `is_situation_active = situation:X` 252 times), true exactly
+	# while the situation runs - the start flags it replaced could stay set
+	# for good when a situation never started (docs/AMBITION-NOTES.md).
+	# `tag =` compares a literal name and never resolves c:TAG, so it stays
+	# false once Brandenburg has become Prussia instead of throwing on every
+	# AI evaluation; vanilla's own ai_will_do guards scope:recipient on
+	# exists first (hre.txt:1740).
+	ai_will_do = {
+		if = {
+			limit = {
+				exists = scope:recipient
+				OR = {
+					AND = {
+						is_situation_active = situation:the_prussian_ambition
+						scope:recipient = {
+							tag = BRA
+						}
+					}
+					AND = {
+						is_situation_active = situation:the_prussian_ascension
+						scope:recipient = {
+							tag = PRU
+						}
+					}
+				}
+			}
+			multiply = 0
+		}
+	}
+}

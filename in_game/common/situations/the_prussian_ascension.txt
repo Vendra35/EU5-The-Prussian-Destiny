@@ -1,0 +1,1368 @@
+﻿the_prussian_ascension = {
+	monthly_spawn_chance = 100
+	can_start = {
+		# Phase 2'yi başlatacak global değişken (Event ile bunu aktifleştireceksin)
+		has_global_variable = prussian_ascension_active
+		country_exists = c:PRU
+		# No "Prussia already holds every target area" test here (it stood until
+		# 5.1.1). pd_brandenburg.299 grants Imperial Outcast II and the campaign
+		# modifiers with years = -1 and only on_ended removes them, so a start
+		# gate the event does not share stranded them for good, and with them
+		# Stage 3, which opens only from this situation's victory. A Prussia that
+		# already holds everything opens it anyway: the steps advance on
+		# ownership (step 1 -> 2 -> 3 within months) and the ultimatum follows.
+		# A restart is impossible: on_ended removes prussian_ascension_active and
+		# .299 fires once. KB situations.an-opening-event-must-not-outrun-can-start.
+	}
+	visible = {
+		OR = {
+			trigger_if = {
+				limit = {
+					country_exists = c:PRU
+				}
+				OR = {
+					is_neighbor_of = c:PRU
+					is_rival_of = c:PRU
+					is_enemy_of = c:PRU
+					is_subject_or_below_of = c:PRU
+				}
+			}
+			# Almanya ve etrafı bu durumu görsün
+			has_presence_in = region:north_german_region
+			has_presence_in = region:south_german_region
+			has_presence_in = region:france_region
+			has_presence_in = region:baltic_region
+			has_presence_in = region:italy_region
+		}
+	}
+	# --- SİTUATİON BİTİRME SCRİPTED TRİGGERI ---
+	# How the situation ends: 1.4's outcome blocks (see brandenburg_rise.txt).
+	# The great victory stands first so that a Prussia that has done everything
+	# is not timed out on the same day.
+	outcome = {
+		name = "PD_ascension_outcome_victory"
+		desc = "PD_ascension_outcome_victory_desc"
+		trigger = {
+			AND = {
+				# YENİ EKLENEN KISIM: Savaş bitmiş, Phase 3'e geçilmiş ve İmparatora boyun eğilmemiş olmalı!
+				c:PRU = {
+					at_war = no
+					custom_tooltip = {
+						text = prussian_ascension_boss_fight_tt
+						# HATA BURADAYDI, DÜZELTİLDİ: Değişkeni Situation'a soruyoruz!
+						situation:the_prussian_ascension = {
+							var:PD_phase2_current_step = 3
+						}
+						# ÇÖZÜM BURADA: Ya savaşı kazandık ya da HRE zaten çöktü/dağıldı!
+						OR = {
+							has_variable = PD_hegemony_victory
+							AND = {
+								# HRE Organizasyonu DAĞILMIŞ olmalı...
+								NOT = {
+									exists = international_organization:hre
+									exists = international_organization:hre.leader_country
+								}
+								# ...VE tek bir Mega-Devlete (Tag) DÖNÜŞMEMİŞ olmalı! 
+								# (Yoksa havadan zafer kazanmış sayılırız)
+								NOT = {
+									exists = c:HRE
+								}
+							}
+						}
+						NOT = {
+							has_variable = PD_submitted_to_emperor
+						}
+					}
+				}
+				# ESKİ KISIM: Toprak Kontrolleri (Aynen Kalıyor)
+				custom_tooltip = {
+					text = prussian_ascension_silesia_tt
+					NOT = {
+						area:silesia_area = {
+							any_ownable_location_in_area = {
+								owner = {
+									NOR = {
+										this = c:PRU
+										is_subject_of = c:PRU
+									}
+								}
+							}
+						}
+					}
+				}
+				custom_tooltip = {
+					text = prussian_ascension_lower_saxony_tt
+					NOT = {
+						area:lower_saxony_area = {
+							any_ownable_location_in_area = {
+								owner = {
+									NOR = {
+										this = c:PRU
+										is_subject_of = c:PRU
+									}
+								}
+							}
+						}
+					}
+				}
+				custom_tooltip = {
+					text = prussian_ascension_upper_saxony_tt
+					NOT = {
+						area:upper_saxony_area = {
+							any_ownable_location_in_area = {
+								owner = {
+									NOR = {
+										this = c:PRU
+										is_subject_of = c:PRU
+									}
+								}
+							}
+						}
+					}
+				}
+				custom_tooltip = {
+					text = prussian_ascension_mecklenburg_tt
+					NOT = {
+						area:mecklenburg_area = {
+							any_ownable_location_in_area = {
+								owner = {
+									NOR = {
+										this = c:PRU
+										is_subject_of = c:PRU
+									}
+								}
+							}
+						}
+					}
+				}
+				custom_tooltip = {
+					text = prussian_ascension_holstein_tt
+					NOT = {
+						area:holstein_area = {
+							any_ownable_location_in_area = {
+								owner = {
+									NOR = {
+										this = c:PRU
+										is_subject_of = c:PRU
+									}
+								}
+							}
+						}
+					}
+				}
+				custom_tooltip = {
+					text = prussian_ascension_westphalia_tt
+					NOT = {
+						area:westphalia_area = {
+							any_ownable_location_in_area = {
+								owner = {
+									NOR = {
+										this = c:PRU
+										is_subject_of = c:PRU
+									}
+								}
+							}
+						}
+					}
+				}
+				custom_tooltip = {
+					text = prussian_ascension_hesse_tt
+					NOT = {
+						area:hesse_area = {
+							any_ownable_location_in_area = {
+								owner = {
+									NOR = {
+										this = c:PRU
+										is_subject_of = c:PRU
+									}
+								}
+							}
+						}
+					}
+				}
+				custom_tooltip = {
+					text = prussian_ascension_rhineland_tt
+					NOT = {
+						area:rhineland_area = {
+							any_ownable_location_in_area = {
+								owner = {
+									NOR = {
+										this = c:PRU
+										is_subject_of = c:PRU
+										this = c:FRA
+										is_subject_of = c:FRA
+									}
+								}
+							}
+						}
+					}
+				}
+				custom_tooltip = {
+					text = prussian_ambition_brandenburg_tt
+					NOT = {
+						area:brandenburg_area = {
+							any_ownable_location_in_area = {
+								owner = {
+									NOR = {
+										this = c:PRU
+										is_subject_of = c:PRU
+									}
+								}
+							}
+						}
+					}
+				}
+				custom_tooltip = {
+					text = prussian_ambition_pomerania_tt
+					NOT = {
+						area:pomerania_area = {
+							any_ownable_location_in_area = {
+								owner = {
+									NOR = {
+										this = c:PRU
+										is_subject_of = c:PRU
+									}
+								}
+							}
+						}
+					}
+				}
+				custom_tooltip = {
+					text = prussian_ambition_prussia_tt
+					NOT = {
+						area:prussia_area = {
+							any_ownable_location_in_area = {
+								owner = {
+									NOR = {
+										this = c:PRU
+										is_subject_of = c:PRU
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+		immediate = {
+			PD_ascension_victory_effect = yes
+		}
+	}
+	# The Emperor has won the hegemony war.
+	outcome = {
+		name = "PD_ascension_outcome_hegemony_lost"
+		desc = "PD_ascension_outcome_hegemony_lost_desc"
+		trigger = {
+			custom_tooltip = {
+				text = prussian_ascension_prussia_lost_hegemony_war_tt
+				has_global_variable = PD_hegemony_lost
+			}
+		}
+		immediate = {
+			PD_ascension_failure_effect = yes
+		}
+	}
+	# Prussia has left the map.
+	outcome = {
+		name = "PD_ascension_outcome_prussia_gone"
+		desc = "PD_ascension_outcome_prussia_gone_desc"
+		trigger = {
+			NOT = {
+				country_exists = c:PRU
+			}
+		}
+		immediate = {
+			PD_ascension_failure_effect = yes
+		}
+	}
+	# The time limit, Prussia at peace, short of the great victory.
+	outcome = {
+		name = "PD_ascension_outcome_time"
+		desc = "PD_ascension_outcome_time_desc"
+		trigger = {
+			AND = {
+				c:PRU = {
+					at_war = no
+				}
+				OR = {
+					# Frontloaded modda 1637 sınırı
+					AND = {
+						has_game_rule = PD_timeline_frontloaded
+						current_date > 1637.1.1
+					}
+					# Strict Historical modda 1750 sınırı (Yedi Yıl Savaşları dönemi)
+					AND = {
+						has_game_rule = PD_timeline_strict_historical
+						current_date > 1750.1.1
+					}
+				}
+			}
+		}
+		immediate = {
+			PD_ascension_failure_effect = yes
+		}
+	}
+	on_start = {
+		# Aşama kontrolü: 1 = Silezya, 2 = Batı=Saxony/Mecklenburg/Holstein 3 = Büyük Ultimatom Boss Fight
+		set_variable = {
+			name = PD_phase2_current_step
+			value = 1
+		}
+		# Değişkenleri Phase 2 için sıfırdan kuruyoruz
+		set_variable = {
+			name = PD_phase2_conquest_cooldown
+			value = 115
+		}
+		set_variable = {
+			name = PD_phase2_conquest_target
+			value = 0
+		}
+		set_variable = {
+			name = PD_phase2_conquest_target_country
+			value = c:PRU
+		}
+		# Months on the current step, and whether step 1 has given up on
+		# reaching Silesia for now. Both are read by the target gate and
+		# by the situation panel.
+		set_variable = {
+			name = PD_phase2_step_stall
+			value = 0
+		}
+		set_variable = {
+			name = PD_phase2_diverted
+			value = 0
+		}
+		c:PRU = {
+			# NGF Başlangıç Eventi (İttifakları kırma vs. için)
+			trigger_event_non_silently = pd_brandenburg.200
+			if = {
+				limit = {
+					is_ai = yes
+				}
+				add_country_modifier = {
+					modifier = PD_prussia_preparing_for_ascension
+					years = -1
+					mode = replace
+				}
+			}
+		}
+		every_country = {
+			limit = {
+				this != c:PRU
+				OR = {
+					has_presence_in = region:north_german_region
+					has_presence_in = region:south_german_region
+					has_presence_in = region:baltic_region
+					has_presence_in = region:france_region
+					has_presence_in = region:italy_region
+				}
+				NOT = {
+					any_owned_location = {
+						OR = {
+							this.area = area:silesia_area
+							this.area = area:upper_saxony_area
+							this.area = area:lower_saxony_area
+							this.area = area:mecklenburg_area
+							this.area = area:holstein_area
+						}
+					}
+				}
+			}
+			# Spectator Ülkelere NGF Situatonı(tüm hali) Başladı Eventı Yolluyoruz Haber Veriyoruz.
+			trigger_event_non_silently = pd_brandenburg.201
+		}
+		# Kurbanlara Haber Verme Eventleri(Acaba prusya önce gözünü nereye dikecek nerelere genişleyecek?)
+		every_country = {
+			limit = {
+				this != c:PRU
+				any_owned_location = {
+					OR = {
+						this.area = area:silesia_area
+						this.area = area:upper_saxony_area
+						this.area = area:lower_saxony_area
+						this.area = area:mecklenburg_area
+						this.area = area:holstein_area
+					}
+				}
+			}
+			# Kurbanlara giden event: "Prusya gözünü bize dikti!"
+			trigger_event_non_silently = pd_brandenburg.202
+		}
+		# Historical rivals while both are AI: vanilla's add_historical_rival_scripted
+		# (scripted_effects/country_effects.txt:1527) marks them in the diplomacy
+		# screen, sets a rivalry and breaks any alliance between them. A player is
+		# never touched. Both countries are remembered so on_ending undoes this
+		# pair even after a retag. The Emperor is the one this stage marches on.
+		if = {
+			limit = {
+				country_exists = c:PRU
+				c:PRU = {
+					is_ai = yes
+				}
+				exists = international_organization:hre.leader_country
+				international_organization:hre.leader_country ?= {
+					is_ai = yes
+					NOT = {
+						tag = PRU
+					}
+				}
+			}
+			set_variable = {
+				name = PD_phase2_rival_a
+				value = c:PRU
+			}
+			international_organization:hre.leader_country ?= {
+				save_scope_as = pd_phase2_emperor
+			}
+			set_variable = {
+				name = PD_phase2_rival_b
+				value = scope:pd_phase2_emperor
+			}
+			c:PRU = {
+				add_historical_rival_scripted = {
+					target = scope:pd_phase2_emperor
+					trigger_recipient_event = no
+				}
+			}
+			scope:pd_phase2_emperor = {
+				add_historical_rival_scripted = {
+					target = c:PRU
+					trigger_recipient_event = no
+				}
+			}
+		}
+	}
+	on_monthly = {
+		# SAVE MIGRATION - these two arrived after this situation shipped, so a
+		# campaign already past on_start has neither of them. Everything below
+		# reads them, and reading a variable that was never set is not something
+		# the engine forgives quietly. Seed them here, before anything looks.
+		# A no-op in a new campaign; on_start sets both there.
+		if = {
+			limit = {
+				NOT = {
+					has_variable = PD_phase2_step_stall
+				}
+			}
+			set_variable = {
+				name = PD_phase2_step_stall
+				value = 0
+			}
+			# And drop whatever target this save chose under the old rules. The
+			# war block below fires on PD_phase2_conquest_target = 1 alone and
+			# never re-tests the stored country against the step's areas, so a
+			# save mid-situation would otherwise declare on a target the current
+			# step no longer allows - and the new rules would look inert.
+			set_variable = {
+				name = PD_phase2_conquest_target
+				value = 0
+			}
+		}
+		if = {
+			limit = {
+				NOT = {
+					has_variable = PD_phase2_diverted
+				}
+			}
+			set_variable = {
+				name = PD_phase2_diverted
+				value = 0
+			}
+		}
+		if = {
+			limit = {
+				has_game_rule = PD_the_prussian_ascension_auto_conquest_yes
+			}
+			if = {
+				limit = {
+					# --- DİNAMİK TARİH KONTROLÜ ---
+					OR = {
+						# A: Frontloaded Mod - Mevcut 1632 tarihini koruyoruz
+						AND = {
+							has_game_rule = PD_timeline_frontloaded
+							current_date > 1632.1.1
+						}
+						# B: Strict Historical Mod - 1648 Uyanış + 97 Yıl = 1745
+						AND = {
+							has_game_rule = PD_timeline_strict_historical
+							current_date > 1745.1.1
+						}
+					}
+					# ------------------------------
+					c:PRU = {
+						at_war = no
+					}
+				}
+				area:silesia_area = {
+					every_ownable_location_in_area = {
+						limit = {
+							owner = {
+								is_ai = yes
+								NOT = {
+									this = c:PRU
+									is_subject_of = c:PRU
+								}
+							}
+						}
+						change_location_owner = c:PRU
+					}
+				}
+				area:lower_saxony_area = {
+					every_ownable_location_in_area = {
+						limit = {
+							owner = {
+								is_ai = yes
+								NOT = {
+									this = c:PRU
+									is_subject_of = c:PRU
+								}
+							}
+						}
+						change_location_owner = c:PRU
+					}
+				}
+				area:upper_saxony_area = {
+					every_ownable_location_in_area = {
+						limit = {
+							owner = {
+								is_ai = yes
+								NOT = {
+									this = c:PRU
+									is_subject_of = c:PRU
+								}
+							}
+						}
+						change_location_owner = c:PRU
+					}
+				}
+				area:mecklenburg_area = {
+					every_ownable_location_in_area = {
+						limit = {
+							owner = {
+								is_ai = yes
+								NOT = {
+									this = c:PRU
+									is_subject_of = c:PRU
+								}
+							}
+						}
+						change_location_owner = c:PRU
+					}
+				}
+				area:holstein_area = {
+					every_ownable_location_in_area = {
+						limit = {
+							owner = {
+								is_ai = yes
+								NOT = {
+									this = c:PRU
+									is_subject_of = c:PRU
+								}
+							}
+						}
+						change_location_owner = c:PRU
+					}
+				}
+				area:westphalia_area = {
+					every_ownable_location_in_area = {
+						limit = {
+							owner = {
+								is_ai = yes
+								NOT = {
+									this = c:PRU
+									is_subject_of = c:PRU
+								}
+							}
+						}
+						change_location_owner = c:PRU
+					}
+				}
+				area:hesse_area = {
+					every_ownable_location_in_area = {
+						limit = {
+							owner = {
+								is_ai = yes
+								NOT = {
+									this = c:PRU
+									is_subject_of = c:PRU
+								}
+							}
+						}
+						change_location_owner = c:PRU
+					}
+				}
+				area:rhineland_area = {
+					every_ownable_location_in_area = {
+						limit = {
+							owner = {
+								is_ai = yes
+								NOT = {
+									this = c:PRU
+									is_subject_of = c:PRU
+									this = c:FRA
+								}
+							}
+						}
+						change_location_owner = c:PRU
+					}
+				}
+				area:brandenburg_area = {
+					every_ownable_location_in_area = {
+						limit = {
+							owner = {
+								is_ai = yes
+								NOT = {
+									this = c:PRU
+									is_subject_of = c:PRU
+								}
+							}
+						}
+						change_location_owner = c:PRU
+					}
+				}
+				area:pomerania_area = {
+					every_ownable_location_in_area = {
+						limit = {
+							owner = {
+								is_ai = yes
+								NOT = {
+									this = c:PRU
+									is_subject_of = c:PRU
+								}
+							}
+						}
+						change_location_owner = c:PRU
+					}
+				}
+				area:prussia_area = {
+					every_ownable_location_in_area = {
+						limit = {
+							owner = {
+								is_ai = yes
+								NOT = {
+									this = c:PRU
+									is_subject_of = c:PRU
+								}
+							}
+						}
+						change_location_owner = c:PRU
+					}
+				}
+			}
+		}
+		# --- AŞAMA KONTROLÜ VE DİPLOMASİ ---
+		if = {
+			limit = {
+				var:PD_phase2_current_step = 1
+				# Silezya tamamen Prusya'nın veya vassallarının eline geçti mi?
+				NOT = {
+					area:silesia_area = {
+						any_ownable_location_in_area = {
+							owner = {
+								NOR = {
+									this = c:PRU
+									is_subject_of = c:PRU
+								}
+							}
+						}
+					}
+				}
+			}
+			every_country = {
+				limit = {
+					this != c:PRU
+					OR = {
+						has_presence_in = region:north_german_region
+						has_presence_in = region:south_german_region
+						has_presence_in = region:baltic_region
+						has_presence_in = region:france_region
+						has_presence_in = region:italy_region
+					}
+					NOT = {
+						any_owned_location = {
+							OR = {
+								this.area = area:silesia_area
+								this.area = area:lower_saxony_area
+								this.area = area:upper_saxony_area
+								this.area = area:mecklenburg_area
+								this.area = area:holstein_area
+								this.area = area:westphalia_area
+								this.area = area:hesse_area
+								this.area = area:rhineland_area
+							}
+						}
+					}
+				}
+				# Spectator Ülkelere NGF Phase 2 Başladı Eventı Yolluyoruz Haber Veriyoruz.
+				trigger_event_non_silently = pd_brandenburg.208
+			}
+			every_country = {
+				limit = {
+					this != c:PRU
+					any_owned_location = {
+						OR = {
+							this.area = area:lower_saxony_area
+							this.area = area:upper_saxony_area
+							this.area = area:mecklenburg_area
+							this.area = area:holstein_area
+							this.area = area:westphalia_area
+							this.area = area:hesse_area
+							this.area = area:rhineland_area
+						}
+					}
+				}
+				# Kurban Ülkelere NGF Phase 2 Başladı Silezya annexlendi sırada kim var? Eventı Yolluyoruz Haber Veriyoruz.
+				trigger_event_non_silently = pd_brandenburg.209
+			}
+			# Silezya bittiyse Aşama 2'ye (Batıya - Saxony) geçiyoruz!
+			set_variable = {
+				name = PD_phase2_current_step
+				value = 2
+			}
+				# New step, new clock - and the diversion is off again.
+				set_variable = {
+					name = PD_phase2_step_stall
+					value = 0
+				}
+				set_variable = {
+					name = PD_phase2_diverted
+					value = 0
+				}
+		}
+		# --- AŞAMA 2: ZOLLVEREIN (GÜMRÜK BİRLİĞİ) DİPLOMASİSİ VE Saxony-holstein-mecklenburg BÖLGESİ---
+		if = {
+			limit = {
+				var:PD_phase2_current_step = 2
+			}
+			# Batıdaki küçük sınır devletlerine "Bize Katılın" eventi atıyoruz
+			every_country = {
+				limit = {
+					num_locations <= 2					# Sadece 2 topraktan küçük olanlara gider
+					# FLAG YERİNE SENİN ÇALIŞAN VARIABLE SİSTEMİNİ KULLANIYORUZ:
+					NOT = {
+						has_variable = PD_zollverein_asked
+					}
+					NOT = {
+						is_subject_of = c:PRU
+					}
+					NOT = {
+						has_truce_with = c:PRU
+					}
+					any_owned_location = {
+						OR = {
+							this.area = area:upper_saxony_area
+							this.area = area:lower_saxony_area
+							this.area = area:mecklenburg_area
+							this.area = area:holstein_area
+							this.area = area:westphalia_area
+							this.area = area:hesse_area
+							this.area = area:rhineland_area
+						}
+					}
+				}
+				# SORDUĞUMUZU KAYDEDİYORUZ Kİ SPAM YAPMASIN:
+				set_variable = {
+					name = PD_zollverein_asked
+					value = 1
+				}
+				# Bu event kurban ülkeye gider: "Prusya koruması altına gir (Vassal ol) ya da yok ol!"
+				trigger_event_non_silently = pd_brandenburg.210
+			}
+		}
+		# #######################################################################
+		# --- AŞAMA 2'DEN 3'E GEÇİŞ (BATI BÖLGELERİ TAMAM MI?) ---
+		# #######################################################################
+		if = {
+			limit = {
+				var:PD_phase2_current_step = 2
+				# Saksonya, Mecklenburg, Holstein, Westphalia VE ANA BÖLGELER(BRA, POME, PRUSSIA) tamamen Prusya veya vassallarının eline geçti mi?
+				NOT = {
+					area:upper_saxony_area = {
+						any_ownable_location_in_area = {
+							owner = {
+								NOR = {
+									this = c:PRU
+									is_subject_of = c:PRU
+								}
+							}
+						}
+					}
+				}
+				NOT = {
+					area:lower_saxony_area = {
+						any_ownable_location_in_area = {
+							owner = {
+								NOR = {
+									this = c:PRU
+									is_subject_of = c:PRU
+								}
+							}
+						}
+					}
+				}
+				NOT = {
+					area:mecklenburg_area = {
+						any_ownable_location_in_area = {
+							owner = {
+								NOR = {
+									this = c:PRU
+									is_subject_of = c:PRU
+								}
+							}
+						}
+					}
+				}
+				NOT = {
+					area:holstein_area = {
+						any_ownable_location_in_area = {
+							owner = {
+								NOR = {
+									this = c:PRU
+									is_subject_of = c:PRU
+								}
+							}
+						}
+					}
+				}
+				NOT = {
+					area:westphalia_area = {
+						any_ownable_location_in_area = {
+							owner = {
+								NOR = {
+									this = c:PRU
+									is_subject_of = c:PRU
+								}
+							}
+						}
+					}
+				}
+				NOT = {
+					area:hesse_area = {
+						any_ownable_location_in_area = {
+							owner = {
+								NOR = {
+									this = c:PRU
+									is_subject_of = c:PRU
+								}
+							}
+						}
+					}
+				}
+				NOT = {
+					area:rhineland_area = {
+						any_ownable_location_in_area = {
+							owner = {
+								NOR = {
+									this = c:PRU
+									is_subject_of = c:PRU
+									this = c:FRA
+								}
+							}
+						}
+					}
+				}
+				NOT = {
+					area:brandenburg_area = {
+						any_ownable_location_in_area = {
+							owner = {
+								NOR = {
+									this = c:PRU
+									is_subject_of = c:PRU
+								}
+							}
+						}
+					}
+				}
+				NOT = {
+					area:pomerania_area = {
+						any_ownable_location_in_area = {
+							owner = {
+								NOR = {
+									this = c:PRU
+									is_subject_of = c:PRU
+								}
+							}
+						}
+					}
+				}
+				NOT = {
+					area:prussia_area = {
+						any_ownable_location_in_area = {
+							owner = {
+								NOR = {
+									this = c:PRU
+									is_subject_of = c:PRU
+								}
+							}
+						}
+					}
+				}
+			}
+			# Her şey tamamsa Aşama 3: BÜYÜK ÜLTİMATOM BAŞLAR!
+			set_variable = {
+				name = PD_phase2_current_step
+				value = 3
+			}
+				# New step, new clock - and the diversion is off again.
+				set_variable = {
+					name = PD_phase2_step_stall
+					value = 0
+				}
+				set_variable = {
+					name = PD_phase2_diverted
+					value = 0
+				}
+			# Avrupa'ya haber ver: "Sıradaki hedef İmparator!" (Event 216)
+			every_country = {
+				limit = {
+					has_presence_in = continent:europe
+					this != c:PRU
+				}
+				trigger_event_non_silently = pd_brandenburg.216
+			}
+		}
+		# #######################################################################
+		# --- AŞAMA 3: İMPARATORLUK ÜLTİMATOMU (BOSS FIGHT BAŞLIYOR) ---
+		# #######################################################################
+		# --- YENİ: BOSS FIGHT RESET SİGORTASI (Ateşkes Bittiğinde Tekrar Saldırmak İçin) ---
+		if = {
+			limit = {
+				var:PD_phase2_current_step = 3
+				has_variable = PD_austria_ultimatum_sent				# Ültimatom daha önce atılmış
+				NOT = {
+					has_variable = PD_hegemony_victory
+				}
+				# Ama zafer KAZANILAMAMIŞ!
+				c:PRU = {
+					at_war = no					# Prusya barışta
+					# Hedefteki Boss ile ateşkesi (Truce) bitmiş mi?
+					OR = {
+						# 1. İmparator varsa ve onunla ateşkes YOKSA
+						AND = {
+							exists = international_organization:hre
+							exists = international_organization:hre.leader_country
+							NOT = {
+								has_truce_with = international_organization:hre.leader_country
+							}
+						}
+						# 2. HRE birleşip tag olduysa ve onunla ateşkes YOKSA
+						AND = {
+							exists = c:HRE
+							NOT = {
+								has_truce_with = c:HRE
+							}
+						}
+					}
+				}
+			}
+			# Şartlar sağlandı! Kilidi kaldırıyoruz ki aşağıdaki kod ültimatomu TEKRAR fırlatsın!
+			remove_variable = PD_austria_ultimatum_sent
+		}
+		# --- ORİJİNAL ÜLTİMATOM KODUN (Buradan aşağısı senin kodun) ---
+		if = {
+			limit = {
+				var:PD_phase2_current_step = 3
+				# Daha önce ültimatom atılmadıysa at (Spam kilidi)
+				NOT = {
+					has_variable = PD_austria_ultimatum_sent
+				}
+				# Savaş spamını önlemek için Prusya barışta olsun
+				c:PRU = {
+					at_war = no
+				}
+			}
+			set_variable = {
+				name = PD_austria_ultimatum_sent
+				value = 1
+			}
+			# 1. İHTİMAL: HRE Organizasyonu hala yaşıyorsa, İmparatora yolla!
+			if = {
+				limit = {
+					exists = international_organization:hre
+					exists = international_organization:hre.leader_country
+				}
+				international_organization:hre.leader_country ?= {
+					trigger_event_non_silently = pd_brandenburg.214
+				}
+			}
+			# 2. İHTİMAL: HRE birleşip tek ülke (Tag) olduysa, Ültimatomu direkt (HRE)ye yolla!
+			else_if = {
+				limit = {
+					exists = c:HRE
+				}
+				c:HRE = {
+					trigger_event_non_silently = pd_brandenburg.214
+				}
+			}
+		}
+		# 1. HEDEF SEÇME BLOĞU
+		if = {
+			limit = {
+				var:PD_phase2_conquest_target = 0
+				c:PRU = {
+					at_war = no
+				}
+			}
+			c:PRU = {
+				ordered_neighbor_country = {
+					limit = {
+						is_rebel_country = no
+						NOT = {
+							has_truce_with = prev
+						}
+						NOT = {
+							is_subject_of = prev
+						}
+						# The whole target test lives in one place -
+						# PD_ascension_valid_target in common/scripted_triggers/ - because
+						# the FALLBACK below has to apply exactly the same test to the
+						# target it is already holding. Two copies drift: Mongol
+						# Resurgence ended up with comments saying 1.1 over code saying
+						# 0.7 for precisely that reason.
+						PD_ascension_valid_target = yes
+					}
+					max = 1
+					# Smallest first among equals - the easy war before the hard one,
+					# and the gate above has already thrown out anything unwinnable.
+					# But size must NOT outrank the objective: step 1 closes on Silesia
+					# and nothing else, and Silesia's holder is usually the biggest
+					# country on the list. Without the bonus below it sorts last, behind
+					# every homeland squatter and - once diverted - every small western
+					# state, so the one country that can close the step never gets
+					# picked. Conditional order_by per country_interactions/hre.txt:2143.
+					order_by = {
+						value = num_locations
+						multiply = -1
+						if = {
+							limit = {
+								situation:the_prussian_ascension = {
+									var:PD_phase2_current_step = 1
+								}
+								any_owned_location = {
+									this.area = area:silesia_area
+								}
+							}
+							add = 100000
+						}
+					}
+					situation:the_prussian_ascension = {
+						set_variable = {
+							name = PD_phase2_conquest_target_country
+							value = prev
+						}
+						set_variable = {
+							name = PD_phase2_conquest_target
+							value = 1
+						}
+					}
+				}
+			}
+		}
+		# SAYAÇ ARTIRMA
+		change_variable = {
+			name = PD_phase2_conquest_cooldown
+			add = 1
+		}
+		# STEP STALL - months spent on the CURRENT step. Reset only when the
+		# step changes, so it measures the thing that is actually stuck: a
+		# war elsewhere does not clear it. The target gate reads it to open
+		# its second tier at 120, and the switch below reads it at 240.
+		change_variable = {
+			name = PD_phase2_step_stall
+			add = 1
+		}
+		# Twenty years on step 1 and Silesia is still out of reach. Open the
+		# west, and record it, because the panel has to be able to say so.
+		if = {
+			limit = {
+				var:PD_phase2_current_step = 1
+				PD_ascension_stall_divert = yes
+				var:PD_phase2_diverted = 0
+			}
+			set_variable = {
+				name = PD_phase2_diverted
+				value = 1
+			}
+		}
+		# ...and close it again the moment Silesia is reachable. Without this
+		# the diversion is permanent: the flag clears only on a step change,
+		# and step 1 changes only when Silesia falls. So an enemy that grew
+		# weak later would never be turned back for - Prussia would keep
+		# marching west past an open door. The panel follows the flag, so it
+		# stops saying 'marching west' on its own.
+		if = {
+			limit = {
+				var:PD_phase2_current_step = 1
+				var:PD_phase2_diverted = 1
+				c:PRU = {
+					any_neighbor_country = {
+						any_owned_location = {
+							this.area = area:silesia_area
+						}
+						PD_ascension_valid_target = yes
+					}
+				}
+			}
+			set_variable = {
+				name = PD_phase2_diverted
+				value = 0
+			}
+			# Back to 120, not 0: keep the tier-2 tolerance Prussia earned over
+			# the last twenty years, but make it wait another decade before it
+			# may divert again. At 0 the flag would flap month to month around
+			# the gate boundary and the panel line would blink with it.
+			if = {
+				limit = {
+					has_game_rule = BRA_buff_enabled
+				}
+				set_variable = {
+					name = PD_phase2_step_stall
+					value = 36
+				}
+			}
+			else = {
+				set_variable = {
+					name = PD_phase2_step_stall
+					value = 120
+				}
+			}
+		}
+		# --- GÜVENLİK SİGORTASI (FALLBACK) BRANDENBURG İÇİN ---
+		if = {
+			limit = {
+				var:PD_phase2_conquest_target = 1
+				OR = {
+					# 1. Hedef ülke haritadan silindiyse (ilhak edildiyse) veya multiplayer'da scope koptuysa
+					NOT = {
+						country_exists = var:PD_phase2_conquest_target_country
+					}
+					# 2. Hedef bir şekilde bizim vasalımız olduysa veya araya ateşkes girdiyse
+					var:PD_phase2_conquest_target_country = {
+						OR = {
+							is_subject_of = c:PRU
+							has_truce_with = c:PRU
+							# 3. The target no longer passes the test that picked it.
+							# Selection and declaration are 12 to 60 months apart, which
+							# is time enough for the target to gain an ally or for the
+							# step to move on. Without this the war fires anyway, on a
+							# flag set years earlier. Ported from Mongol Resurgence,
+							# MR_mongol_resurgence.txt:534 (audited there 2026-08-28).
+							NOT = {
+								PD_ascension_valid_target = yes
+							}
+						}
+					}
+				}
+			}
+			# Hedef geçersiz! Sistemi sıfırla ki motor yeni hedef arasın:
+			situation:the_prussian_ascension = {
+				set_variable = {
+					name = PD_phase2_conquest_target
+					value = 0
+				}
+			}
+		}
+		# 2. SAVAŞ AÇMA BLOĞU
+		if = {
+			limit = {
+				var:PD_phase2_conquest_target = 1
+				OR = {
+					# Terminator Mode: Hızlı agresif genişleme (1 yılda bir)
+					AND = {
+						has_game_rule = BRA_buff_enabled
+						var:PD_phase2_conquest_cooldown > 12
+					}
+					# Historical / Vanilla Mode: Yavaş ve istikrarlı genişleme (5 yılda bir / 60 ay)
+					AND = {
+						NOT = {
+							has_game_rule = BRA_buff_enabled
+						}
+						var:PD_phase2_conquest_cooldown > 60
+					}
+				}
+			}
+			c:PRU = {
+				if = {
+					limit = {
+						OR = {
+							# Terminator Mode: Son savaştan 1 yıl (12 ay) geçtiyse saldırabilir.
+							AND = {
+								has_game_rule = BRA_buff_enabled
+								months_since_war >= 12
+							}
+							# Historical / Vanilla Mode: Son savaştan en az 2 yıl (24 ay) geçmiş olmalı.
+							AND = {
+								NOT = {
+									has_game_rule = BRA_buff_enabled
+								}
+								months_since_war >= 24
+							}
+						}
+						situation:the_prussian_ascension = {
+							var:PD_phase2_conquest_target_country = {
+								NOT = {
+									is_subject_of = prev
+								}
+								NOT = {
+									has_truce_with = prev
+								}
+							}
+						}
+					}
+					# SAVAŞ İLANI EVENTİ (Hedefe dalıyoruz)
+					trigger_event_silently = pd_brandenburg.203
+				}
+			}
+		}
+	}
+	on_ended = {
+		# Undo the historical rivalry on_start set: after 1866 Austria and the new
+		# Germany made peace, and in 1879 an alliance.
+		if = {
+			limit = {
+				has_variable = PD_phase2_rival_a
+				has_variable = PD_phase2_rival_b
+				country_exists = var:PD_phase2_rival_a
+				country_exists = var:PD_phase2_rival_b
+			}
+			var:PD_phase2_rival_b = {
+				save_scope_as = pd_rival_b
+			}
+			var:PD_phase2_rival_a = {
+				save_scope_as = pd_rival_a
+				remove_historical_rival_scripted = {
+					target = scope:pd_rival_b
+					trigger_recipient_event = no
+				}
+			}
+			scope:pd_rival_b = {
+				remove_historical_rival_scripted = {
+					target = scope:pd_rival_a
+					trigger_recipient_event = no
+				}
+			}
+		}
+		if = {
+			limit = {
+				has_variable = PD_phase2_rival_a
+			}
+			remove_variable = PD_phase2_rival_a
+		}
+		if = {
+			limit = {
+				has_variable = PD_phase2_rival_b
+			}
+			remove_variable = PD_phase2_rival_b
+		}
+		c:PRU ?= {
+			if = {
+				limit = {
+					is_ai = yes
+					NOT = {
+						has_global_variable = PD_hegemony_lost
+					}
+					NOT = {
+						has_game_rule = PD_blood_and_iron_mechanic_disabled
+					}
+				}
+				add_country_modifier = {
+					modifier = PD_preparing_for_blood_and_iron
+					days = -1
+				}
+			}
+			remove_country_modifier = PD_prussia_preparing_for_ascension
+			remove_country_modifier = PD_brandenburg_ascension_campaign
+			remove_country_modifier = PD_brandenburg_ascension_campaign_historical
+			remove_country_modifier = PD_brandenburg_military_supremacy
+			remove_country_modifier = PD_brandenburg_military_supremacy_historical
+			remove_country_modifier = PD_brandenburg_zollverein_ambition
+			remove_country_modifier = PD_imperial_outcast_situation_2
+		}
+		# Temizlik
+		# 2. KURBANLARIN KORKU MODIFIERINI TEMİZLEME
+		every_country = {
+			limit = {
+				has_country_modifier = PD_brandenburg_imperial_anxiety
+			}
+			remove_country_modifier = PD_brandenburg_imperial_anxiety
+		}
+		remove_variable = PD_austria_ultimatum_sent
+		remove_variable = PD_phase2_conquest_cooldown
+		remove_variable = PD_phase2_conquest_target
+		remove_variable = PD_phase2_conquest_target_country
+		remove_variable = PD_zollverein_asked
+		# These two sit on Prussia (the Hegemony treaty and .215 write them on the country),
+		# so the situation-scoped remove_variable above them did nothing: the 1.4.5 run's
+		# save still carried PD_hegemony_victory on the Confederation. c:X ?= { } is
+		# vanilla's own effect form (rise_of_the_ottomans.txt:437).
+		c:PRU ?= {
+			remove_variable = PD_hegemony_victory
+			remove_variable = PD_submitted_to_emperor
+		}
+		remove_variable = PD_phase2_current_step
+		remove_variable = PD_phase2_step_stall
+		remove_variable = PD_phase2_diverted
+		remove_global_variable = prussian_ascension_active
+	}
+	tooltip = {
+		#custom_tooltip = PD_PRUSSIAN_TARGET_LOCATION_TT_2
+	}
+	# --- HARİTA MODU (ÇİZGİLER) ---
+	map_color = {
+		if = {
+			limit = {
+				OR = {
+					# 1. Şart: Toprak Prusya'nın mı?
+					# tag = X reads a literal name instead of resolving c:X, so a
+					# tag that has left the map is simply false here rather than
+					# throwing once per location per redraw.
+					owner ?= {
+						tag = PRU
+					}
+					# 2. Şart: HRE hala yaşıyorsa VE Toprak HRE Liderinin mi?
+					AND = {
+						exists = international_organization:hre
+						exists = international_organization:hre.leader_country
+						owner ?= international_organization:hre.leader_country
+					}
+				}
+			}
+			# Eğer yukarıdakilerden biriyse, o ülkenin kendi rengini haritaya bas
+			value = this.owner.country_color
+		}
+		else = {
+			value = define:NMapColors|DEFAULT_COLOR
+		}
+	}
+	secondary_map_color = {
+		if = {
+			limit = {
+				PD_owner_is_subject_of = { TAG = PRU }
+			}
+			value = blue
+		}
+		else_if = {
+			limit = {
+				OR = {
+					this.area = area:silesia_area
+					this.area = area:upper_saxony_area
+					this.area = area:lower_saxony_area
+					this.area = area:mecklenburg_area
+					this.area = area:holstein_area
+					this.area = area:westphalia_area
+					this.area = area:hesse_area
+					this.area = area:rhineland_area
+					this.area = area:brandenburg_area
+					this.area = area:pomerania_area
+					this.area = area:prussia_area
+				}
+				NOT = {
+					owner ?= {
+						tag = PRU
+					}
+				}
+			}
+			value = yellow			# Hedefleri sarı göster
+		}
+	}
+}
