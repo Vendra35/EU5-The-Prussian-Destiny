@@ -4,24 +4,8 @@
 # Nothing here names Prussia, the Ascension or Silesia, and nothing is gated on
 # is_ai - a player and the AI face the same crisis on the same terms.
 
-# --- OPENING, frontloaded timeline: the Revolt of 1618 ---
-pd_bohemia.1 = {
-	type = country_event
-	outcome = neutral
-	category = disaster_event
-	illustration_tags = {
-		10 = angry
-		10 = interior
-	}
-	title = pd_bohemia.1.title
-	historical_info = pd_bohemia.1.historical_info
-	desc = pd_bohemia.1.desc
-	option = {
-		name = pd_bohemia.1.a
-	}
-}
-
-# --- OPENING, strict historical timeline: the invasion of 1741 ---
+# --- OPENING: the invasion of 1741 (every pace since 6.0.0; the Revolt of
+# 1618's card, pd_bohemia.1, is removed - docs/BOHEMIA-DISASTER.md) ---
 pd_bohemia.2 = {
 	type = country_event
 	outcome = neutral
@@ -33,6 +17,9 @@ pd_bohemia.2 = {
 	title = pd_bohemia.2.title
 	historical_info = pd_bohemia.2.historical_info
 	desc = pd_bohemia.2.desc
+	immediate = {
+		event_illustration_estate_effect = { foreground = estate_type:nobles_estate background = estate_type:nobles_estate }
+	}
 	option = {
 		name = pd_bohemia.2.a
 	}
@@ -52,6 +39,9 @@ pd_bohemia.10 = {
 	title = pd_bohemia.10.title
 	historical_info = pd_bohemia.10.historical_info
 	desc = pd_bohemia.10.desc
+	immediate = {
+		event_illustration_estate_effect = { foreground = estate_type:nobles_estate background = estate_type:nobles_estate }
+	}
 	# The two branches are priced differently ON PURPOSE, and the difference
 	# is not size, it is DURATION. Conceding is cheap in the moment and costs
 	# the crown permanently; repression is a heavy bill that is paid off.
@@ -172,11 +162,12 @@ pd_bohemia.10 = {
 	}
 	# NO historical_option ON EITHER BRANCH, deliberately.
 	#
-	# Repression is what both historical crowns actually chose - Ferdinand
-	# broke the estates at the White Mountain in 1620 and abolished their
-	# constitution in 1627, and Maria Theresa punished the nobles who had
-	# knelt in 1741. It was marked as the historical option for exactly one
-	# revision.
+	# History took neither road as written: as the war ended Maria Theresa
+	# curbed the estates by administration, not soldiers - their taxes granted
+	# for ten years in 1748, the Bohemian court chancellery abolished in 1749
+	# (the boxes of .10 and .101). Until 6.0.0 this comment called repression
+	# the historical answer of 1620 and 1741, and .b was marked the historical
+	# option for exactly one revision.
 	#
 	# But vanilla's `historical_ai` game rule defaults to historical_ai_choices,
 	# so marking a branch here makes the AI take it every single time - and
@@ -184,12 +175,13 @@ pd_bohemia.10 = {
 	# should vary (docs/BOHEMIA-DISASTER.md, fairness rule 4). Marking one
 	# would have turned the other into content an AI Bohemia never shows.
 	#
-	# The other ten choice events in this mod are marked, because their
+	# The mod's other choice events are marked (forty, counted 2026-12-17), because their
 	# ai_chance is already N-against-zero: there the marker describes what the
 	# AI was going to do anyway. Here it would decide it.
 	#
 	# The player is told the history regardless - it is in the historical_info
-	# box above, which says plainly that both crowns answered with soldiers.
+	# box above, which says that Maria Theresa curbed the estates as the war
+	# ended, by administration (1748-49).
 	option = {
 		name = pd_bohemia.10.b
 		change_variable = {
@@ -241,6 +233,9 @@ pd_bohemia.20 = {
 	title = pd_bohemia.20.title
 	historical_info = pd_bohemia.20.historical_info
 	desc = pd_bohemia.20.desc
+	immediate = {
+		event_illustration_estate_effect = { foreground = estate_type:nobles_estate background = estate_type:nobles_estate }
+	}
 	option = {
 		name = pd_bohemia.20.a
 	}
@@ -258,6 +253,9 @@ pd_bohemia.100 = {
 	title = pd_bohemia.100.title
 	historical_info = pd_bohemia.100.historical_info
 	desc = pd_bohemia.100.desc
+	immediate = {
+		event_illustration_estate_effect = { foreground = estate_type:nobles_estate background = estate_type:nobles_estate }
+	}
 	option = {
 		name = pd_bohemia.100.a
 		add_legitimacy = 20
@@ -286,6 +284,9 @@ pd_bohemia.101 = {
 	title = pd_bohemia.101.title
 	historical_info = pd_bohemia.101.historical_info
 	desc = pd_bohemia.101.desc
+	immediate = {
+		event_illustration_estate_effect = { foreground = estate_type:nobles_estate background = estate_type:nobles_estate }
+	}
 	option = {
 		name = pd_bohemia.101.a
 		add_legitimacy = 30

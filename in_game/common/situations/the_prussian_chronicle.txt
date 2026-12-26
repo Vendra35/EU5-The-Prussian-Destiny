@@ -1,0 +1,75 @@
+﻿# --- THE PRUSSIAN DESTINY - THE PRUSSIAN CHRONICLE (6.0.0, release step 7) ------------------------
+# The fourth situation, and no stage of the story: a page (the author, 2026-12-22). A player who does NOT
+# play Prussia opens it from the game's own list and reads what became of it in his game. It gives
+# nothing, takes nothing, asks nothing: its two hooks write its own variables
+# (scripted_effects/PD_chronicle_tale.txt) and it has no action, card, modifier or hint.
+the_prussian_chronicle = {
+	monthly_spawn_chance = 100
+	# It opens with the story, in every pace: the two stages' on_start write these years and nothing removes them.
+	can_start = {
+		OR = {
+			has_global_variable = PD_chron_ambition_opens
+			has_global_variable = PD_chron_ascension_opens
+		}
+	}
+	# IT NEVER ENDS: vanilla's panel of an ended situation is one line with the date it ended
+	# (panels/situation/common.gui, HasEnded), and the page is read most after the story is over. Vanilla's own form of a situation
+	# without an end: colonial_revolution.txt:17-25. Never name it in an end_situation.
+	outcome = {
+		name = "PD_chronicle_outcome_never_ends"
+		trigger = {
+			custom_tooltip = {
+				text = PD_chronicle_never_ends_tt
+				always = no
+			}
+		}
+	}
+	# Every country: vanilla the_revolution.txt:19-22.
+	visible = {
+		NOT = { country_type = pop }
+		NOT = { country_type = building }
+	}
+	on_start = {
+		PD_tale_seed = yes
+		PD_tale_record = yes
+	}
+	on_monthly = {
+		PD_tale_record = yes
+	}
+	# Roles, never c:TAG: these blocks run for every location on every redraw (CLAUDE.md).
+	tooltip = {
+		if = {
+			limit = {
+				owner ?= {
+					PD_role_hohenzollern_state = yes
+				}
+			}
+			custom_tooltip = PD_chronicle_map_state_tt
+		}
+	}
+	map_color = {
+		if = {
+			limit = {
+				owner ?= {
+					PD_role_hohenzollern_state = yes
+				}
+			}
+			value = this.owner.country_color
+		}
+		else = {
+			value = define:NMapColors|DEFAULT_COLOR
+		}
+	}
+	secondary_map_color = {
+		if = {
+			limit = {
+				owner ?= {
+					overlord ?= {
+						PD_role_hohenzollern_state = yes
+					}
+				}
+			}
+			value = brown
+		}
+	}
+}

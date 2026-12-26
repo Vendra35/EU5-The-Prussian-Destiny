@@ -62,7 +62,7 @@ disaster_panel = {
 				text = "PD_boh_card_state"
 			}
 			blockoverride "header_icon" {
-				texture = "gfx/interface/icons/disasters/end_requirements_green.dds"
+				texture = "gfx/interface/icons/disasters/PD_bohemian_estates_crisis.dds"
 			}
 			blockoverride "bottom_content" {
 				vbox = {
@@ -106,7 +106,7 @@ disaster_panel = {
 				text = "PD_boh_card_levers"
 			}
 			blockoverride "header_icon" {
-				texture = "gfx/interface/icons/disasters/end_requirements_green.dds"
+				texture = "gfx/interface/icons/disasters/PD_bohemian_estates_crisis.dds"
 			}
 			blockoverride "bottom_content" {
 				text_multi = {

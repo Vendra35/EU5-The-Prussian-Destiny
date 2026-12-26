@@ -1,11 +1,15 @@
 # Situation panel for the_blood_and_iron.
 #
 # Every number on this panel is read from the situation itself rather than
-# restated by hand: PD_franco_prussian_tension rises +1 a month and fires the
-# four crises at 25 / 50 / 75 / 100, then keeps climbing to the rematch clocks
-# at 250 and 400 (the_blood_and_iron.txt:124-260). PD_bi_german_power holds
-# whichever of NGC / PRU is the German side, because a panel cannot branch on
-# which tag exists on its own.
+# restated by hand: PD_franco_prussian_tension rises on its own (+1 a month,
+# +3 on Historical Dates) and by the two courts' actions, fires the four crises
+# at 25 / 50 / 75 / 100, then keeps climbing to the rematches at 250 and 400 and
+# the stalemate past 450 (the_blood_and_iron.txt, its variables block and
+# on_monthly). PD_bi_german_power holds whichever of PRU / NGC / GER is the
+# German side, because a panel cannot branch on which tag exists on its own.
+# Release step 5 (6.0.0): the war rows draw their year from the chronicle, the
+# rematch rows read what fired, a step done is a green dot (the other panels'
+# grammar), the crises have a heading.
 #
 # Patterns: vanilla italian_wars.gui (tension strip and threshold medallions),
 # vanilla hundred_years_war.gui:173-250 (the two camps side cards), vanilla
@@ -42,6 +46,11 @@ types PrussianDestinyBloodAndIronTypes {
 	# One rung of the road-to-war ladder: a state dot, the crisis it names, and
 	# the tension it fires at. Both dots carry a default, so a row that forgets
 	# an override still renders as "not yet reached" rather than as both.
+	# Release step 5 (6.0.0): a rung reached is green, the other two panels'
+	# "done" (the_prussian_ascension.gui's pd_pa_road_row), unless a row says
+	# otherwise - the stalemate's row stays orange, "under way": it is seen
+	# reached only while the stalemate is held. A row may also draw the year
+	# its step came, from the chronicle (pd_bi_road_year).
 	type pd_bi_road_row = hbox {
 		layoutpolicy_horizontal = expanding
 		spacing = 8
@@ -49,7 +58,9 @@ types PrussianDestinyBloodAndIronTypes {
 
 		icon = {
 			size = { 16 16 }
-			texture = "gfx/interface/progressbars/orange_circle_bg.dds"
+			block "pd_bi_road_reached_texture" {
+				texture = "gfx/interface/progressbars/green_circle_bg.dds"
+			}
 			block "pd_bi_road_reached" { visible = no }
 		}
 		icon = {
@@ -66,6 +77,11 @@ types PrussianDestinyBloodAndIronTypes {
 			fontsize = 14
 			default_format = "#subtle_name"
 			block "pd_bi_road_value" { raw_text = "0" }
+		}
+		text_single = {
+			fontsize = 14
+			default_format = "#subtle_name"
+			block "pd_bi_road_year" { visible = no }
 		}
 	}
 
@@ -151,6 +167,7 @@ types PrussianDestinyBloodAndIronTypes {
 				autoresize = yes
 				align = center
 				fontsize = 12
+				max_width = 122
 				default_format = "#header_titles"
 				alwaystransparent = yes
 				text = "[GenericAction.GetNameWithNoTooltip]"
@@ -161,6 +178,18 @@ types PrussianDestinyBloodAndIronTypes {
 }
 
 situation_panel = {
+
+	# Release step 6 (6.0.0): each outcome row's hint button opens that outcome's hint. The row's index
+	# (PdxGuiWidget.GetIndexInDataModel, 0 for the first outcome in the situation file's order) picks the hint;
+	# the last row is the chain's final else (probe ep1's form, law
+	# gui.an-outcome-rows-hint-button-can-choose-its-hint-by-the-rows-index). The order here IS the situation
+	# file's outcome order: the check "outcome hints" (tools/verify_pd.py) refuses any other.
+	blockoverride "situation_panel_outcome_hint" {
+		action_tooltip = {
+			title = "OPEN_HINT"
+			on_action = "[OpenLateralViewWithParams('hints', LinkParam('selected_hint', Select_CString(EqualTo_int32(PdxGuiWidget.GetIndexInDataModel, '(int32)0'), 'hint_pd_bi_outcome_empire', Select_CString(EqualTo_int32(PdxGuiWidget.GetIndexInDataModel, '(int32)1'), 'hint_pd_bi_outcome_defeat', Select_CString(EqualTo_int32(PdxGuiWidget.GetIndexInDataModel, '(int32)2'), 'hint_pd_bi_outcome_germany_gone', Select_CString(EqualTo_int32(PdxGuiWidget.GetIndexInDataModel, '(int32)3'), 'hint_pd_bi_outcome_rival_gone', 'hint_pd_bi_outcome_stalemate'))))))]"
+		}
+	}
 
 	##################################### TOP HEADER #####################################
 	# The tension strip. The bar caps at 100 because that is where the Ems
@@ -268,15 +297,16 @@ situation_panel = {
 					texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_rail.dds"
 				}
 				# the paint in the channel is the bar: a mirrored progressbar
-				# (vanilla: battle_lateralview.gui:1011-1015) whose opaque dark fill
-				# grows from the right over 100 - tension and covers what is not yet
-				# reached; the transparent track leaves the paint visible up to it
+				# (vanilla: battle_lateralview.gui:1011-1015) whose dark fill, three
+				# quarters opaque, grows from the right over 100 - tension and dims
+				# what is not yet reached; the transparent track leaves the paint
+				# visible up to it
 				progressbar = {
 					position = { 17 7 }
 					size = { 356 26 }
 					mirror = horizontal
 					noprogresstexture = "gfx/interface/icons/unit_view/moral_bar_transparent.dds"
-					progresstexture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_cover.dds"
+					progresstexture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_cover_soft.dds"
 					spriteType = stretched
 					min = 0
 					max = 100
@@ -382,14 +412,14 @@ situation_panel = {
 		# before it. The situation writes the answer to PD_bi_german_power
 		# every month, because a panel cannot branch on which tag exists.
 		blockoverride "FirstCountryVisible" {
-			visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsValid]"
+			visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.Exists]"
 		}
 		blockoverride "FirstCountryContext" {
 			datacontext = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry]"
 		}
 
 		blockoverride "SecondCountryVisible" {
-			visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsValid]"
+			visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.Exists]"
 		}
 		blockoverride "SecondCountryContext" {
 			datacontext = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry]"
@@ -416,23 +446,30 @@ situation_panel = {
 	##################################### MAIN CONTENT #####################################
 
 	##################################### THE TWO COURTS ##################################
-	# 5.1.0: under the Breakdown title and before the engine's Outcomes card
+	# 5.1.0: under the Breakdown title, written before the engine's Outcomes card
 	# (vanilla's block holds only `using = situation_outcomes`, common.gui:272;
-	# the line is repeated here so the card stays). Inside the commissioned
-	# frame (a cornered-stretched background, corners 89x109 of the 1000x632
-	# texture at density 2): the German cause and the Rival, each an emblem in
+	# the line is repeated here so the card stays). ON SCREEN the Outcomes card
+	# drew ABOVE this scene (probe round 20B launch 7, one screenshot, 1.4.9:
+	# log_snapshots/2026-12-04_r20b-l7-screenshots/, 200721); why is unmeasured. Inside the commissioned
+	# frame (a cornered-stretched background, 1000x632 at density 2; M4.10:
+	# { 74 82 } holds the corner brackets' tips, 148x162 texture pixels): the German cause and the Rival, each an emblem in
 	# colour for the viewer's own side and its greyed twin otherwise, the
 	# court's name and its two actions as banners; between the emblems the
 	# tension plate over a column. The two courts are the situation's own
 	# variables, read as the header reads them; a panel cannot branch on which
 	# tag exists.
 	blockoverride "situation_panel_main_content_top" {
+		# THE OPEN TURN (release step 8): which turn is open, until when, what we can do (PD_open_turn.gui, written by
+		# tools/gen_open_turn.py). Written before the scene since 2026-12-23: under the scene it began below the fold at
+		# 1080p. The engine draws the Outcomes card above both, whatever the order written.
+		pd_open_turn_s3 = {}
+
 		vbox = {
 			layoutpolicy_horizontal = expanding
 			background = {
 				texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_frame.dds"
 				spriteType = Corneredstretched
-				spriteborder = { 89 109 }
+				spriteborder = { 74 82 }
 				texture_density = 2
 			}
 			margin = { 46 66 }
@@ -458,13 +495,13 @@ situation_panel = {
 								size = { 100% 100% }
 								parentanchor = center
 								texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_emblem_german.dds"
-								visible = "[And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsValid, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsPlayer)]"
+								visible = "[And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.Exists, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsPlayer)]"
 							}
 							icon = {
 								size = { 100% 100% }
 								parentanchor = center
 								texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_emblem_german_unavailable.dds"
-								visible = "[Not(And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsValid, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsPlayer))]"
+								visible = "[Not(And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.Exists, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsPlayer))]"
 							}
 							tooltipwidget = {
 								ContextualTooltipType = {
@@ -472,7 +509,7 @@ situation_panel = {
 										texture = "gfx/interface/icons/situations/the_blood_and_iron.dds"
 									}
 									blockoverride "title_text" {
-										text = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.GetName]"
+										text = "[Select_CString(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.Exists, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.GetName, Localize('PD_bi_no_power_label'))]"
 									}
 									blockoverride "concept_link" {
 										text = "[situation|e]"
@@ -565,13 +602,13 @@ situation_panel = {
 								size = { 100% 100% }
 								parentanchor = center
 								texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_emblem_rival.dds"
-								visible = "[And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsValid, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsPlayer)]"
+								visible = "[And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.Exists, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsPlayer)]"
 							}
 							icon = {
 								size = { 100% 100% }
 								parentanchor = center
 								texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_emblem_rival_unavailable.dds"
-								visible = "[Not(And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsValid, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsPlayer))]"
+								visible = "[Not(And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.Exists, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsPlayer))]"
 							}
 							tooltipwidget = {
 								ContextualTooltipType = {
@@ -579,7 +616,7 @@ situation_panel = {
 										texture = "gfx/interface/icons/situations/the_blood_and_iron.dds"
 									}
 									blockoverride "title_text" {
-										text = "[Select_CString(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsValid, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.GetName, Localize('PD_bi_no_rival_label'))]"
+										text = "[Select_CString(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.Exists, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.GetName, Localize('PD_bi_no_rival_label'))]"
 									}
 									blockoverride "concept_link" {
 										text = "[situation|e]"
@@ -609,7 +646,7 @@ situation_panel = {
 						align = center
 						fontsize = 13
 						default_format = "#header_titles"
-						text = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.GetName]"
+						text = "[Select_CString(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.Exists, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.GetName, Localize('PD_bi_no_power_label'))]"
 					}
 				}
 				widget = {
@@ -619,7 +656,7 @@ situation_panel = {
 						align = center
 						fontsize = 13
 						default_format = "#header_titles"
-						text = "[Select_CString(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsValid, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.GetName, Localize('PD_bi_no_rival_label'))]"
+						text = "[Select_CString(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.Exists, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.GetName, Localize('PD_bi_no_rival_label'))]"
 					}
 				}
 			}
@@ -628,7 +665,7 @@ situation_panel = {
 			hbox = {
 				spacing = 10
 					PD_bi_action_banner = {
-						visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsValid]"
+						visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.Exists]"
 						datacontext = "[GetGenericAction('PD_bi_stir_the_press')]"
 						blockoverride "pd_bi_banner_mine" {
 							visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsPlayer]"
@@ -665,7 +702,7 @@ situation_panel = {
 						}
 					}
 					PD_bi_action_banner = {
-						visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsValid]"
+						visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.Exists]"
 						datacontext = "[GetGenericAction('PD_bi_demand_guarantees')]"
 						blockoverride "pd_bi_banner_texture" {
 							texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_banner_rival.dds"
@@ -710,7 +747,7 @@ situation_panel = {
 			hbox = {
 				spacing = 10
 					PD_bi_action_banner = {
-						visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsValid]"
+						visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.Exists]"
 						datacontext = "[GetGenericAction('PD_bi_court_the_south')]"
 						blockoverride "pd_bi_banner_mine" {
 							visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_german_power').GetCountry.IsPlayer]"
@@ -747,7 +784,7 @@ situation_panel = {
 						}
 					}
 					PD_bi_action_banner = {
-						visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.IsValid]"
+						visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bi_rival').GetCountry.Exists]"
 						datacontext = "[GetGenericAction('PD_bi_fortify_the_frontier')]"
 						blockoverride "pd_bi_banner_texture" {
 							texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_banner_rival.dds"
@@ -798,6 +835,9 @@ situation_panel = {
 
 	blockoverride "situation_panel_main_content" {
 
+		# THE PAINTED MAP (release step 9): the strip that unfolds it (in_game/gui/PD_map.gui, written by tools/gen_map.py).
+		pd_map_door = {}
+
 		# CARD 1: what the situation is.
 		situation_card_expandable = {
 			blockoverride "header_button_onclick" {
@@ -847,12 +887,32 @@ situation_panel = {
 				texture = "gfx/interface/icons/events/history.dds"
 			}
 			blockoverride "bottom_content" {
-				text_multi = {
-					margin = { 15 10 }
+				# The stage's epigraph (the last ideas, 2026-12-24): the sentence that named it, in its own tongue as a
+				# newspaper of the day printed it, its meaning under it; then the history.
+				vbox = {
 					layoutpolicy_horizontal = expanding
-					max_width = 500
-					autoresize = yes
-					text = "PD_bi_history_body"
+					margin = { 15 10 }
+					spacing = 6
+					text_multi = {
+						layoutpolicy_horizontal = expanding
+						max_width = 470
+						autoresize = yes
+						text = "PD_bi_epigraph"
+					}
+					text_multi = {
+						layoutpolicy_horizontal = expanding
+						max_width = 470
+						autoresize = yes
+						fontsize = 14
+						default_format = "#subtle_name"
+						text = "PD_bi_epigraph_means"
+					}
+					text_multi = {
+						layoutpolicy_horizontal = expanding
+						max_width = 470
+						autoresize = yes
+						text = "PD_bi_history_body"
+					}
 				}
 			}
 			blockoverride "bottom_content_onclick" {
@@ -891,12 +951,22 @@ situation_panel = {
 					margin = { 15 10 }
 					spacing = 8
 
-					text_single = {
+					text_multi = {
 						layoutpolicy_horizontal = expanding
+						max_width = 440
+						autoresize = yes
 						fontsize = 13
 						text = "PD_bi_road_hint"
 						default_format = "#subtle_name"
 						tooltip = "PD_bi_tension_explain_tt"
+					}
+
+					# Release step 5: the crises' heading, as the war's and the rematches' below.
+					text_single = {
+						layoutpolicy_horizontal = expanding
+						fontsize = 15
+						text = "PD_bi_sec_crises"
+						default_format = "#T"
 					}
 
 					pd_bi_road_row = {
@@ -947,41 +1017,140 @@ situation_panel = {
 						blockoverride "pd_bi_road_value" { text = "PD_bi_fourth_tension_threshold" }
 					}
 
-					# The rematch clocks. Hidden until Ems has landed, because
-					# before that they are noise, and after it they are the
-					# only thing still counting.
+					# The war (6.0.0, M2.7): the November Treaties, Versailles and
+					# Frankfurt, each reached when the chronicle holds its year
+					# (PD_chronicle_record writes PD_chron_<row> = the year; a panel
+					# reads a global variable: KB gui.a-panel-reads-records-no-country-holds).
+					# Hidden until Ems, like the rematch clocks below.
 					text_single = {
 						layoutpolicy_horizontal = expanding
 						fontsize = 15
 						visible = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)100')]"
-						text = "PD_bi_sec_rematch"
+						text = "PD_bi_sec_war"
 						default_format = "#T"
 					}
 
 					pd_bi_road_row = {
 						visible = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)100')]"
-						blockoverride "pd_bi_road_tooltip" { tooltip = "PD_bi_rematch_tt" }
+						blockoverride "pd_bi_road_tooltip" { tooltip = "PD_bi_road_accession_tt" }
 						blockoverride "pd_bi_road_reached" {
-							visible = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)250')]"
+							visible = "[GreaterThanOrEqualTo_CFixedPoint(GetGlobalVariable('PD_chron_november_treaties').GetValue, '(CFixedPoint)1')]"
 						}
 						blockoverride "pd_bi_road_pending" {
-							visible = "[Not(GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)250'))]"
+							visible = "[Not(GreaterThanOrEqualTo_CFixedPoint(GetGlobalVariable('PD_chron_november_treaties').GetValue, '(CFixedPoint)1'))]"
+						}
+						blockoverride "pd_bi_road_name" { text = "PD_bi_road_accession" }
+						# Release step 5: 20 when Berlin courted the south (the_blood_and_iron.txt's
+						# accession, PD_bi_south_courted); the label gives way to the year once done.
+						blockoverride "pd_bi_road_value" {
+							visible = "[Not(GetGlobalVariable('PD_chron_november_treaties').IsSet)]"
+							text = "[Select_CString(GetGlobalVariable('PD_bi_south_courted').IsSet, Localize('PD_bi_road_accession_value_courted'), Localize('PD_bi_road_accession_value'))]"
+						}
+						blockoverride "pd_bi_road_year" {
+							visible = "[GetGlobalVariable('PD_chron_november_treaties').IsSet]"
+							raw_text = "[GetGlobalVariable('PD_chron_november_treaties').GetValue|0]"
+						}
+					}
+
+					pd_bi_road_row = {
+						visible = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)100')]"
+						blockoverride "pd_bi_road_tooltip" { tooltip = "PD_bi_road_versailles_tt" }
+						blockoverride "pd_bi_road_reached" {
+							visible = "[GreaterThanOrEqualTo_CFixedPoint(GetGlobalVariable('PD_chron_versailles').GetValue, '(CFixedPoint)1')]"
+						}
+						blockoverride "pd_bi_road_pending" {
+							visible = "[Not(GreaterThanOrEqualTo_CFixedPoint(GetGlobalVariable('PD_chron_versailles').GetValue, '(CFixedPoint)1'))]"
+						}
+						blockoverride "pd_bi_road_name" { text = "PD_bi_road_versailles" }
+						blockoverride "pd_bi_road_value" {
+							visible = "[Not(GetGlobalVariable('PD_chron_versailles').IsSet)]"
+							text = "PD_bi_road_versailles_value"
+						}
+						blockoverride "pd_bi_road_year" {
+							visible = "[GetGlobalVariable('PD_chron_versailles').IsSet]"
+							raw_text = "[GetGlobalVariable('PD_chron_versailles').GetValue|0]"
+						}
+					}
+
+					pd_bi_road_row = {
+						visible = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)100')]"
+						blockoverride "pd_bi_road_tooltip" { tooltip = "PD_bi_road_frankfurt_tt" }
+						blockoverride "pd_bi_road_reached" {
+							visible = "[GreaterThanOrEqualTo_CFixedPoint(GetGlobalVariable('PD_chron_frankfurt').GetValue, '(CFixedPoint)1')]"
+						}
+						blockoverride "pd_bi_road_pending" {
+							visible = "[Not(GreaterThanOrEqualTo_CFixedPoint(GetGlobalVariable('PD_chron_frankfurt').GetValue, '(CFixedPoint)1'))]"
+						}
+						blockoverride "pd_bi_road_name" { text = "PD_bi_road_frankfurt" }
+						blockoverride "pd_bi_road_value" {
+							visible = "[Not(GetGlobalVariable('PD_chron_frankfurt').IsSet)]"
+							text = "PD_bi_road_frankfurt_value"
+						}
+						blockoverride "pd_bi_road_year" {
+							visible = "[GetGlobalVariable('PD_chron_frankfurt').IsSet]"
+							raw_text = "[GetGlobalVariable('PD_chron_frankfurt').GetValue|0]"
+						}
+					}
+
+					# The rematch clocks. Hidden until Ems has landed, because
+					# before that they are noise, and after it they are the
+					# only thing still counting - and, since release step 5, hidden again
+					# once the Empire is proclaimed (no rematch and no stalemate after it,
+					# the_blood_and_iron.txt's on_monthly); a rematch row reads what fired.
+					text_single = {
+						layoutpolicy_horizontal = expanding
+						fontsize = 15
+						visible = "[And(GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)100'), Not(GetGlobalVariable('german_empire_formed').IsSet))]"
+						text = "PD_bi_sec_rematch"
+						default_format = "#T"
+					}
+
+					pd_bi_road_row = {
+						visible = "[And(GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)100'), Not(GetGlobalVariable('german_empire_formed').IsSet))]"
+						blockoverride "pd_bi_road_tooltip" { tooltip = "PD_bi_rematch_tt" }
+						blockoverride "pd_bi_road_reached" {
+							visible = "[GetGlobalVariable('pd_rematch_250_fired').IsSet]"
+						}
+						blockoverride "pd_bi_road_pending" {
+							visible = "[Not(GetGlobalVariable('pd_rematch_250_fired').IsSet)]"
 						}
 						blockoverride "pd_bi_road_name" { text = "PD_bi_road_250" }
 						blockoverride "pd_bi_road_value" { raw_text = "250%" }
 					}
 
 					pd_bi_road_row = {
-						visible = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)100')]"
+						visible = "[And(GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)100'), Not(GetGlobalVariable('german_empire_formed').IsSet))]"
 						blockoverride "pd_bi_road_tooltip" { tooltip = "PD_bi_rematch_tt" }
 						blockoverride "pd_bi_road_reached" {
-							visible = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)400')]"
+							visible = "[GetGlobalVariable('pd_rematch_400_fired').IsSet]"
 						}
 						blockoverride "pd_bi_road_pending" {
-							visible = "[Not(GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)400'))]"
+							visible = "[Not(GetGlobalVariable('pd_rematch_400_fired').IsSet)]"
 						}
 						blockoverride "pd_bi_road_name" { text = "PD_bi_road_400" }
 						blockoverride "pd_bi_road_value" { raw_text = "400%" }
+					}
+
+					# The plan's step 5 (C6): the road's last rung, the stalemate - past 450
+					# the struggle is given up with no Empire (the_blood_and_iron.txt, the
+					# outcome "An Exhausted Peace"), and until this step no row said so. The
+					# outcome asks MORE than 450, so the row reads reached from 451.
+					pd_bi_road_row = {
+						visible = "[And(GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)100'), Not(GetGlobalVariable('german_empire_formed').IsSet))]"
+						blockoverride "pd_bi_road_tooltip" { tooltip = "PD_bi_road_450_tt" }
+						blockoverride "pd_bi_road_reached" {
+							visible = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)451')]"
+						}
+						blockoverride "pd_bi_road_pending" {
+							visible = "[Not(GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_franco_prussian_tension').GetValue, '(CFixedPoint)451'))]"
+						}
+						blockoverride "pd_bi_road_name" { text = "PD_bi_road_450" }
+						# Release step 5: orange, "under way" - the row is seen reached only while the
+						# stalemate is held (a war between the courts, a player's war, the proclamation sent).
+						blockoverride "pd_bi_road_reached_texture" {
+							texture = "gfx/interface/progressbars/orange_circle_bg.dds"
+						}
+						blockoverride "pd_bi_road_value" { raw_text = "450%" }
 					}
 				}
 			}
@@ -1052,7 +1221,21 @@ situation_panel = {
 				expand = {}
 			}
 			blockoverride "left_bottom_content" {
+				# The lists stop at the Ems Dispatch. GetWillJoinCountryList computed
+				# while the two courts are at war logs "Actor not part of war in
+				# AddToWarFromAllianceCall" for every pair at every redraw - 105,494
+				# lines in the M2 re-test, and the author saw them stop when the panel
+				# closed (2026-11-02). The war screen shows the sides from then on.
+				text_single = {
+					visible = "[GetGlobalVariable('ems_dispatch_fired').IsSet]"
+					layoutpolicy_horizontal = expanding
+					align = center|nobaseline
+					max_width = 240
+					text = "PD_bi_camp_at_war"
+					default_format = "#subtle_name"
+				}
 				scrollarea = {
+					visible = "[Not(GetGlobalVariable('ems_dispatch_fired').IsSet)]"
 					layoutpolicy_horizontal = expanding
 					size = { -1 100 }
 					scrollbarpolicy_horizontal = always_off
@@ -1094,7 +1277,17 @@ situation_panel = {
 				expand = {}
 			}
 			blockoverride "right_bottom_content" {
+				# Stops at the Ems Dispatch, as the German list does.
+				text_single = {
+					visible = "[GetGlobalVariable('ems_dispatch_fired').IsSet]"
+					layoutpolicy_horizontal = expanding
+					align = center|nobaseline
+					max_width = 240
+					text = "PD_bi_camp_at_war"
+					default_format = "#subtle_name"
+				}
 				scrollarea = {
+					visible = "[Not(GetGlobalVariable('ems_dispatch_fired').IsSet)]"
 					layoutpolicy_horizontal = expanding
 					size = { -1 100 }
 					scrollbarpolicy_horizontal = always_off

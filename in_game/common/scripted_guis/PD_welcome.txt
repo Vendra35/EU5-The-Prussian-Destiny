@@ -1,0 +1,17 @@
+﻿# The welcome window's one touch on the save (6.0.0, release step 10; in_game/gui/PD_welcome.gui): it was read and closed in
+# this campaign, so a loaded save does not open it again. Vanilla's shape: scripted_guis/economy_satisfaction_target.txt and
+# scripted_guis.info; the root is the player's country, economy_lateralview.gui:444. Nothing else reads the two variables.
+# In multiplayer each country keeps its own mark; alone, a global stands beside it, for a player who changes his country.
+# is_multiplayer_session = no in a limit: vanilla situations/nanbokuchou.txt:455.
+PD_welcome_close = {
+	scope = country
+	effect = {
+		set_variable = PD_welcome_seen
+		if = {
+			limit = {
+				is_multiplayer_session = no
+			}
+			set_global_variable = PD_welcome_seen
+		}
+	}
+}

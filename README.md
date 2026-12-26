@@ -1,12 +1,12 @@
 # The Prussian Destiny - a Europa Universalis V mod
 
-Allows Brandenburg to rapidly form Prussia and consume historical territories via configurable game rules.
+Brandenburg's road to a German Empire, by inheritance, purchase and treaty, and by war where those fail. Play it yourself, or play anyone else and watch an AI Prussia walk it.
 
 - **Steam Workshop:** https://steamcommunity.com/sharedfiles/filedetails/?id=3685755118
 
 ## What this repository is
 
-The mod's files as released on the Steam Workshop: version 5.1.1, for game version 1.4.X.
+The mod's files as released on the Steam Workshop: version 6.0.0, for game version 1.4.X.
 It is updated with each Workshop release. Development happens in a separate private repository:
 comments in the files sometimes point to its notes and tools (`docs/`, `tools/`, research reports),
 which are not published. Bug reports and suggestions are welcome here as GitHub issues, or in the

@@ -3,46 +3,380 @@
 #   location scope  is_in_scripted_geography = scripted_geography:X
 #   country scope   has_presence_in = scripted_geography:X
 #   iteration       scripted_geography:X = { every_location_in_scripted_geography = { } }
+# A geography is a UNION of area, province_definition and location lists
+# (location = { } : vanilla scripted_geography/00_event_scripted_geography.txt:2);
+# several keys on one line is vanilla's own form (01_europe.txt:344).
+#
+# Every footprint is mapped at location grain for 6.0.0: towns placed on the
+# map through vanilla's city markers, every border call and its reason in
+# docs/GEOGRAPHY-1867-1871.md (the 1867 and 1871 footprints, 2026-11-01) and
+# docs/GEOGRAPHY-STAGE2.md (Stage 2's five, 2026-11-03). verify_pd.py check 26
+# proves every key exists at the level it is listed at, that none is redundant
+# or could be written more compactly, that the 1867 footprint lies inside the
+# 1871 one and each of Stage 2's inside the 1867 one, and that every reference
+# in the script names a geography defined here.
 
-# German land: the German Empire's borders of 1871 (docs/RIVAL-DESIGN.md D2).
-# Stage 3's Rival, war goal, Empire treaty, proclamation land grab and map all
-# read it through PD_is_german_land. Whole areas where 1871 took the whole
-# area; single provinces where the border cut through one:
-#   Lorraine - only Metz and Sarreguemines, the Moselle the Treaty of
-#     Frankfurt took; Nancy, Bar, Verdun and nearly all of the Vosges stayed French.
-#   Silesia - without Opava and Teschen, which Austria kept in 1742.
-#   East Frisia - Prussian from 1744; the rest of Friesland is Dutch.
-# Left out: Greater Poland (in 1871 mostly Russian Poland), Austria, Bohemia,
-# Moravia and Switzerland (outside the Kleindeutsch Empire), Schleswig.
-# Keys read from map_data/definitions.txt 2026-09-19.
+# German land: the German Empire after the Treaty of Frankfurt (10 May 1871).
+# Stage 3's Rival, war goal, Empire treaty, proclamation land grab and map
+# all read it through PD_is_german_land (docs/RIVAL-DESIGN.md). In: all of
+# Prussia (East Prussia with Memel, West Prussia, the Province of Posen,
+# Pomerania, Silesia with Glatz and Prussian Upper Silesia, Schleswig-Holstein,
+# Hanover, Hesse-Nassau, Westphalia, the Rhine Province, Hohenzollern), Saxony,
+# Bavaria with the Palatinate and Berchtesgaden, Wuerttemberg, Baden, Hesse,
+# the Thuringian and northern minors, the Hanse cities, and Alsace-Lorraine as
+# cut in 1871 (Lower and Upper Alsace without Belfort; Metz, Thionville,
+# Sarreguemines, Chateau-Salins, Saarburg). Out: Austria, Bohemia, Moravia,
+# Austrian Silesia (Opava, Teschen), Luxembourg, Dutch Limburg, Switzerland
+# (Schaffhausen), Denmark north of the 1864 line, Russian Poland, Belfort.
 PD_geo_german_land = {
 	area = {
-		brandenburg_area
-		pomerania_area
-		mecklenburg_area
-		holstein_area
-		lower_saxony_area
-		upper_saxony_area
-		westphalia_area
-		rhineland_area
-		hesse_area
-		franconia_area
-		swabia_area
-		bavaria_area
-		upper_rhine_area
-		alsace_area
-		prussia_area
+		prussia_area pomerania_area brandenburg_area mecklenburg_area holstein_area
+		lower_saxony_area upper_saxony_area westphalia_area rhineland_area hesse_area
+		franconia_area bavaria_area upper_rhine_area
 	}
 	province_definition = {
-		pays_messin_province
-		sarregueminois_province
-		glogow_province
-		legnica_province
-		olesnica_province
-		opole_province
-		swidnica_province
-		wroclaw_province
-		zagan_province
-		east_friesland_province
+		slesvig_province east_friesland_province
+		# Province of Posen
+		gniezno_province koscian_province naklo_province poznan_province arnskrone_province znin_province
+		# Prussian Silesia
+		glogow_province legnica_province olesnica_province opole_province swidnica_province wroclaw_province zagan_province
+		# Swabia without the Hegau
+		hohenloher_ebene_province swabian_alb_province eastern_upper_swabia_province western_upper_swabia_province allgau_province neckar_province
+		# Alsace-Lorraine: Lower Alsace, and the Moselle as cut in 1871
+		lower_alsace_province pays_messin_province sarregueminois_province
+	}
+	location = {
+		haderslev aabenraa tonder	# northern Schleswig; Ribe stayed Danish
+		ostrow_wielkopolski pleszew kozmin sroda_wielkopolska bydgoszcz inowroclaw ostrzeszow	# Posen; Kalisz, Pyzdry, Konin Russian
+		glubczyce hlucin bytom kozle pszczyna raciborz toszek	# Prussian Upper Silesia
+		klodzko	# County of Glatz
+		colmar ensisheim ferrette murbach mulhouse	# Upper Alsace without Belfort
+		thionville
+		st_vith
+		konstanz uberlingen stockach lake_constance	# the Hegau without Schaffhausen
+		berchtesgaden
+	}
+}
+
+# The North German Confederation of 1867: all of Prussia (with Schleswig-
+# Holstein, Hanover, Hesse-Kassel, Nassau, Frankfurt and Hohenzollern, the
+# land Prussia annexed in 1866 among them), Saxony, the northern minors, and
+# Hesse-Darmstadt's Upper Hesse north of the Main. Not the four southern
+# states (Bavaria with the Palatinate, Wuerttemberg, Baden, Hesse south of the
+# Main) and not Alsace-Lorraine. Stage 2's federation, the 1866 roles and the
+# Zollverein's invitations read it (6.0.0, M3).
+PD_geo_ngc_1867 = {
+	area = {
+		prussia_area pomerania_area brandenburg_area mecklenburg_area holstein_area
+		lower_saxony_area westphalia_area rhineland_area
+	}
+	province_definition = {
+		slesvig_province east_friesland_province
+		# Province of Posen
+		gniezno_province koscian_province naklo_province poznan_province arnskrone_province znin_province
+		# Prussian Silesia
+		glogow_province legnica_province olesnica_province opole_province swidnica_province wroclaw_province zagan_province
+		# Hesse north of the Main
+		hessen_bergland_province wetterau_province vogelsberg_province taunus_province
+		# Upper Saxony without the Vogtland
+		oberlausitz_province elbtal_province erzgebirge_province leipziger_bucht_province thuringer_becken_province thuringer_wald_province saale_province
+	}
+	location = {
+		haderslev aabenraa tonder
+		ostrow_wielkopolski pleszew kozmin sroda_wielkopolska bydgoszcz inowroclaw ostrzeszow
+		glubczyce hlucin bytom kozle pszczyna raciborz toszek
+		klodzko
+		st_vith
+		plauen gera schleiz	# the Vogtland without Bavarian Hof
+		coburg	# Saxe-Coburg, with Meiningen's Sonneberg
+		sigmaringen	# Hohenzollern
+	}
+}
+
+
+# --- Stage 2, the Prussian Ascension (6.0.0, M3.1) --------------------------
+# Each footprint is the ground one treaty gave Prussia, as Prussia kept it.
+# The beats read them through PD_roles.txt (PD_in_footprint,
+# PD_role_footprint_holder, PD_role_seated_in), never through vanilla areas:
+# silesia_area holds Teschen and Lusatian Sorau.
+
+# Silesia as Prussia took it at Breslau and Berlin (1742): Lower and Upper
+# Silesia and the County of Glatz, with Hultschin. Not Teschen, not Troppau
+# and Jaegerndorf south of the Opava, not Lusatia (Saxon until 1815), not
+# Crossen and Zuellichau (Brandenburg's since 1482).
+PD_geo_silesia_1742 = {
+	province_definition = {
+		glogow_province legnica_province olesnica_province opole_province swidnica_province wroclaw_province
+	}
+	location = {
+		zagan	# the Duchy of Sagan; Sorau (zary) Lusatian, Crossen and Zuellichau Brandenburg's
+		glubczyce hlucin	# Leobschuetz and Hultschin; Troppau, Jaegerndorf, Freiwaldau stayed Austrian
+		bytom kozle pszczyna raciborz toszek	# Upper Silesia without Teschen, Bielitz and Polish Siewierz
+		klodzko	# County of Glatz
+	}
+}
+
+# The First Partition (1772): Royal Prussia without Danzig and Thorn
+# (Pomerelia, the Culm and Michelau lands, Marienburg, Elbing), the
+# Prince-Bishopric of Warmia and the Netze district (its four Kreise:
+# Bromberg, Inowraclaw with Znin and Mogilno, Kamin, Deutsch Krone). Not Ducal Prussia,
+# not Lauenburg-Buetow and Draheim (Brandenburg's from 1657).
+PD_geo_partition_1772 = {
+	province_definition = {
+		tuchola_province	# Tuchel, Konitz, Schlochau, Neuenburg, Schwetz
+		warmia_province	# the Prince-Bishopric of Warmia
+		naklo_province	# Nakel, Wirsitz, Flatow
+		znin_province	# Znin, Schubin, Exin, Kolmar (the Netze district's Kreise Inowraclaw, Bromberg, Deutsch Krone)
+	}
+	location = {
+		chelmno brodnica grudziadz lubawa	# the Culm and Michelau lands; Thorn is 1793
+		gniew koscierzyna mirochowo puck tczew	# Pomerelia; Danzig is 1793
+		malbork elblag	# Marienburg, Elbing; Christburg (dzierzgon) is Ducal by area since M4.1, vanilla's call; Marienwerder and Mohrungen were Ducal
+		walcz czlopa	# Deutsch Krone and Schloppe; Draheim (czaplinek) Brandenburg's
+		wielen czarnkow	# Filehne and Czarnikau (Kreis Deutsch Krone)
+		mogilno	# Mogilno, Strzelno, Gonsawa (Kreis Inowraclaw)
+		bydgoszcz inowroclaw	# Bromberg and Inowrazlaw
+	}
+}
+
+# The Second Partition (1793) as Prussia kept it after 1815: Danzig, Thorn
+# and the Grand Duchy of Posen without the Netze district (1772). Not what
+# South Prussia lost in 1807 and did not regain (Kalisz, Konin, Sieradz,
+# Leczyca, Plock).
+PD_geo_partition_1793 = {
+	province_definition = {
+		koscian_province
+	}
+	location = {
+		gdansk torun	# Danzig and Thorn
+		poznan buk miedzyrzecz oborniki skwierzyna szamotuly	# Posen; Filehne and Czarnikau are 1772
+		gniezno trzemeszno	# Gnesen and Tremessen; Mogilno is 1772
+		kozmin sroda_wielkopolska ostrow_wielkopolski pleszew ostrzeszow	# the 1815 line; Kalisz, Pyzdry, Konin Russian
+	}
+}
+
+# Prussia's gains of 1815 in the west and north as whole provinces: the Rhine
+# Province, Westphalia, the Province of Saxony, the rest of the Saxon cession
+# (Lusatia, Jueterbog, Belzig) and Swedish Pomerania north of the Peene. Not
+# the Kingdom of Saxony as it remained, Anhalt, the Thuringian states,
+# Brunswick, Hanover, Hesse, Lippe, Waldeck, Oldenburg's Birkenfeld.
+PD_geo_vienna_west = {
+	province_definition = {
+		# the Rhine Province
+		eifel_province koln_bucht_province bergisches_land_province westerwald julich_province niederrhein_province
+		# Westphalia
+		munsterland_province ruhr_province sauerland_province
+		# the Province of Saxony
+		altmark_province saale_province
+	}
+	location = {
+		saarbrucken merzig trier saarburg kreuznach	# the Hunsrueck without Birkenfeld, Meisenheim, St. Wendel-Kusel
+		st_vith	# Malmedy's circle
+		wetzlar	# the Wetzlar exclave
+		bielefeld minden	# Ravensberg and Minden; Osnabrueck Hanoverian
+		lippstadt soest paderborn hoxter warburg buren rietberg	# without Lippe-Detmold
+		tecklenburg rheine	# without Lingen, Bentheim, Meppen
+		magdeburg calbe halberstadt quedlinburg burg jerichow	# without Anhalt-Bernburg
+		nordhausen sangerhausen wernigerode muhlhausen	# the Harz and the Upper Eichsfeld; Duderstadt Hanoverian
+		erfurt langensalza schleusingen	# Erfurt, the Thuringian circle, Henneberg
+		delitzsch torgau liebenwerda	# the Saxon cession on the Elbe
+		juterbog schweinitz wittenberg belzig bitterfeld	# the Kurkreis; Anhalt-Zerbst out
+		cottbus guben spremberg calau lubben luckau zary	# Lower Lusatia; Beeskow and Zossen Brandenburg's
+		gorlitz hoyerswerda rothenburg_oberlausitz	# north-east Upper Lusatia; Bautzen, Kamenz, Zittau Saxon
+		stralsund grimmen rugen wolgast	# Swedish Pomerania north of the Peene
+	}
+}
+
+# What Denmark ceded at Vienna (30 October 1864): Schleswig, Holstein and
+# Lauenburg. Not Ribe, not Aeroe, not the free cities (Hamburg holds Altona on
+# this map, Luebeck) and not Oldenburg's Principality of Luebeck (Eutin).
+PD_geo_schleswig_holstein = {
+	province_definition = {
+		slesvig_province holstein_province
+	}
+	location = {
+		haderslev aabenraa tonder	# North Schleswig; Ribe stayed Danish
+		heiligenhafen	# Wagria with Fehmarn
+		ratzeburg lauenburg	# the Duchy of Lauenburg
+	}
+}
+
+# The land Prussia annexed after the war of 1866 (6.0.0, M4.13, F6 - Prague takes history's ground,
+# the author's decision of 2026-11-28; the list he approved as the research agent drafted it, the
+# law book's research/2026-11-28/pd-geo-1866-opus.md): the Kingdom of Hanover, the Electorate of
+# Hesse, the Duchy of Nassau and the Free City of Frankfurt (law of 20 September 1866),
+# Hesse-Homburg and the districts Hesse-Darmstadt and Bavaria ceded (peaces of 3 September and
+# 22 August 1866), and Schleswig and Holstein (1867), with Lauenburg (the king's in union from
+# 1865, incorporated 1876). Not the free cities of Hamburg and Bremen, Oldenburg, Brunswick,
+# Waldeck, Lippe, Schaumburg-Lippe, Hesse-Darmstadt's Upper Hesse, or Prussia's own Wetzlar,
+# Minden and Rheine. A location split between an annexed state and another goes by the mod's
+# rule (docs/GEOGRAPHY-STAGE2.md: between 35 and 65% the named town decides): Bueckeburg, Buedingen
+# and Jever fall out. All of it lies in PD_geo_ngc_1867 (tools/geo/geography.py, SUBSETS).
+PD_geo_annex_1866 = {
+	province_definition = {
+		slesvig_province holstein_province	# Schleswig and Holstein
+		luneburger_heide_province aller_province	# Hanover: the Lueneburg Heath, Celle, Verden
+		taunus_province	# Nassau: Wiesbaden, Dillenburg, Diez, Weilburg, Limburg, Nassau-Katzenelnbogen
+	}
+	location = {
+		haderslev aabenraa tonder	# North Schleswig
+		heiligenhafen	# Wagria with Fehmarn
+		ratzeburg lauenburg	# the Duchy of Lauenburg
+		emden aurich leer	# Hanover: East Frisia; Jever and the Harlingerland's location Oldenburg's
+		harburg stade neuhaus ritzebuttel bremervorde	# Hanover: Bremen-Verden, Kehdingen, Hadeln and Wursten; Hamburg (Altona) out
+		gestenthorpe osterholz	# Hanover: Geestemuende's hinterland, Osterholz
+		hanover burgdorf neustadt_am_rubenberge hamelin hildesheim	# Hanover: Calenberg, Hildesheim; Bueckeburg out
+		gifhorn meinersen	# Hanover: Gifhorn, Fallersleben, Meinersen
+		gottingen einbeck duderstadt	# Hanover: Goettingen, Grubenhagen, the Lower Eichsfeld
+		goslar alfeld herzberg	# Hanover: Goslar, Alfeld with Salzgitter, Osterode and the Upper Harz
+		nienburg hoya diepholz	# Hanover: Hoya and Diepholz; Vechta Oldenburg's
+		osnabruck bersenbruck	# Hanover: Osnabrueck
+		lingen bentheim meppen aschendorf	# Hanover: Lingen, Bentheim, Arenberg-Meppen
+		kassel hofgeismar melsungen eschwege rotenburg	# Electorate of Hesse: Lower Hesse (Hanoverian Muenden in hofgeismar)
+		marburg frankenberg ziegenhain	# Electorate of Hesse: Upper Hesse, with Hesse-Darmstadt's Hinterland and Voehl
+		fulda hunfeld hersfeld	# Electorate of Hesse: Fulda, Huenfeld, Hersfeld; Bavarian Gersfeld in hunfeld
+		hanau	# Electorate of Hesse: Hanau
+		schmalkalden	# Electorate of Hesse: the Herrschaft Schmalkalden
+		frankfurt	# the Free City, with Nassau's Hoechst and Koenigstein, Homburg and Roedelheim
+		meisenheim	# Hesse-Homburg's Oberamt Meisenheim
+	}
+}
+
+# --- Stage 1, the Prussian inheritance (6.0.0, M4.1) ------------------------
+# Each footprint is the ground one treaty or inheritance gave, as history drew
+# it at location grain; the reasons are in docs/GEOGRAPHY-STAGE1.md. Royal Prussia
+# (Thorn, 1466) and the Duchy (Krakow, 1525) are vanilla's own royal_prussia_geography
+# and ducal_prussia_geography (scripted_geography/00_event_scripted_geography.txt:47,
+# :61), reused rather than copied: they match history at location grain (M4.1,
+# decision 1), and vanilla's Prussian Homage reads the same ground.
+
+# The Mark Brandenburg as the Hohenzollern received it (30 April 1415, Constance) and as the
+# first electors held it (THE PROTECTION, step 3; mapped 2026-11-29, the law book's
+# research/2026-11-29/pd-prot-geo-mark-opus.md; the author's three calls of the same day): the
+# Altmark, the Prignitz, the Mittelmark (the Havelland, the Zauche, Teltow, Barnim), the
+# Uckermark (Prenzlau regained in 1426, Lychen by the Peace of Wittstock 1442, Strasburg by the
+# Peace of Prenzlau 1479) and the Land Sternberg east of the Oder. It is what Brandenburg holds
+# as its own on the 1337 board less the Neumark's two locations: on the first day it takes
+# nothing from anyone. THE PROTECTION's land step reads it as the state's HOME GROUND from the
+# elector chain's first row (PD_state_made_whole, scripted_effects/PD_protection.txt). Not the
+# Neumark (pawned to the Order in 1402: PD_geo_neumark_1455, its own beat), not the
+# Archbishopric of Magdeburg's Holzkreis and Land Jerichow (PD_geo_magdeburg_1680), not the
+# Hochstift Havelberg's Wittstock or the Herrschaft Ruppin (the Mark's in 1524), not the
+# locations the 1337 board gives the bishops of Havelberg and Lebus as countries of their own
+# (havelberg, lebus: the author's call - taking either would seat Brandenburg in a neighbour's
+# capital on the first row), not Lusatian Zossen (1490) and Beeskow (1575), not
+# Saxe-Wittenberg's Belzig, not Magdeburg's Jueterbog. It shares no location with any of
+# Stage 1's footprints below (tools/geo/geography.py, DISJOINT); its four Altmark locations
+# lie inside PD_geo_vienna_west by design, as Xanten's and Magdeburg's ground does.
+PD_geo_mark_1415 = {
+	province_definition = {
+		uckermark_province	# Prenzlau with Strasburg; Templin with Boitzenburg (Mecklenburg's Lychen inside it); Angermuende with Chorin
+	}
+	location = {
+		stendal gardelegen salzwedel osterburg	# the Altmark: Stendal, Tangermuende, Gardelegen, Salzwedel, Osterburg, Seehausen, Arendsee; Magdeburg's Holzkreis out
+		pritzwalk wittenberge	# the Prignitz: Pritzwalk, Kyritz, Meyenburg; Lenzen, Putlitz, Wittenberge
+		berlin teltow potsdam	# Berlin-Coelln with Spandau, Bernau, Strausberg; Koepenick (the bishop's Teltow inside it); Potsdam, Nauen, Werder
+		brandenburg treuenbrietzen	# the Havelland and Zauche: Brandenburg, Rathenow, Plaue; Treuenbrietzen, Beelitz (Saxon Brueck inside it)
+		herzfelde freienwalde	# Barnim: Oranienburg, Liebenwalde, Zehdenick (Ruppin's Gransee inside it); Eberswalde, Wriezen, Freienwalde
+		torzym	# the Land Sternberg: the margraves' own, kept out of the pawn of 1402 and out of the Neumark's geography
+	}
+}
+
+# The Neumark the Order pawned back (Coelln, 1454) and sold (Mewe, 1455) to
+# Brandenburg: the Neumark proper (Koenigsberg, Soldin, Landsberg, Friedeberg
+# with Driesen and Woldenberg, Kuestrin), the Hinterkreise of Arnswalde and
+# Dramburg, and Schivelbein, the Order's since 1384, sold with it. Not the Land
+# Sternberg (the margraves' own: they enfeoffed it in 1450), not the lands east
+# of the Drage (Deutsch Krone and Schloppe Polish from 1368, Draheim from 1438).
+PD_geo_neumark_1455 = {
+	location = {
+		chojna soltyn gorzow santok	# the Neumark proper; Sternberg (torzym) stayed with the Mark
+		choszczno drawsko	# Arnswalde with Reetz, Dramburg with Falkenburg and Kallies; Pyritz and Saatzig Pomeranian
+		swidwin	# Schivelbein
+	}
+}
+
+# What the Treaty of Xanten (12 November 1614) gave Brandenburg: the Duchy of
+# Cleves, the County of Mark with Soest and its Boerde, and the County of
+# Ravensberg. Not Juelich and Berg (Pfalz-Neuburg); not the Lordship of
+# Ravenstein (in Brabant's cuijk, outside the German ground; ceded to
+# Pfalz-Neuburg in 1671); not Moers (Orange until 1702), Spanish Guelders
+# (1713), the free city of Dortmund, the Abbey of Essen, Kurkoeln's Vest and
+# Duchy of Westphalia, or the Lippstadt condominium; not Mark's Amt Neustadt
+# (gummersbach), lost to Gimborn-Neustadt in 1631.
+PD_geo_xanten_1614 = {
+	location = {
+		kleve wesel	# Cleves: Kleve, Kalkar, Emmerich, Rees, Xanten; Wesel, Dinslaken, Orsoy (Duisburg falls in essen, Goch and Gennep in geldern)
+		hamm bochum altena	# Mark: Hamm, Unna, Kamen; Bochum, Hattingen, Witten, Hagen, Schwelm; Altena, Iserlohn, Luedenscheid, Schwerte
+		soest	# Soest and its Boerde, Cleves-Mark's since the Soest Feud (1444-1449)
+		bielefeld	# Ravensberg: Bielefeld, Herford, Buende, Enger, Halle
+	}
+}
+
+# What the Peace of Westphalia (24 October 1648) gave Brandenburg, as the
+# Stettin border recess (1653) drew Pomerania's line: Farther Pomerania
+# east of it with the secularised Bishopric of Cammin, and the Principalities
+# of Halberstadt and Minden. Not Stettin, Damm, Gollnow, Greifenhagen, Cammin
+# and the islands (Swedish: Cammin and Greifenhagen until 1679, the rest until
+# 1720), not Lauenburg-Buetow (Polish from 1637, Brandenburg's fief from 1657),
+# not the Neumark's Schivelbein, Arnswalde and Dramburg (1455), not Hohnstein
+# (enfeoffed to Sayn-Wittgenstein until 1699; its location is the free city of
+# Nordhausen's) and not the Magdeburg reversion (1680).
+PD_geo_westphalia_1648 = {
+	location = {
+		pyrzyce szadzko nowogard	# Pyritz, Stargard with Saatzig, Naugard; Greifenhagen (gryfow) and Gollnow Swedish
+		koszalin kolobrzeg bobolice	# the Bishopric of Cammin: Koeslin, Kolberg with Koerlin, Bublitz
+		bialogard gryfia_gora resko nowoszczecin	# Belgard, Greifenberg with Treptow, Regenwalde with Labes, Neustettin
+		slupsk slawno miastko	# Stolp, Schlawe with Ruegenwalde, Rummelsburg; Lauenburg and Buetow Polish
+		halberstadt quedlinburg	# the Principality of Halberstadt with Aschersleben and Groeningen; Quedlinburg's Vogtei bought in 1697
+		minden	# the Principality of Minden
+	}
+}
+
+# The Duchy of Magdeburg as it fell to Brandenburg on the death of the last
+# administrator, August of Saxe-Weissenfels (4 June 1680): the Holzkreis, the
+# Jerichow circle and the Saalkreis with Halle. Not what Saxony kept from the
+# Peace of Prague (1635) - Jueterbog and Dahme (juterbog, with Magdeburg's
+# Luckenwalde inside it), Querfurt (in Mansfeld's eisleben), Gommern - and
+# not Anhalt. Burg, Saxon from 1635, rejoined the duchy in 1687.
+PD_geo_magdeburg_1680 = {
+	location = {
+		magdeburg calbe	# Magdeburg with Egeln and Wanzleben; Calbe with Stassfurt
+		wolmirstedt haldensleben	# the Holzkreis: Wolmirstedt, Neuhaldensleben
+		jerichow burg	# the Jerichow circle: Genthin, Sandau, Loburg, Moeckern; Burg itself from 1687
+		halle_an_der_saale	# the Saalkreis: Halle, Wettin, Loebejuen, Koennern
+	}
+}
+
+# What Sweden ceded at Stockholm (21 January 1720) for two million thaler:
+# Swedish Pomerania south of the Peene with Stettin, Damm and Gollnow, and the
+# islands of Usedom and Wollin. Sweden kept the land north of the Peene
+# (Stralsund, Ruegen, Greifswald, Wolgast) until 1815: PD_geo_vienna_west.
+PD_geo_stockholm_1720 = {
+	location = {
+		stettin ueckermunde	# Stettin and Penkun west of the Oder; Ueckermuende with Pasewalk
+		goleniow	# Gollnow and Damm
+		anklam demmin	# south of the Peene: Anklam, Demmin (Swedish Loitz and Jarmen inside it)
+		swinousjcie	# Usedom with Swinemuende, and Wollin
+	}
+}
+
+# What Sweden gave back at Saint-Germain (29 June 1679): the strip east of the
+# Oder with Cammin, Greifenhagen and Bahn (not Damm and Gollnow). Its own row,
+# saint_germain (M4.1, decision 2).
+PD_geo_saint_germain_1679 = {
+	location = {
+		kamien	# Cammin with Tribsow and Fritzow
+		gryfow	# Greifenhagen, Bahn, Fiddichow, the Komturei Wildenbruch; Gartz (west bank, 24%) Swedish until 1720
+	}
+}
+
+# Bromberg (6 November 1657): Lauenburg and Buetow as a Polish fief, and the
+# Starostei Draheim in pawn (taken in 1668). Read on the Wehlau row (M4.1,
+# decision 2); Thorn gives Lauenburg and Buetow to the Polish crown first (decision 3).
+PD_geo_bromberg_1657 = {
+	location = {
+		lebork bytow	# Lauenburg and Buetow
+		czaplinek	# Draheim with Tempelburg
 	}
 }

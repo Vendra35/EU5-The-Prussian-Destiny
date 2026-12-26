@@ -3,6 +3,7 @@
 # generator and re-run it, and re-run it after every patch (--check says
 # whether the patch moved vanilla). Vanilla's file WHOLE, plus one line of
 # this mod's: tag = NGC under localization_key = rank_confederation.
+# And a kingdom until Versailles: the lines that carry that note.
 country_flavor = {
 	type = country
 
@@ -307,6 +308,23 @@ country_flavor = {
 		}
 	}
 	
+	text = {
+		localization_key = rank_empire_timurid_timur
+		trigger = {
+			country_rank_is_empire = yes
+			tag = TIM
+			ruler ?= character:chg_timur_lame_borjigin
+		}
+	}
+
+	text = {
+		localization_key = rank_empire_timurid_successor
+		trigger = {
+			country_rank_is_empire = yes
+			tag = TIM
+		}
+	}
+
 	# Horde
 	text = {
 		localization_key = rank_empire_horde
@@ -599,6 +617,19 @@ country_flavor = {
 				has_variable = hafsid_caliphate_name
 			}
 			religion.group = religion_group:muslim
+		}
+	}
+
+	text = {	# The Prussian Destiny (tools/gen_country_loc.py): a kingdom until Versailles
+		localization_key = rank_kingdom
+		trigger = {
+			tag = PRU
+			country_rank_is_empire = yes
+			government_type = government_type:monarchy
+			has_or_had_tag = BRA
+			has_game_rule = PD_blood_and_iron_mechanic_enabled
+			NOT = { has_global_variable = PD_chron_versailles }
+			NOT = { has_global_variable = PD_story_end_told }
 		}
 	}
 
@@ -901,6 +932,23 @@ country_flavor = {
 
 			country_rank_is_kingdom = yes
 			government_type = government_type:theocracy
+		}
+	}
+
+	text = {
+		localization_key = rank_kingdom_timurid_timur
+		trigger = {
+			country_rank_is_kingdom = yes
+			tag = TIM
+			ruler ?= character:chg_timur_lame_borjigin
+		}
+	}
+
+	text = {
+		localization_key = rank_kingdom_timurid_successor
+		trigger = {
+			country_rank_is_kingdom = yes
+			tag = TIM
 		}
 	}
 

@@ -1,0 +1,662 @@
+﻿# THE PRUSSIAN DESTINY - DECISIONS (6.0.0)
+# Vanilla has decisions since 1.4.5 (KB content.decisions-exist-since-1-4-5); the
+# shape is vanilla's (decisions/flavor_decisions_pol.txt:1-45: decision_category,
+# potential, allow, ai_will_do, illustration_tags, option = { name ai_chance
+# effect }), a cooldown is a timed variable (flavor_decisions_fra.txt:1005), the
+# loc is <key>.title, <key>.desc and each option's name (canal_decisions_l_english.yml:2-5).
+# verify_pd.py check 37 asks every decision for its loc and its ai_will_do.
+
+# Redeem the Neumark (M4.3; the author's decision 4 of M4): a player Hohenzollern
+# state, while the Neumark beat is open, offers vanilla's price to every AI
+# holder on no player's side, and each answers pd_brandenburg.122 itself - the
+# land is bought, never given (CLAUDE.md: a net never gives a player land). Once
+# a year. Never taken by the AI: an AI Brandenburg has the beat's net.
+PD_redeem_the_neumark = {
+	decision_category = country_specific_decisions
+	potential = {
+		is_ai = no
+		PD_role_hohenzollern_state = yes
+		has_global_variable = PD_s1_neumark_open
+	}
+	allow = {
+		custom_tooltip = {
+			text = PD_s1_neumark_not_asked_tt
+			NOT = {
+				has_variable = PD_s1_neumark_asked
+			}
+		}
+		custom_tooltip = {
+			text = PD_s1_neumark_ai_holder_tt
+			any_country = {
+				PD_s1_neumark_holder = { HZ = root }
+				is_ai = yes
+				NOT = {
+					PD_s2_player_side = yes
+				}
+			}
+		}
+	}
+	ai_will_do = {
+		value = 0
+	}
+	illustration_tags = {
+		10 = regular
+		10 = interior
+	}
+	option = {
+		name = PD_redeem_the_neumark.a
+		ai_chance = {
+			value = 0
+		}
+		effect = {
+			custom_tooltip = PD_redeem_the_neumark_tt
+			set_variable = {
+				name = PD_s1_neumark_asked
+				value = yes
+				years = 1
+			}
+			hidden_effect = {
+				PD_ambition_neumark_ask_ai_holders = yes
+			}
+		}
+	}
+}
+
+# Buy the Co-enfeoffment (M4.5; decisions 4 of M4 and 4 of M4.5): a player
+# Hohenzollern state, while the beat is open and the duke's grantor is an AI on
+# no player's side, offers it the price; the grantor answers pd_brandenburg.131
+# itself (grant marked historical). Once a year. Never taken by the AI: an AI
+# Brandenburg has the beat's net. gold >= <value>: PD_events.txt .122.
+PD_buy_the_coenfeoffment = {
+	decision_category = country_specific_decisions
+	potential = {
+		is_ai = no
+		PD_role_hohenzollern_state = yes
+		has_global_variable = PD_s1_coenfeoffment_open
+	}
+	allow = {
+		custom_tooltip = {
+			text = PD_s1_coenf_not_asked_tt
+			NOT = {
+				has_variable = PD_s1_coenfeoffment_asked
+			}
+		}
+		custom_tooltip = {
+			text = PD_s1_coenf_ai_grantor_tt
+			any_country = {
+				PD_role_prussian_duke = yes
+				trigger_if = {
+					limit = {
+						is_subject = yes
+					}
+					overlord ?= {
+						is_ai = yes
+						NOT = {
+							PD_s2_player_side = yes
+						}
+					}
+				}
+				trigger_else = {
+					is_ai = yes
+					NOT = {
+						PD_s2_player_side = yes
+					}
+				}
+			}
+		}
+		custom_tooltip = {
+			text = PD_s1_coenf_can_pay_tt
+			gold >= PD_coenfeoffment_price
+		}
+	}
+	ai_will_do = {
+		value = 0
+	}
+	illustration_tags = {
+		10 = regular
+		10 = interior
+	}
+	option = {
+		name = PD_buy_the_coenfeoffment.a
+		ai_chance = {
+			value = 0
+		}
+		effect = {
+			custom_tooltip = PD_buy_the_coenfeoffment_tt
+			set_variable = {
+				name = PD_s1_coenfeoffment_asked
+				value = yes
+				years = 1
+			}
+			hidden_effect = {
+				PD_ambition_coenfeoffment_ask_ai_grantor = yes
+			}
+		}
+	}
+}
+
+# Seek a Prussian Bride (M4.5, decision 3): a player Hohenzollern state, while the
+# marriage beat is open and the duke is an AI on no player's side, asks for his
+# daughter's hand for its heir; the duke answers pd_brandenburg.133 itself (given
+# marked historical). No gold price: the dowry ran to the groom. Once a year.
+# Never taken by the AI: an AI Brandenburg's marriage is recorded on the row.
+PD_seek_a_prussian_bride = {
+	decision_category = country_specific_decisions
+	potential = {
+		is_ai = no
+		PD_role_hohenzollern_state = yes
+		has_global_variable = PD_s1_marriage_open
+	}
+	allow = {
+		custom_tooltip = {
+			text = PD_s1_marriage_not_asked_tt
+			NOT = {
+				has_variable = PD_s1_marriage_asked
+			}
+		}
+		custom_tooltip = {
+			text = PD_s1_marriage_ai_duke_tt
+			any_country = {
+				PD_role_prussian_duke = yes
+				is_ai = yes
+				NOT = {
+					PD_s2_player_side = yes
+				}
+			}
+		}
+	}
+	ai_will_do = {
+		value = 0
+	}
+	illustration_tags = {
+		10 = happy
+		10 = interior
+	}
+	option = {
+		name = PD_seek_a_prussian_bride.a
+		ai_chance = {
+			value = 0
+		}
+		effect = {
+			custom_tooltip = PD_seek_a_prussian_bride_tt
+			set_variable = {
+				name = PD_s1_marriage_asked
+				value = yes
+				years = 1
+			}
+			hidden_effect = {
+				PD_ambition_marriage_ask_ai_duke = yes
+			}
+		}
+	}
+}
+
+# Press the Juelich Claim (M4.5, decisions 3 and 5): a player Hohenzollern state
+# holding the Prussian marriage (the claim was Anna's), or Prussia itself with no duke to
+# marry (PD_s1_claims_juelich_unmarried, PD_roles.txt), while the Xanten beat is
+# open, offers every AI holder on no player's side with something to sell (a seat sells itself whole, M4.6b; any other capital stays) 5 x tax base for its land
+# there; each answers pd_brandenburg.135 itself, by the armies (Vienna's
+# weights). Once a year. Never taken by the AI: an AI Brandenburg has the net.
+PD_press_the_juelich_claim = {
+	decision_category = country_specific_decisions
+	potential = {
+		is_ai = no
+		PD_role_hohenzollern_state = yes
+		has_global_variable = PD_s1_xanten_open
+	}
+	allow = {
+		custom_tooltip = {
+			text = PD_s1_xanten_marriage_tt
+			OR = {
+				has_global_variable = PD_s1_prussian_marriage
+				PD_s1_claims_juelich_unmarried = yes
+			}
+		}
+		custom_tooltip = {
+			text = PD_s1_xanten_not_asked_tt
+			NOT = {
+				has_variable = PD_s1_xanten_asked
+			}
+		}
+		custom_tooltip = {
+			text = PD_s1_xanten_ai_holder_tt
+			any_country = {
+				PD_s1_xanten_holder = { HZ = root }
+				PD_s1_land_holder_can_cede = { GEO = PD_geo_xanten_1614 HZ = root }
+				is_ai = yes
+				NOT = {
+					PD_s2_player_side = yes
+				}
+			}
+		}
+	}
+	ai_will_do = {
+		value = 0
+	}
+	illustration_tags = {
+		10 = regular
+		10 = interior
+	}
+	option = {
+		name = PD_press_the_juelich_claim.a
+		ai_chance = {
+			value = 0
+		}
+		effect = {
+			custom_tooltip = PD_press_the_juelich_claim_tt
+			set_variable = {
+				name = PD_s1_xanten_asked
+				value = yes
+				years = 1
+			}
+			hidden_effect = {
+				PD_ambition_xanten_ask_ai_holders = yes
+			}
+		}
+	}
+}
+
+# Seek Sovereignty at Wehlau (M4.6, decision 2; its test changed after runs R-A and
+# R-B): a player Hohenzollern state, while the Wehlau beat is open and the duke is
+# the vassal of an AI crown on no player's side, asks that crown to give up its
+# overlordship - when it is the stronger of the two. relative_strength is a share
+# of the two strengths together (KB
+# wars.relative-strength-is-a-share-of-the-combined-strength), and above 0.5 is
+# vanilla's own "militarily stronger than" (generic_actions/italian_wars.txt:1357-1362).
+# Vanilla's Wehlau (flavor_brapru.1807, flavor_brapru.txt:3992-3995) asks 0.85 -
+# some 5.7 times the crown's strength - and PD carried that number until
+# 2026-11-16 under a text that promised 85 percent of it. The AI crown always
+# grants (.141 b's weight is 0) and no gold moves, so the signer must be the
+# weaker: a player earns a beat by war, by a price or by a weaker signer, and the
+# weaker Brandenburg buys (PD_buy_sovereignty_at_wehlau below). The crown answers
+# pd_brandenburg.141 itself (the grant marked historical, as vanilla's .1808.a).
+# Once a year. Never taken by the AI: an AI Brandenburg has the beat's net.
+PD_seek_sovereignty_at_wehlau = {
+	decision_category = country_specific_decisions
+	potential = {
+		is_ai = no
+		PD_role_hohenzollern_state = yes
+		has_global_variable = PD_s1_wehlau_open
+	}
+	allow = {
+		custom_tooltip = {
+			text = PD_s1_wehlau_not_asked_tt
+			NOT = {
+				has_variable = PD_s1_wehlau_asked
+			}
+		}
+		custom_tooltip = {
+			text = PD_s1_wehlau_ai_crown_tt
+			any_country = {
+				PD_role_prussian_duke = yes
+				is_subject = yes
+				overlord ?= {
+					is_ai = yes
+					NOT = {
+						PD_s2_player_side = yes
+					}
+				}
+			}
+		}
+		custom_tooltip = {
+			text = PD_s1_wehlau_strength_tt
+			trigger_if = {
+				limit = {
+					c:PRU ?= {
+						is_subject = yes
+					}
+				}
+				relative_strength = {
+					target = c:PRU.overlord
+					value > 0.5
+				}
+			}
+			trigger_else = {
+				always = no
+			}
+		}
+	}
+	ai_will_do = {
+		value = 0
+	}
+	illustration_tags = {
+		10 = regular
+		10 = interior
+	}
+	option = {
+		name = PD_seek_sovereignty_at_wehlau.a
+		ai_chance = {
+			value = 0
+		}
+		effect = {
+			custom_tooltip = PD_seek_sovereignty_at_wehlau_tt
+			set_variable = {
+				name = PD_s1_wehlau_asked
+				value = yes
+				years = 1
+			}
+			hidden_effect = {
+				if = {
+					limit = {
+						has_variable = PD_s1_wehlau_paying
+					}
+					remove_variable = PD_s1_wehlau_paying
+				}
+				PD_ambition_wehlau_ask_ai_crown = yes
+			}
+		}
+	}
+}
+
+# Buy Sovereignty at Wehlau (M4.6; the author, 2026-11-08): a player Hohenzollern
+# state that cannot meet vanilla's test of strength buys the duke's sovereignty
+# instead - a player earns a beat by war, a price or a weaker signer, and Wehlau has
+# no war path. The price is the co-enfeoffment's (PD_wehlau_price); the AI crown on
+# no player's side answers pd_brandenburg.141 itself (the grant marked historical)
+# and the gold passes in the grant. Shares the seeking decision's yearly cooldown.
+# Never taken by the AI: an AI Brandenburg has the beat's net.
+PD_buy_sovereignty_at_wehlau = {
+	decision_category = country_specific_decisions
+	potential = {
+		is_ai = no
+		PD_role_hohenzollern_state = yes
+		has_global_variable = PD_s1_wehlau_open
+	}
+	allow = {
+		custom_tooltip = {
+			text = PD_s1_wehlau_not_asked_tt
+			NOT = {
+				has_variable = PD_s1_wehlau_asked
+			}
+		}
+		custom_tooltip = {
+			text = PD_s1_wehlau_ai_crown_tt
+			any_country = {
+				PD_role_prussian_duke = yes
+				is_subject = yes
+				overlord ?= {
+					is_ai = yes
+					NOT = {
+						PD_s2_player_side = yes
+					}
+				}
+			}
+		}
+		custom_tooltip = {
+			text = PD_s1_wehlau_can_pay_tt
+			gold >= PD_wehlau_price
+			# A price of nothing is no price (the plan's read, F12): the value
+			# is 0 while no price is written, and would be 0 for a duke who
+			# holds no ducal ground - sovereignty and Bromberg's land for free.
+			# A guarded read (CLAUDE.md: the tooltip's AND does not
+			# short-circuit); global_var:X = 0: PD_on_actions.txt:101.
+			trigger_if = {
+				limit = {
+					has_global_variable = PD_s1_wehlau_price
+				}
+				NOT = {
+					global_var:PD_s1_wehlau_price = 0
+				}
+			}
+			trigger_else = {
+				always = no
+			}
+		}
+	}
+	ai_will_do = {
+		value = 0
+	}
+	illustration_tags = {
+		10 = regular
+		10 = interior
+	}
+	option = {
+		name = PD_buy_sovereignty_at_wehlau.a
+		ai_chance = {
+			value = 0
+		}
+		effect = {
+			custom_tooltip = PD_buy_sovereignty_at_wehlau_tt
+			set_variable = {
+				name = PD_s1_wehlau_asked
+				value = yes
+				years = 1
+			}
+			set_variable = {
+				name = PD_s1_wehlau_paying
+				value = yes
+			}
+			hidden_effect = {
+				PD_ambition_wehlau_ask_ai_crown = yes
+			}
+		}
+	}
+}
+
+# Claim the Westphalian Compensation (M4.6, decision 4 of M4): a player Hohenzollern state, while the
+# The Peace of Westphalia beat is open, offers every AI holder on no player's side with something to sell (a seat sells itself whole, M4.6b; any other capital stays) 5 x tax base
+# for its land there; each answers pd_brandenburg.145 itself, by the armies
+# (Vienna's weights). Once a year. Never taken by the AI: an AI Brandenburg has the
+# net.
+PD_claim_the_westphalian_compensation = {
+	decision_category = country_specific_decisions
+	potential = {
+		is_ai = no
+		PD_role_hohenzollern_state = yes
+		has_global_variable = PD_s1_westphalia_open
+	}
+	allow = {
+		custom_tooltip = {
+			text = PD_s1_westphalia_not_asked_tt
+			NOT = {
+				has_variable = PD_s1_westphalia_asked
+			}
+		}
+		custom_tooltip = {
+			text = PD_s1_westphalia_ai_holder_tt
+			any_country = {
+				PD_s1_land_holder = { GEO = PD_geo_westphalia_1648 HZ = root }
+				PD_s1_land_holder_can_cede = { GEO = PD_geo_westphalia_1648 HZ = root }
+				is_ai = yes
+				NOT = {
+					PD_s2_player_side = yes
+				}
+			}
+		}
+	}
+	ai_will_do = {
+		value = 0
+	}
+	illustration_tags = {
+		10 = regular
+		10 = interior
+	}
+	option = {
+		name = PD_claim_the_westphalian_compensation.a
+		ai_chance = {
+			value = 0
+		}
+		effect = {
+			custom_tooltip = PD_claim_the_westphalian_compensation_tt
+			set_variable = {
+				name = PD_s1_westphalia_asked
+				value = yes
+				years = 1
+			}
+			hidden_effect = {
+				PD_ambition_westphalia_ask_ai_holders = yes
+			}
+		}
+	}
+}
+
+# Claim the Oder Strip (M4.6, decision 4 of M4): a player Hohenzollern state, while the
+# The Peace of Saint-Germain beat is open, offers every AI holder on no player's side with something to sell (a seat sells itself whole, M4.6b; any other capital stays) 5 x tax base
+# for its land there; each answers pd_brandenburg.148 itself, by the armies
+# (Vienna's weights). Once a year. Never taken by the AI: an AI Brandenburg has the
+# net.
+PD_claim_the_oder_strip = {
+	decision_category = country_specific_decisions
+	potential = {
+		is_ai = no
+		PD_role_hohenzollern_state = yes
+		has_global_variable = PD_s1_saint_germain_open
+	}
+	allow = {
+		custom_tooltip = {
+			text = PD_s1_saint_germain_not_asked_tt
+			NOT = {
+				has_variable = PD_s1_saint_germain_asked
+			}
+		}
+		custom_tooltip = {
+			text = PD_s1_saint_germain_ai_holder_tt
+			any_country = {
+				PD_s1_land_holder = { GEO = PD_geo_saint_germain_1679 HZ = root }
+				PD_s1_land_holder_can_cede = { GEO = PD_geo_saint_germain_1679 HZ = root }
+				is_ai = yes
+				NOT = {
+					PD_s2_player_side = yes
+				}
+			}
+		}
+	}
+	ai_will_do = {
+		value = 0
+	}
+	illustration_tags = {
+		10 = regular
+		10 = interior
+	}
+	option = {
+		name = PD_claim_the_oder_strip.a
+		ai_chance = {
+			value = 0
+		}
+		effect = {
+			custom_tooltip = PD_claim_the_oder_strip_tt
+			set_variable = {
+				name = PD_s1_saint_germain_asked
+				value = yes
+				years = 1
+			}
+			hidden_effect = {
+				PD_ambition_saint_germain_ask_ai_holders = yes
+			}
+		}
+	}
+}
+
+# Claim the Magdeburg Reversion (M4.6, decision 4 of M4): a player Hohenzollern state, while the
+# Magdeburg Falls to Brandenburg beat is open, offers every AI holder on no player's side with something to sell (a seat sells itself whole, M4.6b; any other capital stays) 5 x tax base
+# for its land there; each answers pd_brandenburg.151 itself, by the armies
+# (Vienna's weights). Once a year. Never taken by the AI: an AI Brandenburg has the
+# net.
+PD_claim_the_magdeburg_reversion = {
+	decision_category = country_specific_decisions
+	potential = {
+		is_ai = no
+		PD_role_hohenzollern_state = yes
+		has_global_variable = PD_s1_magdeburg_open
+	}
+	allow = {
+		custom_tooltip = {
+			text = PD_s1_magdeburg_not_asked_tt
+			NOT = {
+				has_variable = PD_s1_magdeburg_asked
+			}
+		}
+		custom_tooltip = {
+			text = PD_s1_magdeburg_ai_holder_tt
+			any_country = {
+				PD_s1_land_holder = { GEO = PD_geo_magdeburg_1680 HZ = root }
+				PD_s1_land_holder_can_cede = { GEO = PD_geo_magdeburg_1680 HZ = root }
+				is_ai = yes
+				NOT = {
+					PD_s2_player_side = yes
+				}
+			}
+		}
+	}
+	ai_will_do = {
+		value = 0
+	}
+	illustration_tags = {
+		10 = regular
+		10 = interior
+	}
+	option = {
+		name = PD_claim_the_magdeburg_reversion.a
+		ai_chance = {
+			value = 0
+		}
+		effect = {
+			custom_tooltip = PD_claim_the_magdeburg_reversion_tt
+			set_variable = {
+				name = PD_s1_magdeburg_asked
+				value = yes
+				years = 1
+			}
+			hidden_effect = {
+				PD_ambition_magdeburg_ask_ai_holders = yes
+			}
+		}
+	}
+}
+
+# Purchase Stettin (M4.6, decision 4 of M4): a player Hohenzollern state, while the
+# The Peace of Stockholm beat is open, offers every AI holder on no player's side with something to sell (a seat sells itself whole, M4.6b; any other capital stays) 5 x tax base
+# for its land there; each answers pd_brandenburg.154 itself, by the armies
+# (Vienna's weights). Once a year. Never taken by the AI: an AI Brandenburg has the
+# net.
+PD_purchase_stettin = {
+	decision_category = country_specific_decisions
+	potential = {
+		is_ai = no
+		PD_role_hohenzollern_state = yes
+		has_global_variable = PD_s1_stockholm_open
+	}
+	allow = {
+		custom_tooltip = {
+			text = PD_s1_stockholm_not_asked_tt
+			NOT = {
+				has_variable = PD_s1_stockholm_asked
+			}
+		}
+		custom_tooltip = {
+			text = PD_s1_stockholm_ai_holder_tt
+			any_country = {
+				PD_s1_land_holder = { GEO = PD_geo_stockholm_1720 HZ = root }
+				PD_s1_land_holder_can_cede = { GEO = PD_geo_stockholm_1720 HZ = root }
+				is_ai = yes
+				NOT = {
+					PD_s2_player_side = yes
+				}
+			}
+		}
+	}
+	ai_will_do = {
+		value = 0
+	}
+	illustration_tags = {
+		10 = regular
+		10 = interior
+	}
+	option = {
+		name = PD_purchase_stettin.a
+		ai_chance = {
+			value = 0
+		}
+		effect = {
+			custom_tooltip = PD_purchase_stettin_tt
+			set_variable = {
+				name = PD_s1_stockholm_asked
+				value = yes
+				years = 1
+			}
+			hidden_effect = {
+				PD_ambition_stockholm_ask_ai_holders = yes
+			}
+		}
+	}
+}

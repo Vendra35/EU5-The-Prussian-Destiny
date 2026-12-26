@@ -1,5 +1,78 @@
 ﻿# --- BLOOD AND IRON: THE RIVAL (docs/RIVAL-DESIGN.md) -------------------------
 
+# --- The Rival's allies in its war (6.0.0; the last whole read's F19) ---------------------------
+# A war a script declares does not call the declarer's allies (KB wars.a-declared-wars-uncalled-allies-stand-as-potential-and-
+# outlive-a-join), and .304 sends .314 before its option declares: a player who chose to stand by the Rival stood outside its war.
+# So his answer leaves a mark (PD_bi_honours_the_rival: .314.b, .303.b), and the declaration joins every marked country.
+
+# One ally joins (its own scope; scope:pd_rival and scope:pd_bi_war_at_answer saved, the war running); the join is read after it.
+PD_bi_join_the_rivals_war = {
+	save_scope_as = pd_bi_joiner
+	if = {
+		limit = {
+			NOT = {
+				scope:pd_bi_war_at_answer = {
+					is_in_war = scope:pd_bi_joiner
+				}
+			}
+		}
+		join_war_with = {
+			war = scope:pd_bi_war_at_answer
+			target = scope:pd_rival
+			call_in_subjects = yes
+		}
+		if = {
+			limit = {
+				scope:pd_bi_war_at_answer = {
+					NOT = {
+						is_in_war = scope:pd_bi_joiner
+					}
+				}
+			}
+			set_variable = {
+				name = PD_bi_join_refused
+				value = 1
+			}
+			trigger_event_non_silently = pd_brandenburg.261
+		}
+	}
+}
+
+# The Rival's scope, right after its declaration (declare_war_with_cb is readable in the same effect: KB
+# wars.declare-war-with-cb-is-readable-in-the-same-effect).
+PD_bi_honouring_allies_join = {
+	save_scope_as = pd_rival
+	clear_saved_scope = pd_bi_war_at_answer
+	random_current_war = {
+		limit = {
+			casus_belli ?= casus_belli:cb_PD_blood_and_iron
+			attacker_leader = scope:pd_rival
+		}
+		save_scope_as = pd_bi_war_at_answer
+	}
+	if = {
+		limit = {
+			exists = scope:pd_bi_war_at_answer
+		}
+		every_country = {
+			limit = {
+				has_variable = PD_bi_honours_the_rival
+			}
+			PD_bi_join_the_rivals_war = yes
+		}
+	}
+	PD_bi_honours_clear = yes
+}
+
+PD_bi_honours_clear = {
+	every_country = {
+		limit = {
+			has_variable = PD_bi_honours_the_rival
+		}
+		remove_variable = PD_bi_honours_the_rival
+	}
+}
+
 # Saves the Rival as scope:pd_rival for an event. Falls back to France exactly
 # as PD_is_bi_rival does, and leaves the scope unset when the Rival is gone, so
 # every caller guards on exists = scope:pd_rival. The save sits inside a scope
@@ -28,6 +101,127 @@ PD_bi_save_rival_effect = {
 			save_scope_as = pd_rival
 		}
 	}
+}
+
+# The offensive-defensive alliances of August 1866 (the Schutz- und
+# Trutzbuendnisse with Wuerttemberg, 13 August, Baden, 17 August, and Bavaria,
+# 22 August; Hesse-Darmstadt in 1867), signed when Stage 3 opens (6.0.0, M2.2)
+# and re-signed at Ems for any that lapsed. Called in the German power's scope.
+# History's four (M4.5 F12; the author: "whichever is historical"): the four
+# most populous AI southern states that fight no war of their own
+# (PD_bi_member_candidate: an ally at war calls us into its war - the M2
+# re-test's Teutonic Order dragged the Confederation into its crusade against
+# Lithuania) are allied outright - the AI follows history. Before F12 it was
+# every AI German state outside the realm: 170 alliances on the 1337 probe
+# board (run Q-D), each one an 'Alliance!' popup for a player Germany (KB
+# events.a-scripted-alliance-with-a-player-pops-a-message-each); no other German
+# state stood outside the Confederation in 1866, the minors having been
+# mediatised into these four in 1803-1806. A player is offered the treaty by
+# .313 at the opening and chooses again at Ems (.303). While
+# PD_ems_alliances_signed stands these alliances cost no diplomatic capacity
+# (PD_alliance_upkeep_cost); on_ended removes it.
+# create_relation alliance: the shape .302 used since 4.7.0;
+# has_scripted_relation: PD_scripted_triggers.txt PD_owner_allied_to;
+# ordered_country with order_by = total_population and max: vanilla
+# events/DHE/flavor_brapru.txt:1081-1082; check_range_bounds = no: KB
+# scope.ordered-country-ranks-a-named-set (fewer than four logs nothing).
+PD_bi_ally_the_south_effect = {
+	save_scope_as = pd_alliance_power
+	set_global_variable = PD_ems_alliances_signed
+	ordered_country = {
+		limit = {
+			PD_bi_member_candidate = yes
+			PD_role_southern_state = yes
+			is_ai = yes
+			NOT = {
+				is_at_war_with = scope:pd_alliance_power
+			}
+		}
+		order_by = total_population
+		max = 4
+		check_range_bounds = no
+		if = {
+			limit = {
+				NOT = {
+					has_scripted_relation = {
+						target = scope:pd_alliance_power
+						type = relation_type:alliance
+					}
+				}
+			}
+			create_relation = {
+				type = relation_type:alliance
+				first = scope:pd_alliance_power
+				second = this
+			}
+		}
+	}
+}
+
+# Bavaria's reserved rights (6.0.0, M2.4): by the treaty of 23 November 1870
+# Bavaria kept its army in peacetime, its railways, posts and telegraphs and its
+# own diplomatic representation. Here: the strongest southern Federal Member
+# of the German power keeps PD_bi_reserved_rights, once in a campaign. Called
+# in the German power's scope (the November Treaties .315, the proclamation
+# .306) or in a player's acceding state (.312), which is why the overlord is
+# found through the situation. ordered_country + order_by: this file's
+# PD_bi_choose_rival_effect; is_subject_type with the mod's type: the probe
+# (KB subjects.a-mod-subject-type-made-at-runtime-holds).
+PD_bi_grant_reserved_rights_effect = {
+	if = {
+		limit = {
+			NOT = {
+				any_country = {
+					has_country_modifier = PD_bi_reserved_rights
+				}
+			}
+		}
+		ordered_country = {
+			limit = {
+				PD_role_southern_state = yes
+				is_subject_type = PD_federal_member
+			}
+			order_by = military_strength
+			add_country_modifier = {
+				modifier = PD_bi_reserved_rights
+			}
+		}
+	}
+}
+
+# The federation (6.0.0, M2.4; the M2 test's F1): every German state outside
+# the realm that is not fighting us and fights no war of its own
+# (PD_bi_member_candidate) joins as a Federal Member - kings, grand dukes and
+# dukes keep their thrones; nobody is annexed. The AI joins outright (the AI
+# follows history), a player is offered the treaty of accession (.312). Root:
+# the German power. Versailles (.306) runs it, and the peace (.316) runs it
+# again for a state that was still at war at Versailles. make_subject_of with a
+# mod type: KB subjects.a-mod-subject-type-made-at-runtime-holds.
+PD_bi_federate_effect = {
+	# player-safe: an independent AI only (PD_bi_member_candidate: is_subject = no); a player is offered .312.
+	# news: .306 to the German power, .318 to the other courts (both in .306); .312 to a player.
+	every_country = {
+		limit = {
+			PD_bi_member_candidate = yes
+			PD_bi_union_leaves_free = { POWER = root }
+			NOT = {
+				is_at_war_with = root
+			}
+		}
+		if = {
+			limit = {
+				is_ai = yes
+			}
+			make_subject_of = {
+				target = root
+				type = subject_type:PD_federal_member
+			}
+		}
+		else = {
+			trigger_event_non_silently = pd_brandenburg.312
+		}
+	}
+	PD_bi_grant_reserved_rights_effect = yes
 }
 
 # Chooses the Rival and writes it to the situation (the panel reads it there)
@@ -129,174 +323,14 @@ PD_bi_choose_rival_effect = {
 	}
 }
 
-# --- THE PRUSSIAN AMBITION: THE TWO ENDINGS (brandenburg_rise.txt outcomes) ---
-
-# Brandenburg has won: its reward by game rule, the Order made its subject,
-# the neighbourhood told. Called from the outcomes that end in its favour and
-# from the time limit when its score is the higher one (a tie is Brandenburg's).
-# Root is the situation; the branch-specific endings moved here from
-# on_ending when 1.4 replaced can_end with outcome blocks.
-PD_ambition_brandenburg_wins_effect = {
-	# Brandenburg Ödüllerini Alır
-	c:BRA ?= {
-		if = {
-			limit = {
-				has_game_rule = BRA_buff_enabled
-			}
-			add_country_modifier = {
-				modifier = prussian_destiny_modifier_2
-				years = -1
-			}
-		}
-		else_if = {
-			limit = {
-				has_game_rule = BRA_buff_historical
-			}
-			add_country_modifier = {
-				modifier = prussian_historical_modifier_2
-				years = -1
-			}
-		}
-		else_if = {
-			limit = {
-				has_game_rule = BRA_buff_disabled
-			}
-			add_country_modifier = {
-				modifier = prussian_ambition_balanced_reward
-				years = 20
-			}
-		}
-		if = {
-			limit = {
-				is_ai = yes
-			}
-			add_country_modifier = {
-				modifier = PD_the_sleeping_giant
-				years = -1
-				mode = replace
-			}
-		}
-		trigger_event_non_silently = pd_brandenburg.105				# Brandenburg Win For Himself
-	}
-	# Teutonic Order'ı Subject Yap
-	if = {
-		limit = {
-			country_exists = c:TEU
-			NOT = {
-				c:TEU = {
-					is_subject_of = c:BRA
-				}
-			}
-		}
-		c:TEU = {
-			trigger_event_non_silently = pd_brandenburg.113					# Teuton Scoreda kaybederse Brandenburg Onu vassal yaparkenki teuton'a gidecek event.
-			trigger_event_non_silently = pd_brandenburg.111					# Teuton Lose For Himself		
-		}
-	}
-	# Spectator Haberleşmesi
-	every_country = {
-		limit = {
-			NOT = { tag = BRA }
-			OR = {
-				has_presence_in = region:north_german_region
-				has_presence_in = region:south_german_region
-				has_presence_in = region:baltic_region
-			}
-		}
-		trigger_event_non_silently = pd_brandenburg.104				# Brandenburg Win For Spectators
-	}
-}
-
-# The Order has won: its reward by game rule and a seat in the Empire,
-# Brandenburg's penalty (pd_brandenburg.2) and subjugation, the neighbourhood told.
-PD_ambition_order_wins_effect = {
-	# TEUTONIC ZAFERİ (Fallback)
-	c:TEU ?= {
-		if = {
-			limit = {
-				has_game_rule = BRA_buff_enabled
-			}
-			add_country_modifier = {
-				modifier = prussian_destiny_modifier_2
-				years = -1
-			}
-			international_organization:hre = {
-				add_country_to_international_organization = c:TEU
-			}
-		}
-		else_if = {
-			limit = {
-				has_game_rule = BRA_buff_historical
-			}
-			add_country_modifier = {
-				modifier = prussian_historical_modifier_2
-				years = -1
-			}
-			international_organization:hre = {
-				add_country_to_international_organization = c:TEU
-			}
-		}
-		else_if = {
-			limit = {
-				has_game_rule = BRA_buff_disabled
-			}
-			add_country_modifier = {
-				modifier = prussian_ambition_balanced_reward
-				years = 20
-			}
-			international_organization:hre = {
-				add_country_to_international_organization = c:TEU
-			}
-		}
-		if = {
-			limit = {
-				is_ai = yes
-			}
-			add_country_modifier = {
-				modifier = PD_the_sleeping_giant
-				years = -1
-				mode = replace
-			}
-		}
-	}
-	# Brandenburg, if it still stands, carries the shattered ambition: pd_brandenburg.2
-	# lays the penalty of its seat (AI or player) for twenty years.
-	c:BRA ?= {
-		trigger_event_non_silently = pd_brandenburg.2
-	}
-	# Brandenburg'u Subject Yap
-	if = {
-		limit = {
-			country_exists = c:BRA
-			NOT = {
-				c:BRA = {
-					is_subject_of = c:TEU
-				}
-			}
-		}
-		c:BRA = {
-			trigger_event_non_silently = pd_brandenburg.115					# Brandenburg Scoreda kaybederse Teuton Onu vassal yaparkenki Brandenburg'a gidecek event.
-		}
-	}
-	# Spectator Haberleşmesi
-	every_country = {
-		limit = {
-			NOT = { tag = TEU }
-			OR = {
-				has_presence_in = region:north_german_region
-				has_presence_in = region:south_german_region
-				has_presence_in = region:baltic_region
-			}
-		}
-		trigger_event_non_silently = pd_brandenburg.112				# Teuton Win For Spectators
-	}
-}
-
 # --- THE PRUSSIAN ASCENSION: THE TWO ENDINGS (the_prussian_ascension.txt outcomes) ---
 
-# The great victory: the new order's modifier, the Empire dissolved, the
-# northern subjects annexed, the Confederation offered (pd_brandenburg.205) and
-# the neighbourhood told (.204). Root is the situation; runs inside Prussia.
+# The great victory: the new order's modifier, the railroad's lock until Stage
+# 3 opens, the Confederation offered (pd_brandenburg.205) and the
+# neighbourhood told (.204). Root is the situation; runs inside Prussia.
+# 6.0.0 (M3.2): the Empire no longer ends here - it ends on its own row
+# (M3.5) - and Prague takes only the ground of 1866 (M3.8; M4.13), not every northern
+# subject.
 PD_ascension_victory_effect = {
 	c:PRU ?= {
 		if = {
@@ -310,48 +344,31 @@ PD_ascension_victory_effect = {
 				years = -1
 			}
 		}
-		# #######################################################################
-		# --- BÜYÜK ZAFER: KUZEY ALMAN FEDERASYONU (NGF) DOĞUYOR ---
-		# #######################################################################
-		# 1. Zollverein ile bağladığımız tüm küçük devletleri tek çatı altında topluyoruz (Anschluss)
-		# --- İLHAK (ANNEX) İŞLEMİ DÜZELTİLDİ ---
-		# ÇÖZÜM BURADA: HRE hala ayaktaysa (Barışla yıkılmamışsa veya hükmen kazanılmışsa), acımadan burada YIK!
+		# The railroad's lock until Blood and Iron opens (its on_ended removes it).
+		# B2: until 6.0.0 the stage's on_ended granted it after ANY ending, and
+		# only Blood and Iron, which follows the victory alone, removes it - so a
+		# stage that ended any other way barred an AI Prussia from war for good.
 		if = {
 			limit = {
-				exists = international_organization:hre
-			}
-			destroy_international_organization = {
-				target = international_organization:hre
-			}
-		}
-		every_subject = {
-			limit = {
-				OR = {
-					has_presence_in = region:north_german_region
+				is_ai = yes
+				NOT = {
+					has_game_rule = PD_blood_and_iron_mechanic_disabled
 				}
 			}
-			# Prusya'ya dönüp diyoruz ki: "Şu an baktığımız vasalı (this) ilhak et."
-			c:PRU = {
-				annex_country = {
-					country = prev							# 'prev', yani bir önceki scope olan vasalı (every_subject) kasteder
-					reason = Diplomatic
-					transfer = yes
-				}
+			add_country_modifier = {
+				modifier = PD_preparing_for_blood_and_iron
+				days = -1
 			}
 		}
-		# Başardıysa Kendine ve Spectator Ülkelere Event yolluyor haber veriyoruz.
+		# The Confederation - A MILESTONE (the plan's step 5, D4; the author's word of
+		# 2026-11-30, which reverses his D2 of 2026-11-27 for this card): .204 to EVERY player
+		# of the world but Prussia, whose own card is .205. Until this step: every country, AIs
+		# too, with land in five regions. verify_pd.py's check "milestones told" holds the walk.
 		every_country = {
 			limit = {
+				is_ai = no
 				this != c:PRU
-				OR = {
-					has_presence_in = region:north_german_region
-					has_presence_in = region:south_german_region
-					has_presence_in = region:baltic_region
-					has_presence_in = region:france_region
-					has_presence_in = region:italy_region
-				}
 			}
-			# Prussia win the situaton and Great War
 			trigger_event_non_silently = pd_brandenburg.204
 		}
 		c:PRU = {
@@ -361,27 +378,620 @@ PD_ascension_victory_effect = {
 	}
 }
 
-# Every other ending: the neighbourhood (.206) and Prussia, if it still
-# stands (.207), are told.
+# Every other ending (root: the situation; KIND one of lost, time, prussia_gone - the outcome that
+# calls it). Prussia, if it still stands, has its own card (.207); every other player of the
+# world gets the story's end, card .170, its text by the kind (PD_story_end_tell, PD_telling.txt;
+# the plan's step 5, A2 and A3 - the author's K6). Card .206 "The Eagle Repelled", which went to
+# every country with land in five regions, AIs too, is RETIRED: its text "contained... for now" was
+# false on every road that sent it - Blood and Iron opens only from the Ascension's victory, so
+# each of these ends is the story's.
 PD_ascension_failure_effect = {
-	# BAŞARISIZ BİTİŞ CEZALARI
-	# Başarısızsa Kendine ve Spectator Ülkelere Event yolluyor haber veriyoruz.
-	every_country = {
+	c:PRU ?= {
+		trigger_event_non_silently = pd_brandenburg.207
+	}
+	PD_story_end_tell = { KIND = $KIND$ }
+}
+
+# --- 1867: the North German Confederation (6.0.0, M3.9) ------------------------
+# .205's two options share it (root: Prussia, or the Confederation it has just
+# become). The constitution of 1 July 1867: Prussia and the northern states in
+# a federation, each prince keeping his crown - here, Federal Members (M2's
+# subject_types/PD_federal_member.txt; make_subject_of with a mod type: KB
+# subjects.a-mod-subject-type-made-at-runtime-holds). Berlin is the capital
+# where Prussia owns it (owns: vanilla events/DHE/flavor_brapru.txt:1068;
+# capital = location:X: vanilla decisions/flavor_decisions_rus.txt:148;
+# set_capital: vanilla formable_countries/00_formable_countries.txt:2300).
+PD_ascension_ngc_founding = {
+	add_prestige = 50
+	add_stability = 25
+	if = {
 		limit = {
-			NOT = { tag = PRU }
-			OR = {
-				has_presence_in = region:north_german_region
-				has_presence_in = region:south_german_region
-				has_presence_in = region:baltic_region
-				has_presence_in = region:france_region
-				has_presence_in = region:italy_region
+			owns = location:berlin
+			NOT = {
+				capital = location:berlin
 			}
 		}
-		# Prussia lose
-		trigger_event_non_silently = pd_brandenburg.206
+		set_capital = location:berlin
 	}
-	c:PRU ?= {
-		# Prussia lose
-		trigger_event_non_silently = pd_brandenburg.207
+	# Hidden (probe s12's launch 1, 2026-12-23): .205's hover drew a line for every state that joins and ran off the
+	# screen. Its options say it in one line (PD_s2_ngc_proclaim_tt, PD_s2_ngc_remain_tt).
+	hidden_effect = {
+		PD_ascension_ngc_federate_effect = yes
+	}
+	# Kan ve Demir (Asama 3) baslatici global degiskeni.
+	if = {
+		limit = {
+			has_game_rule = PD_blood_and_iron_mechanic_enabled
+		}
+		set_global_variable = blood_and_iron_active
+		# The Stage 2-3 audit's D10: no other formation until Blood and Iron ends - vanilla's
+		# Germany stays closed, the proclamation founds it (PD_the_german_question,
+		# PD_modifiers.txt). Under this rule test only, the one the stage's can_start asks:
+		# with Stage 3 off no on_ended would ever lift it, and vanilla's road stays open. A
+		# player and an AI alike; Blood and Iron's on_ended removes it.
+		# Hidden, with a line of its own: the engine's line said "until the end of the game".
+		custom_tooltip = PD_s2_german_question_tt
+		hidden_effect = {
+			add_country_modifier = {
+				modifier = PD_the_german_question
+				years = -1
+				mode = replace
+			}
+		}
+		# M3.13: Blood and Iron waits for the German power at peace two years
+		# at most (the_blood_and_iron.txt can_start). A COUNTRY timed variable,
+		# which counts down (KB scope.timed-variable-on-a-situation-never-expires,
+		# its country half; set_variable days: effects.log:11258); this is the
+		# German power's own scope, after .205's form_country, and a re-tag
+		# keeps the country.
+		set_variable = {
+			name = PD_bi_peace_wait
+			value = 1
+			days = 730
+		}
+	}
+	# The chronicle (6.0.0, M2.6): the year this happened, once.
+	PD_chronicle_record = { ID = ascension_ends }
+}
+
+# The north joins: an AI not on a player's side and at peace becomes a Federal
+# Member at once; a player is offered .255; an AI at war waits for the door
+# (on_pd_ngc_open_door_pulse, five years).
+PD_ascension_ngc_federate_effect = {
+	# player-safe: an AI not on a player's side only (PD_s2_ngc_member_candidate wants a free state or a member of the Hansa, whose tie PD_leave_the_hansa cuts first, is_subject = no read after it); a player is offered .255.
+	# news: .204 to every player of the world but Prussia (a milestone since the plan's step 5); .255 to a player.
+	every_country = {
+		limit = {
+			PD_s2_ngc_member_candidate = yes
+			PD_bi_union_leaves_free = { POWER = root }
+			NOT = {
+				this = root
+			}
+		}
+		if = {
+			limit = {
+				is_ai = yes
+				NOT = {
+					PD_s2_player_side = yes
+				}
+				at_war = no
+			}
+			# 6.0.0 (after probe launch D): a member of the Hansa leaves it first; a cut that did
+			# not hold makes nothing (the protection's form: is_subject read after its
+			# cancel_subject, PD_protection.txt).
+			PD_leave_the_hansa = yes
+			if = {
+				limit = {
+					is_subject = no
+				}
+				make_subject_of = {
+					target = root
+					type = subject_type:PD_federal_member
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				is_ai = no
+			}
+			trigger_event_non_silently = pd_brandenburg.255
+		}
+	}
+	set_global_variable = {
+		name = PD_ngc_door_years
+		value = 5
+	}
+}
+
+# A member of the Hansa leaves it as it joins the North German Confederation (6.0.0, after
+# probe launch D; his word of 2026-12-08). Country scope: the joining country. Hamburg, Luebeck
+# and Bremen are the Hansa's hanseatic_member subjects from the 1337 setup
+# (main_menu/setup/1337/12_diplomacy.txt:116-118) and no vanilla script ends the tie; the
+# Confederation of 1867 took all three in. Vanilla's own cut of a subject by its overlord, in the
+# same position: on_action/_hardcoded.txt:5599 (overlord = { cancel_subject = prev }, then
+# make_subject_of in the same execution); cancel_subject: effects.log 1.4.9:721. Each caller reads
+# is_subject = no after it before it makes the member. No argument: a missing argument turns a
+# scripted effect into a silent no-op.
+PD_leave_the_hansa = {
+	# player-safe: the joining country's own tie to the Hansa, a building country no one plays; called only where that country joins as a Federal Member - an AI by the founding or the open door, a player by his own answer to .255.
+	# news: the joining is told - .204 to every player of the world but Prussia, .259 per joiner at the open door, .255's own option to a player.
+	if = {
+		limit = {
+			is_subject_type = hanseatic_member
+		}
+		overlord ?= {
+			cancel_subject = prev
+		}
+	}
+}
+
+# The Reformation in Brandenburg (6.0.0, M3.11; pd_brandenburg_dhe.3): the
+# country turns Lutheran and three in four of the Mark's other-faith pops with
+# it - vanilla's own conversion does the rest (KB
+# pops.state-religion-converts-a-christian-city-in-a-decade). Only the Mark
+# (area:brandenburg_area; area = area:X: vanilla
+# advances/culture_high_alemannic.txt:44): the lands Prussia gains later stayed
+# Catholic. change_religion, every_owned_location, split_pop: effects.log:1061,
+# :3059, :11328. Country scope.
+# 6.0.0 (M4.4, decision 5): with vanilla's family half - the ruler, his heir and
+# his house turn with the country, as in vanilla's 65 conversions (KB
+# content.a-country-conversion-pairs-with-the-family-effect; flavor_SWE.txt:233).
+# Until M4.4 the Elector most likely stayed Catholic while his Mark turned.
+PD_brandenburg_reformation_effect = {
+	change_religion = religion:lutheran
+	change_religion_for_ruler_and_family = {
+		country = root
+		religion = religion:lutheran
+	}
+	every_owned_location = {
+		limit = {
+			area = area:brandenburg_area
+		}
+		every_pop = {
+			limit = {
+				religion != religion:lutheran
+			}
+			split_pop = {
+				fraction = 0.75
+				religion = religion:lutheran
+			}
+		}
+	}
+}
+
+# The Frankfurt terms by settlement (6.0.0, M3.14): the Rival and its direct
+# subjects cede every location of German land they hold, no owner on a player's
+# side among them. Since the Stage 2-3 audit (D1) the treaty at the table reaches
+# further - PD_blood_and_iron_proclaim_germany takes the Rival's subjects at any
+# depth and spares only a played country's capital (PD_treaty_takes_footprint,
+# this file) - while this net stands as M3.14 wrote it; .316 then pays the indemnity
+# and tells the German power. Needs scope:pd_bi_power_now and
+# scope:pd_bi_rival_now (the_blood_and_iron.txt, the war's end).
+PD_bi_frankfurt_terms = {
+	# player-safe: the net runs only when no player opposes Germany (PD_bi_a_player_opposes_germany), and no owner on a player's side is touched; an owner a player's side is at war with gives nothing that day (PD_net_giver_held) - it is written in the owed book.
+	# news: .316 to the German power, .260 to the players in the war; a share the owed book brings later is told by .262 (PD_owed_tell).
+	# 6.0.0 (the large step C): the settlement and its white peace come ON THEIR DAY whoever
+	# the Rival fights besides - held, the war of 1870 would run on and a Rival that then won
+	# would end the story in defeat (the step's plan read, HIGH-2). The Rival, or a direct
+	# subject of it, that a player's side is at war with - it or its top overlord, in a war
+	# the German power does not stand in (PD_net_giver_held, PD_scripted_triggers.txt) - is
+	# written in the owed book FIRST (PD_owed_write, PD_owed.txt), and the walk below leaves
+	# out every owner the book holds; the book takes its share the month after that peace.
+	every_country = {
+		limit = {
+			PD_role_footprint_holder = { GEO = PD_geo_german_land }
+			OR = {
+				this = scope:pd_bi_rival_now
+				is_subject_of = scope:pd_bi_rival_now
+			}
+			NOT = {
+				PD_s2_player_side = yes
+			}
+			PD_net_giver_held = { TO = scope:pd_bi_power_now }
+		}
+		PD_owed_write = { KIND = frankfurt }
+	}
+	scripted_geography:PD_geo_german_land = {
+		every_location_in_scripted_geography = {
+			limit = {
+				has_owner = yes
+				owner ?= {
+					OR = {
+						this = scope:pd_bi_rival_now
+						is_subject_of = scope:pd_bi_rival_now
+					}
+					NOT = {
+						PD_s2_player_side = yes
+					}
+					NOT = {
+						has_variable = PD_owed_frankfurt
+					}
+				}
+			}
+			change_location_owner = scope:pd_bi_power_now
+		}
+	}
+}
+
+# A treaty's land (6.0.0, the Stage 2-3 audit's D1): the footprint $GEO$ held by the loser of
+# the war or by its subjects at any depth passes to the winner - the transfer of Breslau, the two
+# partition treaties, the Peace of Vienna of 1864 and the Empire treaty (PD_peace_treaties.txt),
+# one effect so that a probe can call it. A treaty is a war's result, never a net: a player who
+# leads the losing side pays the lost war's price (M3-PLAN.md, "the loser and its subjects cede
+# the footprint"). What stays is the capital of a country a player plays (is_ai = no): a player
+# below the loser is never wiped out by a peace his overlord signed. Narrower than Prague's own
+# clause on purpose (PD_ascension_prague_terms keeps the capital of every owner on a player's
+# side): against a player Bohemia that would leave the capital of each of its Silesian duchies
+# outside Breslau. The caller saves scope:pd_treaty_loser and scope:pd_treaty_winner (Prague's
+# and Stage 1's form: a treaty's own scope:loser and scope:winner are unbound in its preview,
+# CLAUDE.md). is_capital: triggers.log, location scope (PD_ascension_prague_terms).
+PD_treaty_takes_footprint = {
+	# player-safe: a peace treaty's land - the loser of a war and its subjects at any depth cede the footprint by the peace the loser signs, a lost war's price; the capital of a country a player plays (is_ai = no) stays, so no player is annexed by a peace his overlord signed.
+	# news: a peace treaty - the peace screen tells both sides; the winner's card .231, .247 or .316, the partitions' close cards .257 and .258.
+	if = {
+		limit = {
+			exists = scope:pd_treaty_loser
+			exists = scope:pd_treaty_winner
+		}
+		scripted_geography:$GEO$ = {
+			every_location_in_scripted_geography = {
+				limit = {
+					has_owner = yes
+					owner ?= {
+						OR = {
+							this = scope:pd_treaty_loser
+							is_subject_or_below_of = scope:pd_treaty_loser
+						}
+					}
+					NOT = {
+						AND = {
+							is_capital = yes
+							owner ?= {
+								is_ai = no
+							}
+						}
+					}
+				}
+				change_location_owner = scope:pd_treaty_winner
+			}
+		}
+	}
+}
+
+# --- BLOOD AND IRON: THE WAR'S MARK AND ITS RESTORE (6.0.0, the Stage 2-3 audit's D7) --------
+# Stage 2's form (PD_ascension_war_mark / _restore / _unmark, PD_ascension_beats.txt) for the
+# war of 1870 (CLAUDE.md "And a settlement undoes what its war took"): until the audit an AI
+# German power that lost land in it - an early peace on vanilla's terms - kept the loss at
+# Frankfurt's settlement and at the Empire by agreement. Situation scope; the caller saves
+# scope:pd_bi_power_now (the German power) and, for the mark, scope:pd_bi_war_now (the war).
+# The mark, the month the war is found, once for the stage (a rematch's war adds its enemies;
+# the first war's losses stay marked): every location of the German power and of its subjects
+# at any depth - AIs on no player's side - carries PD_bi_held, its owner (a location variable
+# holding a country: set_variable takes "any event target", effects.log 1.4.9:11256-11264; the
+# situation's own PD_bi_rival holds one); every participant at war with the German power
+# PD_bi_enemy, each month (a late joiner too). A state that becomes a Federal Member during the
+# war is not marked: its land was not the realm's when the war began. A war begun and ended
+# between two ticks is never seen (Stage 2's residue).
+PD_bi_war_mark = {
+	if = {
+		limit = {
+			NOT = {
+				has_variable = PD_bi_marked
+			}
+		}
+		set_variable = {
+			name = PD_bi_marked
+			value = 1
+		}
+		every_country = {
+			limit = {
+				OR = {
+					this = scope:pd_bi_power_now
+					is_subject_or_below_of = scope:pd_bi_power_now
+				}
+				NOT = {
+					PD_s2_player_side = yes
+				}
+			}
+			save_scope_as = pd_bi_mark_owner
+			every_owned_location = {
+				set_variable = {
+					name = PD_bi_held
+					value = scope:pd_bi_mark_owner
+				}
+			}
+		}
+	}
+	scope:pd_bi_war_now = {
+		every_war_participant = {
+			limit = {
+				is_at_war_with = scope:pd_bi_power_now
+				NOT = {
+					has_variable = PD_bi_enemy
+				}
+			}
+			set_variable = {
+				name = PD_bi_enemy
+				value = 1
+			}
+		}
+	}
+	# A player's side at war with the German power in it (the code review's L2, the author's
+	# Question C): the stage's own record, PD_bi_player_fought_germany, which every Stage 3 net
+	# reads (PD_bi_a_player_opposes_germany). The situation's writer stops at Versailles; the
+	# mark runs every month the war does, so a player, or a player's vassal, who joins after
+	# Versailles stands the nets down too - a player's vassal counts as the player, as Stage
+	# 1's and Stage 2's marks read it. any_war_participant: triggers.log, war scope.
+	if = {
+		limit = {
+			NOT = {
+				has_global_variable = PD_bi_player_fought_germany
+			}
+			scope:pd_bi_war_now = {
+				any_war_participant = {
+					PD_s2_player_side = yes
+					is_at_war_with = scope:pd_bi_power_now
+				}
+			}
+		}
+		set_global_variable = {
+			name = PD_bi_player_fought_germany
+			value = yes
+		}
+	}
+}
+
+# The restore, before Frankfurt's terms by settlement and before the Empire by agreement: every
+# marked location a marked enemy holds - an AI on no player's side - goes back to its marked
+# owner, or to the German power when that owner is gone. Only for an AI German power on no
+# player's side, and never once a player's side fought it in the war (the stage's
+# PD_bi_player_fought_germany, which the mark writes too - no net works against a player). A
+# marked owner that has itself become an enemy, or a player's, or has
+# left the German realm, gets nothing by it. country_exists = var:X and var:X = {
+# save_scope_as }: PD_ascension_beats.txt (PD_ascension_danish_war_allies).
+PD_bi_war_restore = {
+	# player-safe: only a marked enemy that is an AI on no player's side gives anything back (PD_s2_player_side), only to an AI German power on no player's side or to its AI subject on no player's side whose land it was and who is still in its realm, and nothing once a player, or a player's vassal, fought the German power in the war (PD_bi_player_fought_germany).
+	# news: the settlement's cards - .316 to the German power and .260 to the players in the war at Frankfurt by settlement; .306 to the German power and .318 to the other courts at the Empire by agreement. At the stage's end as the Empire (the outcome's immediate, the_blood_and_iron.txt - a peace of the courts' own after Versailles, or a war won by treaty) NO card tells what comes back: a known leftover, the author's word of 2026-12-04.
+	if = {
+		limit = {
+			has_variable = PD_bi_marked
+			NOT = {
+				has_global_variable = PD_bi_player_fought_germany
+			}
+			exists = scope:pd_bi_power_now
+			# Round 20B's fix step (B2): the receiver lives - exists reads yes on a country annexed whole, and
+			# change_location_owner toward a dead country brings it back (round 20B, launch 1).
+			country_exists = scope:pd_bi_power_now
+			scope:pd_bi_power_now ?= {
+				is_ai = yes
+				NOT = {
+					PD_s2_player_side = yes
+				}
+			}
+			# 6.0.0 (the large step C): not while the RECEIVER is held - a player's side at
+			# war with the German power in a war that is not the Blood and Iron war
+			# (PD_bi_receiver_held, the situation's month). At Frankfurt and at the agreement
+			# the callers' own limits read it first; at the Empire outcome's immediate, which
+			# runs once, the restore then gives NOTHING - a named cost of the hold.
+			NOT = {
+				has_variable = PD_bi_receiver_held
+			}
+		}
+		every_country = {
+			limit = {
+				has_variable = PD_bi_enemy
+				is_ai = yes
+				NOT = {
+					PD_s2_player_side = yes
+				}
+				NOT = {
+					this = scope:pd_bi_power_now
+				}
+				# 6.0.0 (the large step C; PD_net_giver_held, PD_scripted_triggers.txt): nor a
+				# marked enemy that a player's side is at war with NOW - it or its top
+				# overlord, in a war the German power does not stand in. It keeps what it
+				# took; the owed book does not hold a restore (a named leftover).
+				NOT = {
+					PD_net_giver_held = { TO = scope:pd_bi_power_now }
+				}
+			}
+			every_owned_location = {
+				limit = {
+					has_variable = PD_bi_held
+				}
+				clear_saved_scope = pd_bi_back_to
+				if = {
+					limit = {
+						country_exists = var:PD_bi_held
+					}
+					var:PD_bi_held = {
+						save_scope_as = pd_bi_back_to
+					}
+				}
+				if = {
+					limit = {
+						NOT = {
+							exists = scope:pd_bi_back_to
+						}
+					}
+					change_location_owner = scope:pd_bi_power_now
+				}
+				else_if = {
+					limit = {
+						scope:pd_bi_back_to = {
+							NOT = {
+								has_variable = PD_bi_enemy
+							}
+							NOT = {
+								PD_s2_player_side = yes
+							}
+							# still the German power's own (the code review's L3)
+							OR = {
+								this = scope:pd_bi_power_now
+								is_subject_or_below_of = scope:pd_bi_power_now
+							}
+						}
+					}
+					change_location_owner = scope:pd_bi_back_to
+				}
+			}
+		}
+	}
+}
+
+# The marks go with the stage (the_blood_and_iron.txt on_ended) - every location still carrying
+# one, wherever it now is. Situation scope.
+PD_bi_war_unmark = {
+	if = {
+		limit = {
+			has_variable = PD_bi_marked
+		}
+		remove_variable = PD_bi_marked
+		every_country = {
+			every_owned_location = {
+				limit = {
+					has_variable = PD_bi_held
+				}
+				remove_variable = PD_bi_held
+			}
+		}
+	}
+	every_country = {
+		limit = {
+			has_variable = PD_bi_enemy
+		}
+		remove_variable = PD_bi_enemy
+	}
+}
+
+# The road to a war (6.0.0, M3.15): THIS country - a state the war passes
+# through, chosen by the caller - grants military access for a year to every
+# participant of $WAR$ on $SIDE$'s side ($SIDE$ itself, its allies, its
+# subjects, players and their vassals among them) that it is not at war with
+# and does not already let through. Access is a road, not land (the author,
+# 2026-11-04: not an unearned gain - vanilla's HRE and Italian Wars grant it
+# too); the caller never makes a player's state grant it. Vanilla's own
+# military_access relation, created by script as the Italian Wars create
+# theirs (create_relation: effects.log:1422; vanilla
+# country_interactions/italian_wars_country_interactions.txt:103;
+# gives_military_access_to: scripted_relations/military_access.txt;
+# every_war_participant: effects.log, war scope). A participant on the other
+# side is at war with $SIDE$, so NOT is_at_war_with = $SIDE$ is the side.
+# Only a state OUTSIDE the war grants (is_in_war: triggers.log, war scope):
+# Run D's Test B (1636.10.1) found Prussia's own allies, "not at war with
+# Prussia", granting each other - 5,335 relations where the neutral states'
+# road was meant; allies in the war have their own access.
+PD_war_road_grant = {
+	save_scope_as = pd_road_granter
+	if = {
+		limit = {
+			$WAR$ = {
+				NOT = {
+					is_in_war = scope:pd_road_granter
+				}
+			}
+		}
+		$WAR$ = {
+			every_war_participant = {
+				limit = {
+					NOT = {
+						is_at_war_with = $SIDE$
+					}
+					NOT = {
+						this = scope:pd_road_granter
+					}
+					NOT = {
+						is_at_war_with = scope:pd_road_granter
+					}
+				}
+				save_scope_as = pd_road_rider
+				if = {
+					limit = {
+						scope:pd_road_granter = {
+							NOT = {
+								gives_military_access_to = scope:pd_road_rider
+							}
+						}
+					}
+					create_relation = {
+						type = relation_type:military_access
+						first = scope:pd_road_granter
+						second = scope:pd_road_rider
+						years = 1
+					}
+				}
+			}
+		}
+	}
+}
+
+# The seat that answers an offer for this country (6.0.0, M4.4b, run P-E): the
+# first player up its chain - the country itself if a player, else its overlord
+# if a player, else its top overlord (PD_s2_player_side's three cases, in that
+# order). A card sent to top_overlord_or_this alone skipped a player under an
+# AI overlord: the Grand Master's choice went to an AI Poland, which secularised
+# a player's Order and replaced its ruler (KB
+# subjects.an-offer-to-the-top-overlord-skips-a-player-under-an-ai). Country
+# scope; saves scope:pd_decider. clear_saved_scope: PD_ambition_beats.txt
+# (PD_s1_save_hohenzollern); overlord ?= and top_overlord_or_this ?= in effect
+# context: PD_ambition_thorn_effect, PD_ascension_war_pick. verify_pd.py check 38
+# refuses a top overlord used anywhere else without a `# not a player offer:` note.
+PD_save_deciding_player = {
+	clear_saved_scope = pd_decider
+	if = {
+		limit = {
+			is_ai = no
+		}
+		save_scope_as = pd_decider
+	}
+	else_if = {
+		limit = {
+			overlord ?= {
+				is_ai = no
+			}
+		}
+		overlord ?= {
+			save_scope_as = pd_decider
+		}
+	}
+	else = {
+		top_overlord_or_this ?= {
+			save_scope_as = pd_decider
+		}
+	}
+}
+
+# A settled war told to its players (6.0.0, the Stage 2-3 audit's D3): card .260 to every
+# player in the war AND to the player who decides for an AI vassal in it - a player's vassal
+# counts as the player - each once. .158's form (PD_ambition_land_war_settle,
+# PD_ambition_beats.txt): the player is marked first, since PD_save_deciding_player may save an
+# AI top. The caller saves the war as scope:pd_settled_war before its white peace. Any scope.
+# every_war_participant: effects.log, war scope.
+PD_war_settled_tell_players = {
+	scope:pd_settled_war ?= {
+		every_war_participant = {
+			limit = {
+				PD_s2_player_side = yes
+			}
+			PD_save_deciding_player = yes
+			scope:pd_decider ?= {
+				if = {
+					limit = {
+						is_ai = no
+					}
+					set_variable = {
+						name = PD_war_settled_told
+						value = 1
+					}
+				}
+			}
+		}
+	}
+	every_country = {
+		limit = {
+			has_variable = PD_war_settled_told
+		}
+		remove_variable = PD_war_settled_told
+		trigger_event_non_silently = pd_brandenburg.260
 	}
 }

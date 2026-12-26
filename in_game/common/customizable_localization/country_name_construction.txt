@@ -3,6 +3,7 @@
 # generator and re-run it, and re-run it after every patch (--check says
 # whether the patch moved vanilla). Vanilla's file WHOLE, plus one line of
 # this mod's: tag = NGC under localization_key = country_name_construction_name.
+# And a kingdom until Versailles: the lines that carry that note.
 country_name_construction = {
 	type = country
 	text = {
@@ -137,6 +138,7 @@ country_name_construction = {
 				AND = {
 					country_rank = country_rank:rank_empire 
 					NOT = { tag = LAT }
+					NOT = { AND = { tag = PRU government_type = government_type:monarchy has_or_had_tag = BRA has_game_rule = PD_blood_and_iron_mechanic_enabled NOT = { has_global_variable = PD_chron_versailles } NOT = { has_global_variable = PD_story_end_told } } }	# The Prussian Destiny (tools/gen_country_loc.py): a kingdom until Versailles
 				}
 				
 				tag = TIM

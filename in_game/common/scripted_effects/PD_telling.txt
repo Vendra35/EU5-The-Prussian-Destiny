@@ -1,0 +1,135 @@
+﻿# --- THE PRUSSIAN DESTINY - THE TELLING (6.0.0, the plan's step 5) -----------------------------
+# docs/M4-PLAN.md, "THE PLAN's STEP 5 - THE TELLING AND THE AUDIENCES: THE EDIT LIST" as "... THE
+# PLAN READ: IN AND APPLIED" amended it, and the author's eight decisions of 2026-11-30. His
+# rules: nothing ends the story of a player's game SILENTLY - the option that ends it says so, a
+# warning comes ahead of a date that can end it, the end is told (2026-11-29); a player who only
+# WATCHES an AI protagonist is told too; the MILESTONES go to every player of the world, the
+# ORDINARY BEATS to the players near them (2026-11-30).
+# THE MILESTONES, eight cards for seven moments, each sent by a walk whose limit is is_ai = no and
+# its named exclusions alone (verify_pd.py's check "milestones told" holds each by its table):
+#   .169 Stage 1 opens            the Prussian Ambition's on_start (brandenburg_rise.txt)
+#   .142 the crown                PD_ambition_crown_told (PD_ambition_beats.txt), once a campaign: from
+#                                 the crown's beat where it gives the name, else from the protection's
+#                                 monthly pulse the month a state with the role carries the tag PRU
+#   .172 Stage 1's years over     the outcome "The Years Run Out" (a stage ended, not the story)
+#   .201 Stage 2 opens            the Prussian Ascension's on_start
+#   .204 the Confederation        PD_ascension_victory_effect (PD_scripted_effects.txt)
+#   .320 Stage 3 opens            Blood and Iron's on_start
+#   .318 the Empire               .306's option (PD_events.txt)
+#   .170 the story's end          PD_story_end_tell below, ONCE AN END (a stage that opens re-arms it)
+# The two effects here are called from other objects; neither moves land, a subject, a seat or a
+# war. What the engine does with a card sent from an outcome's immediate is vanilla's own shape
+# (situations/fall_of_delhi.txt:26); whether an outcome's name and text also reach a player as a
+# notice of the engine's own is a line of probe round 20B.
+
+# The story's end told (any scope; KIND one of gone, lost, time, prussia_gone, defeat, stalemate,
+# germany_gone). Card .170 to every player of the world but the one who has a card of his own for
+# this end (PD_story_end_own_card, PD_roles.txt), ONCE AN END: the global PD_story_end_told is the
+# latch, and only a stage that OPENS afterwards takes it away (PD_story_end_rearm below - a corner;
+# in every other game the card goes out once a campaign). The card's text is chosen by a global a
+# kind, PD_story_end_<KIND>, written here BEFORE the walk - a global asks no scope in the card's
+# own walk, and since the latch lets one kind through, one kind stands until a stage opens again
+# (so a card read late shows the end it was sent for). The ends after which no later stage opens:
+#   gone          the Hohenzollern state annexed and not raised again - PD_state_raise_again's
+#                 branch (b) and PD_state_raise_counted at twelve months (PD_protection.txt), and
+#                 Stage 1's outcome "The House Falls" (with the settlements rule off, the only word)
+#   lost, time, prussia_gone   Stage 2's three failing outcomes (PD_ascension_failure_effect)
+#   defeat, stalemate, germany_gone   Stage 3's three (the_blood_and_iron.txt)
+# NOT TOLD, a known leftover the author took (2026-11-30): with the settlements rule OFF a state
+# annexed BETWEEN two stages - no situation runs then and PD_state_gone_for_good is written only
+# under the rule.
+# Its forms: an argument inside a variable's name, PD_ascension_war_open's PD_s2_<BEAT>_window
+# (PD_ascension_beats.txt); set_global_variable = { name value = yes }, PD_state_raise_again.
+PD_story_end_tell = {
+	# 6.0.0 (the large step C): the owed book is closed at every failing end, OUTSIDE the latch
+	# below - an end told once still closes the book each time (PD_owed_forget, PD_owed.txt).
+	PD_owed_forget = yes
+	if = {
+		limit = {
+			NOT = {
+				has_global_variable = PD_story_end_told
+			}
+		}
+		set_global_variable = {
+			name = PD_story_end_told
+			value = yes
+		}
+		set_global_variable = {
+			name = PD_story_end_$KIND$
+			value = yes
+		}
+		every_country = {
+			limit = {
+				is_ai = no
+				NOT = {
+					PD_story_end_own_card = yes
+				}
+			}
+			trigger_event_non_silently = pd_brandenburg.170
+		}
+	}
+}
+
+# The end re-armed (any scope; the FIRST line of each of the three stages' on_start; the code
+# review's M8). The card says the road has ended, and in all but one corner nothing opens after
+# it. The corner: the state is gone for good and told so, then another court RELEASES a
+# Brandenburg (vanilla's own release; it carries the role, has_or_had_tag) and that state comes to
+# the name of Prussia - .299 asks the tag, the role and the date, so a stage opens after all. Had
+# the latch stood, a later failure of that story would be told to nobody. So a stage that opens
+# takes the latch and every kind away: the end is told once an END. PD_state_gone_for_good is
+# NOT touched - it is the protection's own record, and no state is raised a second time.
+# Removing a global that is not set is silent (KB scope.removing-an-unset-variable-is-silent;
+# Blood and Iron's on_ended removes its own so).
+PD_story_end_rearm = {
+	if = {
+		limit = {
+			has_global_variable = PD_story_end_told
+		}
+		remove_global_variable = PD_story_end_told
+		remove_global_variable = PD_story_end_gone
+		remove_global_variable = PD_story_end_lost
+		remove_global_variable = PD_story_end_time
+		remove_global_variable = PD_story_end_prussia_gone
+		remove_global_variable = PD_story_end_defeat
+		remove_global_variable = PD_story_end_stalemate
+		remove_global_variable = PD_story_end_germany_gone
+	}
+}
+
+# The wait told (country scope: THE GIVER - the owner of the dead state's last capital; called by
+# PD_state_raise_counted, PD_protection.txt, the month its count goes to ONE: the state is dead,
+# its raise is owed and did not come the day after; the state alive's code review, M-4). Card .171,
+# an ORDINARY BEAT: to the players near - the giver's player neighbours, listed here first as
+# PD_state_raise_again lists them, the holders of north German land and the Empire's members
+# (PD_state_alive_near, PD_roles.txt). The year the card names is written here, current_year and
+# one (PD_s1_warnings_tick's form): the count ends the story at twelve, eleven months after this
+# card, never later than that year. A second death and a second wait send it again - the books of
+# a living state clear the count. Where the state is gone for good at once (a player's hand) no
+# wait exists and .170 tells it. It takes no argument.
+PD_state_wait_told = {
+	set_global_variable = {
+		name = PD_state_wait_last_year
+		value = {
+			value = current_year
+			add = 1
+		}
+	}
+	clear_saved_scope = pd_wait_giver
+	save_scope_as = pd_wait_giver
+	every_neighbor_country = {
+		limit = {
+			is_ai = no
+			NOT = {
+				is_in_list = pd_alive_neighbours
+			}
+		}
+		add_to_list = pd_alive_neighbours
+	}
+	every_country = {
+		limit = {
+			is_ai = no
+			PD_state_alive_near = yes
+		}
+		trigger_event_non_silently = pd_brandenburg.171
+	}
+}

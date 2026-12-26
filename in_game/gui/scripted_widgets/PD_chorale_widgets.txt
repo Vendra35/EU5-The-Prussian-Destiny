@@ -1,0 +1,2 @@
+﻿# The chorale's root (6.0.0, the last ideas): a scripted widget stands from the load of a game.
+gui/PD_chorale.gui = pd_chorale_root

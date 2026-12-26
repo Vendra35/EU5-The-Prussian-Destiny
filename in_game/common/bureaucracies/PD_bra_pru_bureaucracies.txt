@@ -1,4 +1,7 @@
-﻿pd_ngc_bundesschatzamt_bureaucracy = {
+﻿# The Rechnungshof, the federal audit office (release step 11, 6.0.0). The key keeps its old name - a save and four files name
+# it -, though no Bundesschatzamt ever existed: from 1868 Prussia's Oberrechnungskammer audited the federal budget as the
+# Rechnungshof des Norddeutschen Bundes.
+pd_ngc_bundesschatzamt_bureaucracy = {
 	implementation_price = price:implement_bureaucracy_price
 	maintenance_price = price:maintain_bureaucracy_price
 	removal_price = price:remove_bureaucracy_price
@@ -7,11 +10,10 @@
 		value = country_economical_base
 		multiply = 0.003		# Bizans'tan biraz daha pahalı yaptık
 	}
+	# 6.0.0 (M3.11): a federal office - the Confederation of the North (1867)
+	# and the Reich only.
 	potential = {
-		OR = {
-			has_or_had_tag = PRU
-			has_or_had_tag = NGC
-		}
+		has_or_had_tag = NGC
 	}
 	allow = {
 		# Temel devlet otoritesi gerekiyor (Örnek: Meşruiyet 50'den büyük olmalı)
@@ -56,11 +58,10 @@ pd_ngc_gewerbeordnung_bureaucracy = {
 		value = country_economical_base
 		multiply = 0.003		# Bizans'tan biraz daha pahalı yaptık
 	}
+	# 6.0.0 (M3.11): a federal office - the Confederation of the North (1867)
+	# and the Reich only.
 	potential = {
-		OR = {
-			has_or_had_tag = PRU
-			has_or_had_tag = NGC
-		}
+		has_or_had_tag = NGC
 	}
 	allow = {
 		# Temel devlet otoritesi gerekiyor (Örnek: Meşruiyet 50'den büyük olmalı)
@@ -108,11 +109,13 @@ pd_ngc_militaerkabinett_bureaucracy = {
 		value = country_economical_base
 		multiply = 0.006		# Bizans'tan biraz daha pahalı yaptık
 	}
+	# 6.0.0 (M3.11): a Reform Era office (1806-1815) - from the Empire's end.
 	potential = {
 		OR = {
 			has_or_had_tag = PRU
 			has_or_had_tag = NGC
 		}
+		PD_reached_hre_ends = yes
 	}
 	allow = {
 		# Temel devlet otoritesi gerekiyor (Örnek: Meşruiyet 50'den büyük olmalı)
@@ -162,21 +165,25 @@ pd_ngc_landwehr_inspektion_bureaucracy = {
 		value = country_economical_base
 		multiply = 0.003
 	}
+	# 6.0.0 (M3.11): a Reform Era office (1806-1815) - from the Empire's end.
 	potential = {
 		OR = {
 			has_or_had_tag = PRU
 			has_or_had_tag = NGC
 		}
+		PD_reached_hre_ends = yes
 	}
 	allow = {
 		uses_government_power = legitimacy
 	}
+	# Release step 11 (6.0.0; the author's word of 2026-12-22): the towns' militia, distrusted by the nobility that officers the
+	# line - until then the nobles liked it and the burghers did not.
 	estates_that_like = {
 		crown_estate
-		nobles_estate
+		burghers_estate
 	}
 	estates_that_dislike = {
-		burghers_estate
+		nobles_estate
 	}
 	neutral_modifier = {
 		global_manpower_modifier = 0.05
@@ -195,8 +202,11 @@ pd_ngc_landwehr_inspektion_bureaucracy = {
 			subtract = scope:maintenance
 		}
 		monthly_legitimacy = -0.2
-		nobles_estate_satisfaction_decay = 0.015
-		nobles_estate_satisfaction_recovery = -0.015
+		# Unpaid, it is the burghers' goodwill that suffers. The recovery at vanilla's own largest penalty
+		# (static_modifiers/country.txt, mll_levy_new_crown_tax, -0.001; every country's base is +0.001,
+		# auto_modifiers/country.txt:136): it was -0.015, fifteen times that base.
+		burghers_estate_satisfaction_decay = 0.015
+		burghers_estate_satisfaction_recovery = -0.001
 	}
 }
 
@@ -210,11 +220,13 @@ pd_ngc_artillerie_kommission_bureaucracy = {
 		value = country_economical_base
 		multiply = 0.006
 	}
+	# 6.0.0 (M3.11): a Reform Era office (1806-1815) - from the Empire's end.
 	potential = {
 		OR = {
 			has_or_had_tag = PRU
 			has_or_had_tag = NGC
 		}
+		PD_reached_hre_ends = yes
 	}
 	allow = {
 		uses_government_power = legitimacy
@@ -255,11 +267,10 @@ pd_ngc_bundeskanzleramt_bureaucracy = {
 		value = country_economical_base
 		multiply = 0.003
 	}
+	# 6.0.0 (M3.11): a federal office - the Confederation of the North (1867)
+	# and the Reich only.
 	potential = {
-		OR = {
-			has_or_had_tag = PRU
-			has_or_had_tag = NGC
-		}
+		has_or_had_tag = NGC
 	}
 	allow = {
 		uses_government_power = legitimacy

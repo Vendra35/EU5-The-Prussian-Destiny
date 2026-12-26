@@ -1,0 +1,2 @@
+﻿# The welcome window's root (6.0.0, release step 10): a scripted widget stands from the load of a game.
+gui/PD_welcome.gui = pd_welcome_root

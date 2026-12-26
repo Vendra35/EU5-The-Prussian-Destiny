@@ -1,0 +1,35 @@
+﻿# --- THE PRUSSIAN DESTINY - THE CHRONICLE (6.0.0) ----------------------------
+# The record a chronicle, a step card or a map reads: the in-game year each
+# beat of Prussia's rise happened, kept where no tag or situation can take it
+# with it - BRA becomes PRU, then NGC, then GER, and three situations come and
+# go (the data model the author settled 2026-11-01).
+#
+#   PD_chronicle_record = { ID = <a row of tools/date_table.py> }
+#
+# writes the global variable PD_chron_<row> = current_year, ONCE: the first
+# time a beat happens is the year the chronicle states. A panel reads it with
+# GetGlobalVariable('PD_chron_<row>').GetValue|0 (measured 2026-11-01, KB
+# gui.a-panel-reads-records-no-country-holds); the row's real date, from the
+# same table, is the history beside it. verify_pd.py check 25 fails a call
+# whose ID is not a row of the table.
+#
+# Sources: an argument inside a variable name, `name = unlocked_advance_$type$`
+# (vanilla scripted_effects/country_effects.txt:41); value = current_year
+# (vanilla expedition_types/hajj_caravan.txt:66). The engine reports each
+# PD_chron_ variable as 'set but is never used' (jomini_effect.cpp:1160): a GUI
+# read does not count as a use - benign.
+PD_chronicle_record = {
+	hidden_effect = {
+		if = {
+			limit = {
+				NOT = {
+					has_global_variable = PD_chron_$ID$
+				}
+			}
+			set_global_variable = {
+				name = PD_chron_$ID$
+				value = current_year
+			}
+		}
+	}
+}

@@ -1,0 +1,369 @@
+﻿# THE OWED BOOK (6.0.0, the large step C; docs/M4-PLAN.md, the three blocks "THE LARGE STEP C - ...").
+# The author's rule of 2026-12-02/03: a net does not act on a country a player's side is at war
+# with - it waits for that peace. Stage 1's nets wait whole, inside their windows. For Stages 2
+# and 3 his question of 2026-12-04 - can what such a wait costs not be SOLVED? - gave this file:
+# a settlement of Stage 2 or 3 runs ON ITS DAY for every country it can touch, and each country
+# it had to pass over (PD_net_giver_held, PD_scripted_triggers.txt: a player's side is at war
+# with it or with its top overlord, in a war the receiver does not stand in) is WRITTEN HERE - a
+# country variable on the giver, PD_owed_<kind> - and gives what it owed the month after that
+# peace, however late. Nothing a third party's war held back is lost; it is only late, for as
+# long as that war lasts.
+#
+# THE EIGHT MARKS, each written at ONE site (PD_owed_write) and taken only by the serve and the
+# forget below:
+#   silesia, danish_war     a holder of the footprint at the beat's settlement or tidy-up
+#                           (PD_ascension_war_cede_ai_held, PD_ascension_beats.txt)
+#   partition_1772, _1793   a holder at the claim, or a signer's subject at the signature
+#                           (PD_ascension_partition_claim, PD_ascension_partition_cede)
+#   prague_realm            an owner of the opponent's realm at Prague by settlement
+#   prague_state            a state of Prague's set, on both roads (PD_ascension_prague_takes_state)
+#   vienna                  a holder of the west at the award (PD_ascension_vienna_west)
+#   frankfurt               the Rival or its direct subject at Frankfurt by settlement
+#                           (PD_bi_frankfurt_terms, PD_scripted_effects.txt), and where Blood and
+#                           Iron ends as the Empire with the terms never run
+#                           (PD_bi_frankfurt_owed_at_end, below)
+# A LAND mark gives the locations its bearer owns in the mark's geography; a STATE mark is
+# served by its beat's OWN effect (Prague's take of a state, Vienna's award), nothing new
+# decided here. Stage 2's marks are written only under an AI Prussia's net
+# (PD_s2_ai_prussia_net) and served only under Stage 2's settlements rule; Frankfurt's reads no
+# such rule, as its net reads none.
+#
+# THE SERVE runs in the Hohenzollern state's scope from the protection's monthly pulse
+# (on_pd_protection_pulse, on_action/PD_on_actions.txt - the role alone, across the tags PRU,
+# NGC and GER, and never for a dead state), inside its is_ai = yes. NOT BOOKED, named: the two
+# restores' passed-over enemies (their location marks go with the beat), the indemnity of a
+# marked opponent or Rival, the subjects that pass with a state annexed whole (not asked the war
+# question), and a bearer that DIES - no walk visits a landless tag, so its mark is never seen
+# again, and a country released later under that tag would come back carrying it (unmeasured
+# whether a country variable outlives its country).
+# verify_pd.py's check "nets wait" reads every object of this file WHOLE and counts each mark's
+# writers and removers in the whole mod.
+
+# One entry (the giver's scope). An argument inside a variable's name: the war set's own form
+# (PD_ascension_war_open's PD_s2_$BEAT$_window, PD_ascension_beats.txt); set_global_variable =
+# { name value = yes }: PD_state_raise_again (PD_protection.txt).
+PD_owed_write = {
+	set_variable = {
+		name = PD_owed_$KIND$
+		value = 1
+	}
+	set_global_variable = {
+		name = PD_owed_open
+		value = yes
+	}
+}
+
+# The month's serve (the Hohenzollern state's scope; the caller stands inside is_ai = yes).
+# Nothing without an open entry (PD_owed_open: no walk of the world in a month with an empty
+# book); nothing for a state on a player's side; nothing while a player's side is at war with
+# the state itself - the receiver's half, the plain question (PD_s1_a_player_fights,
+# PD_roles.txt). The book closes itself when no country carries a mark.
+PD_owed_serve = {
+	# player-safe: the receiver is an AI Hohenzollern state on no player's side that no player's side is at war with; every serve below takes only from an AI on no player's side that no player's side is at war with (PD_net_giver_held).
+	# news: .262 to the players of Stage 2's ground and the state's neighbours at each entry served (PD_owed_tell).
+	if = {
+		limit = {
+			has_global_variable = PD_owed_open
+			NOT = {
+				PD_s2_player_side = yes
+			}
+		}
+		save_scope_as = pd_owed_to
+		if = {
+			limit = {
+				NOT = {
+					PD_s1_a_player_fights = { WHO = scope:pd_owed_to }
+				}
+			}
+			if = {
+				limit = {
+					has_game_rule = PD_the_prussian_ascension_auto_conquest_yes
+				}
+				PD_owed_serve_land = { KIND = silesia GEO = PD_geo_silesia_1742 }
+				PD_owed_serve_land = { KIND = danish_war GEO = PD_geo_schleswig_holstein }
+				PD_owed_serve_land = { KIND = partition_1772 GEO = PD_geo_partition_1772 }
+				PD_owed_serve_land = { KIND = partition_1793 GEO = PD_geo_partition_1793 }
+				PD_owed_serve_land = { KIND = prague_realm GEO = PD_geo_annex_1866 }
+				PD_owed_serve_prague_state = yes
+				PD_owed_serve_vienna = yes
+			}
+			PD_owed_serve_land = { KIND = frankfurt GEO = PD_geo_german_land }
+		}
+		if = {
+			limit = {
+				NOT = {
+					any_country = {
+						PD_owed_carries = yes
+					}
+				}
+			}
+			remove_global_variable = PD_owed_open
+		}
+	}
+}
+
+# A LAND mark's month (any scope; scope:pd_owed_to the state). Every bearer of the mark:
+#   (a) a player's now, or on a player's side, the state's own subject, or holding none of the
+#       ground any more - the mark goes and nothing moves (no net takes from a player's side;
+#       ground inside the realm is not taken from a subject);
+#   (b) free - no player's side at war with it or with its top overlord apart from the state's
+#       wars (PD_net_giver_held), and itself not at war with the state: the mark goes FIRST,
+#       then every location it owns in the geography passes to the state, and the players near
+#       are told;
+#   (c) else it waits another month.
+PD_owed_serve_land = {
+	# player-safe: only an AI on no player's side that no player's side is at war with gives (the limit below and PD_net_giver_held), and only its own locations; the receiver is PD_owed_serve's.
+	# news: .262 (PD_owed_tell).
+	every_country = {
+		limit = {
+			has_variable = PD_owed_$KIND$
+		}
+		if = {
+			limit = {
+				OR = {
+					is_ai = no
+					PD_s2_player_side = yes
+					this = scope:pd_owed_to
+					is_subject_or_below_of = scope:pd_owed_to
+					NOT = {
+						PD_role_footprint_holder = { GEO = $GEO$ }
+					}
+				}
+			}
+			remove_variable = PD_owed_$KIND$
+		}
+		else_if = {
+			limit = {
+				NOT = {
+					is_at_war_with = scope:pd_owed_to
+				}
+				NOT = {
+					PD_net_giver_held = { TO = scope:pd_owed_to }
+				}
+			}
+			remove_variable = PD_owed_$KIND$
+			save_scope_as = pd_owed_from
+			every_owned_location = {
+				limit = {
+					PD_in_footprint = { GEO = $GEO$ }
+				}
+				change_location_owner = scope:pd_owed_to
+			}
+			PD_owed_tell = yes
+		}
+	}
+}
+
+# Prague's STATE mark (any scope; scope:pd_owed_to the state): served by Prague's own effect -
+# a state seated wholly inside the ground of 1866 is annexed whole, quietly, its subjects passing
+# with it; one with land outside gives its locations inside (PD_ascension_prague_takes_state,
+# PD_ascension_beats.txt, which reads scope:pd_prague_prussia). A state that has meanwhile
+# become the state's own subject - the Confederation's door, the federation - is STILL served,
+# as Prague annexes Prussia's own vassals of Schleswig-Holstein: history's borders of 1866. The
+# mark goes BEFORE the take: an annexed tag is landless and no walk would find it again.
+PD_owed_serve_prague_state = {
+	# player-safe: only an AI on no player's side that no player's side is at war with (the limit below and PD_net_giver_held); the take is Prague's own, whose player rule stands in PD_ascension_prague_takes_state.
+	# news: .262 (PD_owed_tell).
+	every_country = {
+		limit = {
+			has_variable = PD_owed_prague_state
+		}
+		if = {
+			limit = {
+				OR = {
+					is_ai = no
+					PD_s2_player_side = yes
+					this = scope:pd_owed_to
+					NOT = {
+						PD_role_footprint_holder = { GEO = PD_geo_annex_1866 }
+					}
+				}
+			}
+			remove_variable = PD_owed_prague_state
+		}
+		else_if = {
+			limit = {
+				NOT = {
+					is_at_war_with = scope:pd_owed_to
+				}
+				NOT = {
+					PD_net_giver_held = { TO = scope:pd_owed_to }
+				}
+			}
+			remove_variable = PD_owed_prague_state
+			save_scope_as = pd_owed_from
+			scope:pd_owed_to = {
+				save_scope_as = pd_prague_prussia
+			}
+			PD_ascension_prague_takes_state = yes
+			PD_owed_tell = yes
+		}
+	}
+}
+
+# Vienna's mark (any scope; scope:pd_owed_to the state): served by the award's own take
+# (PD_ascension_vienna_takes_holder, PD_ascension_beats.txt, which reads scope:pd_s2_prussia) -
+# for a country that is still a holder the award reaches (PD_s2_vienna_holder: a great power
+# keeps its part, decision 4) and that has not become the state's own subject: its land then lies
+# inside the realm, whatever tag the state carries (the code review's L3 - PD_s2_vienna_holder asks
+# that only of c:PRU). The mark goes BEFORE the take.
+PD_owed_serve_vienna = {
+	# player-safe: only an AI on no player's side that no player's side is at war with (PD_s2_vienna_holder, the limit below and PD_net_giver_held); the take is the award's own, which annexes no state with a player below it.
+	# news: .262 (PD_owed_tell).
+	every_country = {
+		limit = {
+			has_variable = PD_owed_vienna
+		}
+		if = {
+			limit = {
+				OR = {
+					is_ai = no
+					PD_s2_player_side = yes
+					this = scope:pd_owed_to
+					is_subject_or_below_of = scope:pd_owed_to
+					NOT = {
+						PD_s2_vienna_holder = yes
+					}
+				}
+			}
+			remove_variable = PD_owed_vienna
+		}
+		else_if = {
+			limit = {
+				NOT = {
+					is_at_war_with = scope:pd_owed_to
+				}
+				NOT = {
+					PD_net_giver_held = { TO = scope:pd_owed_to }
+				}
+			}
+			remove_variable = PD_owed_vienna
+			save_scope_as = pd_owed_from
+			scope:pd_owed_to = {
+				save_scope_as = pd_s2_prussia
+			}
+			PD_ascension_vienna_takes_holder = yes
+			PD_owed_tell = yes
+		}
+	}
+}
+
+# An entry served is told (any scope; scope:pd_owed_from and scope:pd_owed_to saved by the
+# serve in this same effect): card .262 to the players of Stage 2's ground and the state's
+# neighbours - an ORDINARY beat, never a walk of the world (PD_s2_stage_ground, PD_roles.txt;
+# is_neighbor_of: the_blood_and_iron.txt, the road).
+PD_owed_tell = {
+	every_country = {
+		limit = {
+			is_ai = no
+			OR = {
+				PD_s2_stage_ground = yes
+				is_neighbor_of = scope:pd_owed_to
+			}
+		}
+		trigger_event_non_silently = pd_brandenburg.262
+	}
+}
+
+# Blood and Iron ends as the Empire and Frankfurt's terms never ran (the situation's scope, from
+# the Empire outcome's immediate, after the restore; scope:pd_bi_power_now saved there; the
+# step's list, line 7 - the author's note of 2026-12-04, under Frankfurt's OWN gates by the
+# second look's HIGH-1): the Empire was proclaimed IN the war and the war went on
+# (PD_bi_months_since_versailles, which only the settlement's own month writes - never after
+# the Empire by agreement, which takes no land), no player opposes Germany, the German power is
+# an AI on no player's side, and the Rival lives. Then the Rival and its direct subjects that
+# still hold German land - none on a player's side - are written in the book, and the serve
+# takes their share the next month it is free. After Frankfurt by settlement, or a treaty won
+# at the table, there is nothing left to write. Whatever the two courts' own peace was, an AI
+# Germany so gets history's terms (CLAUDE.md, "every beat needs an AI path that cannot stall").
+PD_bi_frankfurt_owed_at_end = {
+	if = {
+		limit = {
+			has_variable = PD_bi_months_since_versailles
+			NOT = {
+				PD_bi_a_player_opposes_germany = yes
+			}
+			exists = scope:pd_bi_power_now
+			country_exists = scope:pd_bi_power_now
+			scope:pd_bi_power_now ?= {
+				is_ai = yes
+				NOT = {
+					PD_s2_player_side = yes
+				}
+			}
+			has_variable = PD_bi_rival
+			country_exists = var:PD_bi_rival
+		}
+		var:PD_bi_rival = {
+			save_scope_as = pd_bi_rival_now
+		}
+		every_country = {
+			limit = {
+				PD_role_footprint_holder = { GEO = PD_geo_german_land }
+				OR = {
+					this = scope:pd_bi_rival_now
+					is_subject_of = scope:pd_bi_rival_now
+				}
+				NOT = {
+					PD_s2_player_side = yes
+				}
+				NOT = {
+					this = scope:pd_bi_power_now
+				}
+				NOT = {
+					is_subject_or_below_of = scope:pd_bi_power_now
+				}
+			}
+			PD_owed_write = { KIND = frankfurt }
+		}
+	}
+}
+
+# The book is closed at a FAILING end of the story (any scope; PD_story_end_tell, PD_telling.txt,
+# OUTSIDE its latch - every failing end and "gone for good" reach it): every mark goes. The
+# Empire does not close the book - Frankfurt's entry is written at that end.
+PD_owed_forget = {
+	if = {
+		limit = {
+			has_global_variable = PD_owed_open
+		}
+		every_country = {
+			limit = {
+				PD_owed_carries = yes
+			}
+			if = {
+				limit = { has_variable = PD_owed_silesia }
+				remove_variable = PD_owed_silesia
+			}
+			if = {
+				limit = { has_variable = PD_owed_danish_war }
+				remove_variable = PD_owed_danish_war
+			}
+			if = {
+				limit = { has_variable = PD_owed_partition_1772 }
+				remove_variable = PD_owed_partition_1772
+			}
+			if = {
+				limit = { has_variable = PD_owed_partition_1793 }
+				remove_variable = PD_owed_partition_1793
+			}
+			if = {
+				limit = { has_variable = PD_owed_prague_realm }
+				remove_variable = PD_owed_prague_realm
+			}
+			if = {
+				limit = { has_variable = PD_owed_prague_state }
+				remove_variable = PD_owed_prague_state
+			}
+			if = {
+				limit = { has_variable = PD_owed_vienna }
+				remove_variable = PD_owed_vienna
+			}
+			if = {
+				limit = { has_variable = PD_owed_frankfurt }
+				remove_variable = PD_owed_frankfurt
+			}
+		}
+		remove_global_variable = PD_owed_open
+	}
+}

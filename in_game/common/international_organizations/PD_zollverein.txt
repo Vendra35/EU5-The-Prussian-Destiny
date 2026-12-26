@@ -1,0 +1,61 @@
+﻿# --- THE PRUSSIAN DESTINY - THE ZOLLVEREIN (6.0.0, M3.6) ----------------------
+# The German customs union, led by Prussia: founded on the customs_law row (the
+# Prussian customs law of 26 May 1818), joined in the waves of 1828, 1834 and
+# 1854 (scripted_effects/PD_ascension_beats.txt, "The Zollverein"), dissolved
+# into the Empire at the proclamation (pd_brandenburg.306; the constitution of
+# 1871 made customs imperial).
+#
+# The Confederation's shape (PD_german_confederation.txt), the probe's
+# measured one: unique, a leader country, every membership by script, no
+# leaving. The member modifier is decision 1's trade benefit and no loyalty:
+# trade capacity +10% (global_merchant_capacity_modifier, modifiers.log,
+# Country; the probe's first-round modifier, and an organisation's member
+# modifier applies - KB hre.a-mod-io-type-is-created-at-runtime-and-takes-script-members;
+# vanilla's HRE law gives 0.2, laws/20_hre.txt:1859). No diplomatic capacity
+# cost, as vanilla's swiss_confederation.txt carries none.
+PD_zollverein = {
+	has_target = no
+	unique = yes
+	show_on_diplomatic_map = yes
+	expel_members_who_are_targets_of_other_members = no
+
+	has_leader_country = yes
+	leader_type = country
+	leader = {
+		leader_country ?= {
+			add_to_list = leaders
+		}
+	}
+	leader_change_trigger_type = none
+	leader_change_method = none
+	disband_if_no_leader = no
+	leader_color = define:NMapColors|INTERNATIONAL_ORGANIZATION_LEADER_COLOR
+
+	can_declare_war = {
+		always = yes
+	}
+
+	modifier = {
+		global_merchant_capacity_modifier = 0.1
+	}
+
+	create_visible_trigger = {
+		always = no
+	}
+
+	invite_visible_trigger = {
+		always = no
+	}
+
+	join_visible_trigger = {
+		always = no
+	}
+
+	can_join_trigger = {
+		always = no
+	}
+
+	can_leave_trigger = {
+		always = no
+	}
+}

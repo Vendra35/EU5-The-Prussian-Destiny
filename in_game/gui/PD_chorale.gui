@@ -1,0 +1,31 @@
+# The chorale (6.0.0, the last ideas, 2026-12-24): the base game's own "Nun danket alle Gott" sounds for a player who is told of the
+# crown, the Confederation or the Empire, and its "Vater unser im Himmelreich" for one who is told the story's end. A card's
+# immediate lays a two-day variable on the country it reaches (events/situations/PD_events.txt); each widget here is one pixel that
+# nobody sees, shown by that variable, and its _show state posts the music player's own event for the track: the running track gives
+# way and the game's music player names the chorale as its own (heard 2026-12-24 from a test button: PlayUIEffect with the "track
+# picker" event). A widget made with its gate already true never fires (KB gui.a-show-state-fires-only-on-a-hidden-to-shown-edge):
+# a save loaded inside the two days stays silent. It gives nothing and takes nothing. verify_pd.py's check "the chorale" holds this
+# file by its CRC, counts the two variables' writers and asks that both events stand in the installed game's music table.
+
+widget = {
+	name = "pd_chorale_root"
+	size = { 100% 100% }
+	layer = windows_layer
+	visible = "[And(And(Not(IsLobbyOpen), IsPlayerValid), Not(IsPlayerObserver))]"
+	allow_outside = yes
+	alwaystransparent = yes
+	filter_mouse = none
+
+	widget = {
+		size = { 1 1 }
+		alwaystransparent = yes
+		visible = "[GetPlayer.MakeScope.GetVariable('PD_chorale_thanks').IsSet]"
+		state = { name = _show on_start = "[PlayUIEffect('MusicPlayer_sol_north_german_Nun_danket_alle_Gott_strong')]" }
+	}
+	widget = {
+		size = { 1 1 }
+		alwaystransparent = yes
+		visible = "[GetPlayer.MakeScope.GetVariable('PD_chorale_end').IsSet]"
+		state = { name = _show on_start = "[PlayUIEffect('MusicPlayer_sol_north_german_Vater_unser_im_Himmelreich')]" }
+	}
+}

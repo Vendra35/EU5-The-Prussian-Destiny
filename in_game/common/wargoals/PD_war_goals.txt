@@ -1,122 +1,4 @@
-﻿PD_war_goal_prussian_ambition = {
-	type = superiority
-	attacker = {
-		# Bu hedeflerin savaş skor bedelini ucuzlatıyoruz ki AI kesin alabilsin
-		conquer_cost = 1
-		subjugate_cost = 1
-		antagonism = 0.25
-		# AI SADECE BU TOPRAKLARI ALABİLİR
-		allowed_locations = {
-			OR = {
-				scope:location.area = area:brandenburg_area
-				scope:location.area = area:pomerania_area
-				scope:location.area = area:prussia_area
-				# Magdeburg Börde Bölgesi Lokasyonları (Düzgün tekte yazılmış hali böyledir.)
-				scope:location.province_definition = province_definition:magdeburger_borde_province
-			}
-		}
-		allowed_subjugation = {
-			OR = {
-				scope:loser.capital.area = area:brandenburg_area
-				scope:loser.capital.area = area:pomerania_area
-				scope:loser.capital.area = area:prussia_area
-				scope:loser.capital.area = area:greater_poland_area
-			}
-		}
-	}
-	defender = {
-	}
-	ticking_war_score = 0.5
-}
-
-# PHASE 2: SILEZYA VE KUZEY ALMANYA İLHAKI (AŞAMA 1 ve 2 HEDEFLERİ)
-PD_war_goal_prussian_ascension = {
-	type = superiority
-	attacker = {
-		# Silezya ve küçükleri yutarken çok ucuza kapatsın
-		conquer_cost = 0.5
-		subjugate_cost = 0.5
-		antagonism = 0.25		# AE (Agresif genişleme) düşük olsun, dünya koalisyon kurmasın
-		# AI SADECE BU TOPRAKLARI ALABİLİR (Silezya ve Phase 2 hedefleri)
-		# allowed_locations doğrudan "o an bakılan toprağı" (this) kontrol eder.
-		allowed_locations = {
-			OR = {
-				scope:location.area = area:silesia_area
-				scope:location.area = area:lower_saxony_area
-				scope:location.area = area:upper_saxony_area
-				scope:location.area = area:mecklenburg_area
-				scope:location.area = area:holstein_area
-				scope:location.area = area:westphalia_area
-				scope:location.area = area:hesse_area
-				scope:location.area = area:rhineland_area
-				scope:location.area = area:brandenburg_area
-				scope:location.area = area:pomerania_area
-				scope:location.area = area:prussia_area
-				# scope:location.area = area:greater_poland_area
-				scope:location.province_definition = province_definition:poznan_province
-				scope:location.province_definition = province_definition:koscian_province
-				scope:location.province_definition = province_definition:arnskrone_province
-				scope:location.province_definition = province_definition:naklo_province
-				scope:location.province_definition = province_definition:znin_province
-			}
-		}
-		# SUBJUGATION (Vassal yapma) ülkeye atıldığı için, o ülkenin "Başkentine" bakarız.
-		# Eğer başkenti bu bölgelerden birindeyse, AI o ülkeyi vassal yapabilir.
-		allowed_subjugation = {
-			scope:loser = {
-				capital = {
-					OR = {
-						scope:loser.capital.area = area:silesia_area
-						scope:loser.capital.area = area:lower_saxony_area
-						scope:loser.capital.area = area:upper_saxony_area
-						scope:loser.capital.area = area:mecklenburg_area
-						scope:loser.capital.area = area:holstein_area
-						scope:loser.capital.area = area:westphalia_area
-						scope:loser.capital.area = area:hesse_area
-						scope:loser.capital.area = area:rhineland_area
-						scope:loser.capital.area = area:brandenburg_area
-						scope:loser.capital.area = area:pomerania_area
-						scope:loser.capital.area = area:prussia_area
-						scope:loser.capital.area = area:greater_poland_area
-					}
-				}
-			}
-		}
-	}
-	defender = {
-	}
-	ticking_war_score = 0.5
-}
-
-# PHASE 3: AVUSTURYA/İMPARATOR İLE KARDEŞLER SAVAŞI (BOSS FIGHT)
-PD_war_goal_prussian_hegemony = {
-	type = superiority
-	attacker = {
-		# Bu savaş toprak almaktan çok düşmanı ezme savaşıdır.
-		conquer_cost = 10
-		subjugate_cost = 10
-		antagonism = 1
-		# AI İmparatoru yenerken tüm Alman coğrafyasından toprak koparabilir
-		allowed_locations = {
-			OR = {
-				# scope:location.area = area:greater_poland_area
-				scope:location.province_definition = province_definition:poznan_province
-				scope:location.province_definition = province_definition:koscian_province
-				scope:location.province_definition = province_definition:arnskrone_province
-				scope:location.province_definition = province_definition:naklo_province
-				scope:location.province_definition = province_definition:znin_province
-			}
-		}
-		allowed_subjugation = {
-			always = no
-		}
-	}
-	defender = {
-	}
-	ticking_war_score = 1	# Hedefi tuttuğunda savaş skoru çok daha hızlı akar
-}
-
-# KAN VE DEMIR Wargoali. Fransa saldirgan ama Prusya asil bu hedefleri almali (Alsace, vs)
+﻿# KAN VE DEMIR Wargoali. Fransa saldirgan ama Prusya asil bu hedefleri almali (Alsace, vs)
 PD_war_goal_blood_and_iron = {
 	type = superiority
 	attacker = {
@@ -136,6 +18,384 @@ PD_war_goal_blood_and_iron = {
 			scope:location = {
 				PD_is_german_land = yes
 			}
+		}
+	}
+	ticking_war_score = 0.5
+}
+
+# STAGE 2 (6.0.0, M3.3): THE SILESIAN WAR. The attacker takes only the 1742
+# footprint (PD_geo_silesia_1742), the ground the Peace of Breslau names: the
+# goal, the treaty's allow, its effect and its tooltip read one geography (KB
+# wars.a-peace-treaty-carries-three-area-lists-that-drift-silently).
+# scope:location = { }: this file's Blood and Iron goal.
+PD_war_goal_silesia = {
+	type = superiority
+	attacker = {
+		conquer_cost = 0.5
+		subjugate_cost = 1
+		antagonism = 0.25
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_silesia_1742 }
+			}
+		}
+		allowed_subjugation = {
+			always = no
+		}
+	}
+	defender = {
+		# The same ground (M4.5 F11, run Q-D): a winning defender takes back
+		# only what this war is about - vanilla's hundred_years_war_wargoal
+		# mirrors its limit the same way (wargoals/00_default.txt:631).
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_silesia_1742 }
+			}
+		}
+		allowed_subjugation = {
+			always = no
+		}
+	}
+	ticking_war_score = 0.5
+}
+
+# STAGE 2 (6.0.0, M3.4): THE FIRST PARTITION BY FORCE. The attacker takes
+# only the footprint (PD_geo_partition_1772): the goal, the treaty's allow, its effect and
+# its tooltip read one geography.
+PD_war_goal_partition_1772 = {
+	type = superiority
+	attacker = {
+		conquer_cost = 0.5
+		subjugate_cost = 1
+		antagonism = 0.25
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_partition_1772 }
+			}
+		}
+		allowed_subjugation = {
+			always = no
+		}
+	}
+	defender = {
+		# The same ground (M4.5 F11, run Q-D): a winning defender takes back
+		# only what this war is about - vanilla's hundred_years_war_wargoal
+		# mirrors its limit the same way (wargoals/00_default.txt:631).
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_partition_1772 }
+			}
+		}
+		allowed_subjugation = {
+			always = no
+		}
+	}
+	ticking_war_score = 0.5
+}
+
+# STAGE 2 (6.0.0, M3.4): THE SECOND PARTITION BY FORCE. The attacker takes
+# only the footprint (PD_geo_partition_1793): the goal, the treaty's allow, its effect and
+# its tooltip read one geography.
+PD_war_goal_partition_1793 = {
+	type = superiority
+	attacker = {
+		conquer_cost = 0.5
+		subjugate_cost = 1
+		antagonism = 0.25
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_partition_1793 }
+			}
+		}
+		allowed_subjugation = {
+			always = no
+		}
+	}
+	defender = {
+		# The same ground (M4.5 F11, run Q-D): a winning defender takes back
+		# only what this war is about - vanilla's hundred_years_war_wargoal
+		# mirrors its limit the same way (wargoals/00_default.txt:631).
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_partition_1793 }
+			}
+		}
+		allowed_subjugation = {
+			always = no
+		}
+	}
+	ticking_war_score = 0.5
+}
+
+# STAGE 2 (6.0.0, M3.7): THE WAR OVER SCHLESWIG-HOLSTEIN. The attacker takes
+# only the footprint (PD_geo_schleswig_holstein): the goal, the treaty's allow,
+# its effect and its tooltip read one geography.
+PD_war_goal_schleswig_holstein = {
+	type = superiority
+	attacker = {
+		conquer_cost = 0.5
+		subjugate_cost = 1
+		antagonism = 0.25
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_schleswig_holstein }
+			}
+		}
+		allowed_subjugation = {
+			always = no
+		}
+	}
+	defender = {
+		# The same ground (M4.5 F11, run Q-D): a winning defender takes back
+		# only what this war is about - vanilla's hundred_years_war_wargoal
+		# mirrors its limit the same way (wargoals/00_default.txt:631).
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_schleswig_holstein }
+			}
+		}
+		allowed_subjugation = {
+			always = no
+		}
+	}
+	ticking_war_score = 0.5
+}
+
+# STAGE 2 (6.0.0, M3.8): THE WAR OF 1866. The attacker takes only the ground of
+# Prague's terms - since M4.13 (F6; the second plan read's F6) history's ground of
+# 1866, PD_geo_annex_1866 (Hanover, the Electorate of Hesse, Nassau, Frankfurt,
+# Schleswig-Holstein), no longer the whole North German ground: vanilla's own peace
+# in this war could take Saxony's land.
+PD_war_goal_war_1866 = {
+	type = superiority
+	attacker = {
+		conquer_cost = 0.5
+		subjugate_cost = 1
+		antagonism = 0.25
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_annex_1866 }
+			}
+		}
+		allowed_subjugation = {
+			always = no
+		}
+	}
+	defender = {
+		# The same ground (M4.5 F11, run Q-D): a winning defender takes back
+		# only what this war is about - vanilla's hundred_years_war_wargoal
+		# mirrors its limit the same way (wargoals/00_default.txt:631).
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_annex_1866 }
+			}
+		}
+		allowed_subjugation = {
+			always = no
+		}
+	}
+	ticking_war_score = 0.5
+}
+
+# STAGE 1 (6.0.0, M4.3): THE NEUMARK BY FORCE. The attacker takes only the
+# footprint (PD_geo_neumark_1455): the goal, the treaty's allow, its effect and
+# its tooltip read one geography.
+PD_war_goal_neumark = {
+	type = superiority
+	attacker = {
+		conquer_cost = 0.5
+		subjugate_cost = 1
+		antagonism = 0.25
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_neumark_1455 }
+			}
+		}
+		allowed_subjugation = {
+			always = no
+		}
+	}
+	defender = {
+		# The same ground (M4.5 F11, run Q-D): a winning defender takes back
+		# only what this war is about - vanilla's hundred_years_war_wargoal
+		# mirrors its limit the same way (wargoals/00_default.txt:631).
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_neumark_1455 }
+			}
+		}
+		allowed_subjugation = {
+			always = no
+		}
+	}
+	ticking_war_score = 0.5
+}
+
+# STAGE 1 (6.0.0, M4.5): THE JUELICH CLAIM. The attacker takes only the footprint
+# (PD_geo_xanten_1614): the goal, the treaty's allow, its effect and its tooltip
+# read one geography.
+PD_war_goal_xanten = {
+	type = superiority
+	attacker = {
+		conquer_cost = 0.5
+		subjugate_cost = 1
+		antagonism = 0.25
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_xanten_1614 }
+			}
+		}
+		allowed_subjugation = {
+			always = no
+		}
+	}
+	defender = {
+		# The same ground (M4.5 F11, run Q-D): a winning defender takes back
+		# only what this war is about - vanilla's hundred_years_war_wargoal
+		# mirrors its limit the same way (wargoals/00_default.txt:631).
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_xanten_1614 }
+			}
+		}
+		allowed_subjugation = {
+			always = no
+		}
+	}
+	ticking_war_score = 0.5
+}
+
+# STAGE 1 (6.0.0, M4.6): THE PEACE OF STOCKHOLM. The attacker takes only the footprint
+# (PD_geo_stockholm_1720), and a winning defender the same ground (check 40): the goal,
+# the treaty's allow, its effect and its tooltip read one geography.
+PD_war_goal_stockholm = {
+	type = superiority
+	attacker = {
+		conquer_cost = 0.5
+		subjugate_cost = 1
+		antagonism = 0.25
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_stockholm_1720 }
+			}
+		}
+		allowed_subjugation = {
+			always = no
+		}
+	}
+	defender = {
+		# The same ground (M4.5 F11, run Q-D): a winning defender takes back
+		# only what this war is about - vanilla's hundred_years_war_wargoal
+		# mirrors its limit the same way (wargoals/00_default.txt:631).
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_stockholm_1720 }
+			}
+		}
+		allowed_subjugation = {
+			always = no
+		}
+	}
+	ticking_war_score = 0.5
+}
+
+# STAGE 1 (6.0.0, M4.6): THE PEACE OF WESTPHALIA. The attacker takes only the footprint
+# (PD_geo_westphalia_1648), and a winning defender the same ground (check 40): the goal,
+# the treaty's allow, its effect and its tooltip read one geography.
+PD_war_goal_westphalia = {
+	type = superiority
+	attacker = {
+		conquer_cost = 0.5
+		subjugate_cost = 1
+		antagonism = 0.25
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_westphalia_1648 }
+			}
+		}
+		allowed_subjugation = {
+			always = no
+		}
+	}
+	defender = {
+		# The same ground (M4.5 F11, run Q-D): a winning defender takes back
+		# only what this war is about - vanilla's hundred_years_war_wargoal
+		# mirrors its limit the same way (wargoals/00_default.txt:631).
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_westphalia_1648 }
+			}
+		}
+		allowed_subjugation = {
+			always = no
+		}
+	}
+	ticking_war_score = 0.5
+}
+
+# STAGE 1 (6.0.0, M4.6): THE PEACE OF SAINT-GERMAIN. The attacker takes only the footprint
+# (PD_geo_saint_germain_1679), and a winning defender the same ground (check 40): the goal,
+# the treaty's allow, its effect and its tooltip read one geography.
+PD_war_goal_saint_germain = {
+	type = superiority
+	attacker = {
+		conquer_cost = 0.5
+		subjugate_cost = 1
+		antagonism = 0.25
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_saint_germain_1679 }
+			}
+		}
+		allowed_subjugation = {
+			always = no
+		}
+	}
+	defender = {
+		# The same ground (M4.5 F11, run Q-D): a winning defender takes back
+		# only what this war is about - vanilla's hundred_years_war_wargoal
+		# mirrors its limit the same way (wargoals/00_default.txt:631).
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_saint_germain_1679 }
+			}
+		}
+		allowed_subjugation = {
+			always = no
+		}
+	}
+	ticking_war_score = 0.5
+}
+
+# STAGE 1 (6.0.0, M4.6): MAGDEBURG FALLS TO BRANDENBURG. The attacker takes only the footprint
+# (PD_geo_magdeburg_1680), and a winning defender the same ground (check 40): the goal,
+# the treaty's allow, its effect and its tooltip read one geography.
+PD_war_goal_magdeburg = {
+	type = superiority
+	attacker = {
+		conquer_cost = 0.5
+		subjugate_cost = 1
+		antagonism = 0.25
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_magdeburg_1680 }
+			}
+		}
+		allowed_subjugation = {
+			always = no
+		}
+	}
+	defender = {
+		# The same ground (M4.5 F11, run Q-D): a winning defender takes back
+		# only what this war is about - vanilla's hundred_years_war_wargoal
+		# mirrors its limit the same way (wargoals/00_default.txt:631).
+		allowed_locations = {
+			scope:location = {
+				PD_in_footprint = { GEO = PD_geo_magdeburg_1680 }
+			}
+		}
+		allowed_subjugation = {
+			always = no
 		}
 	}
 	ticking_war_score = 0.5

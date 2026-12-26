@@ -1,0 +1,126 @@
+﻿# The Prussian Destiny 6.0.0 (release step 6): one hint for each outcome row of the three situation panels.
+# Vanilla's shape (in_game/common/scriptable_hints/scripted_hints.txt:721-729): raised while the situation is visible
+# to the player, hidden once it is over; 200 is vanilla's value for its situation hints. Each panel's
+# blockoverride "situation_panel_outcome_hint" picks one of these by the outcome row's index, in the situation
+# file's outcome order; the check "outcome hints" (tools/verify_pd.py) holds the two together. The key is "hint_" and
+# the outcome's name in lowercase; its eight texts stand in PD_l_english.yml, "SITUATION HINTS".
+
+hint_pd_ambition_outcome_crown = {
+	priority = {
+		can_see_situation = situation:the_prussian_ambition
+	}
+	hide = {
+		NOT = { is_situation_active = situation:the_prussian_ambition }
+	}
+	sort_priority = 200
+}
+
+hint_pd_ambition_outcome_gone = {
+	priority = {
+		can_see_situation = situation:the_prussian_ambition
+	}
+	hide = {
+		NOT = { is_situation_active = situation:the_prussian_ambition }
+	}
+	sort_priority = 200
+}
+
+hint_pd_ambition_outcome_time = {
+	priority = {
+		can_see_situation = situation:the_prussian_ambition
+	}
+	hide = {
+		NOT = { is_situation_active = situation:the_prussian_ambition }
+	}
+	sort_priority = 200
+}
+
+hint_pd_ascension_outcome_victory = {
+	priority = {
+		can_see_situation = situation:the_prussian_ascension
+	}
+	hide = {
+		NOT = { is_situation_active = situation:the_prussian_ascension }
+	}
+	sort_priority = 200
+}
+
+hint_pd_ascension_outcome_hegemony_lost = {
+	priority = {
+		can_see_situation = situation:the_prussian_ascension
+	}
+	hide = {
+		NOT = { is_situation_active = situation:the_prussian_ascension }
+	}
+	sort_priority = 200
+}
+
+hint_pd_ascension_outcome_prussia_gone = {
+	priority = {
+		can_see_situation = situation:the_prussian_ascension
+	}
+	hide = {
+		NOT = { is_situation_active = situation:the_prussian_ascension }
+	}
+	sort_priority = 200
+}
+
+hint_pd_ascension_outcome_time = {
+	priority = {
+		can_see_situation = situation:the_prussian_ascension
+	}
+	hide = {
+		NOT = { is_situation_active = situation:the_prussian_ascension }
+	}
+	sort_priority = 200
+}
+
+hint_pd_bi_outcome_empire = {
+	priority = {
+		can_see_situation = situation:the_blood_and_iron
+	}
+	hide = {
+		NOT = { is_situation_active = situation:the_blood_and_iron }
+	}
+	sort_priority = 200
+}
+
+hint_pd_bi_outcome_defeat = {
+	priority = {
+		can_see_situation = situation:the_blood_and_iron
+	}
+	hide = {
+		NOT = { is_situation_active = situation:the_blood_and_iron }
+	}
+	sort_priority = 200
+}
+
+hint_pd_bi_outcome_germany_gone = {
+	priority = {
+		can_see_situation = situation:the_blood_and_iron
+	}
+	hide = {
+		NOT = { is_situation_active = situation:the_blood_and_iron }
+	}
+	sort_priority = 200
+}
+
+hint_pd_bi_outcome_rival_gone = {
+	priority = {
+		can_see_situation = situation:the_blood_and_iron
+	}
+	hide = {
+		NOT = { is_situation_active = situation:the_blood_and_iron }
+	}
+	sort_priority = 200
+}
+
+hint_pd_bi_outcome_stalemate = {
+	priority = {
+		can_see_situation = situation:the_blood_and_iron
+	}
+	hide = {
+		NOT = { is_situation_active = situation:the_blood_and_iron }
+	}
+	sort_priority = 200
+}

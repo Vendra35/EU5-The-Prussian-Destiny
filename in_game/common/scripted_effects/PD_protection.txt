@@ -1,0 +1,2495 @@
+﻿# --- THE PRUSSIAN DESTINY - THE PROTECTION (6.0.0) ------------------------------
+# Step 1, THE LINE (docs/M4-PLAN.md, "THE PROTECTION - THE PLAN" as its read amended it,
+# "THE PROTECTION, STEP 1 - THE LINE: THE EDIT LIST" and the four blocks under it; the
+# author's D2, D3 and D7 and his word of 2026-11-29). The goal: with the settlements rule on,
+# an AI Hohenzollern state on no player's side always ends Stage 1 as Prussia. In four long
+# all-AI games the chain broke here: the duchy with Lithuania, the Order dead, no Prussia, and
+# Stages 2 and 3 never opened (the law book's research/2026-11-29/pd-m4v-measured-opus.md).
+#   - the ducal ground (vanilla's ducal_prussia_geography) is made whole for an AI Order or
+#     duke from every AI holder, at Thorn, the homage, the union and the crown;
+#   - a dead Order - or the duchy it had become - is raised again from that ground;
+#   - at the crown's window end the state takes the crown by a last resort.
+# Nothing of it takes from or gives to a player's side: a giver is an AI on no player's side,
+# with no player above it or in its union, in no war a player's side fights in
+# (PD_s1_duchy_gives, PD_roles.txt); the receiver is an AI Order or duke bound to no player and
+# at war with no player's side (PD_s1_line_protected); and once the line's own player has
+# refused its card (PD_s1_line_stopped, a global - PD_events.txt .127, .138; the two ticks) no
+# net of the line acts again. Everything stands under the settlements rule
+# (PD_brandenburg_rise_auto_conquest): with the nets off there is no protection.
+# What the engine does here was measured in probe round 20A (docs/M4-PLAN.md, "ROUND 20A -
+# MEASURED: RESULT"; the law book's research/2026-11-29/pd-r20a-measured-opus.md): the Order
+# raised from its cores comes back the same day as the same country with a new Grand Master
+# (E-T); a raise aimed at a LIVING country moves the cored land to it (E-LV), so every raise
+# here asks first that no holder lives; a script's white peace ends even the 1337 crusade
+# (E-W); a duke who is an AI crown's vassal is absorbed and the name comes the same day (E-D).
+# Every effect here runs in the situation's scope (the Prussian Ambition's on_start,
+# on_monthly and the effects they call), as PD_ambition_beats.txt's do.
+
+# The line's holder (any scope): the Duke in Prussia if one lives, else the Order -
+# scope:pd_s1_line, cleared first (KB situations.an-iterated-picker-clears-its-scope-before-it-picks).
+# c:TEU behind country_exists, as PD_s1_save_thorn_scopes saves it.
+PD_s1_save_line = {
+	clear_saved_scope = pd_s1_line
+	random_country = {
+		limit = {
+			PD_role_prussian_duke = yes
+		}
+		save_scope_as = pd_s1_line
+	}
+	if = {
+		limit = {
+			NOT = {
+				exists = scope:pd_s1_line
+			}
+			country_exists = c:TEU
+		}
+		c:TEU ?= {
+			save_scope_as = pd_s1_line
+		}
+	}
+}
+
+# The raise (situation scope; called by PD_s1_duchy_made_whole alone, while NEITHER a duke nor
+# the Order lives and a Hohenzollern state stands). The giver is the owner of Koenigsberg, else
+# of any ducal location, that passes PD_s1_duchy_gives and is no SEAT there (the line read's
+# F12: a raise would take a seat's capital). On its ducal locations the cores are renewed, then
+# the Order comes back from them - behind the reference mod's guard, c:TEU ?= { always = yes }
+# (it holds on a dead Order and fails once the tag has left the table: the Order that formed
+# the duchy), beside vanilla's own NOT = { country_exists } (KB
+# scope.create-country-from-cores-is-written-for-a-dead-tag, events/DHE/flavor_bav.txt:2215;
+# the line read's F4). Where that makes no Order, the duchy it had become comes back the same
+# way under the tag PRU - never a PRU that was Brandenburg (a dead Hohenzollern state: the
+# probe's E-F read has_or_had_tag on it). Read after by country_exists; the raised country
+# keeps the duchy only (PD_s1_restore_keeps_duchy - the raise returns every core the giver
+# holds, Elblag among them in E-T), and a raised DUKE stands as the Order secularised at
+# Krakow stands: the vassal, for two hundred years unannexable, of an AI Polish crown on no
+# player's side where there is one (PD_ambition_homage_secularise's own lines; until this step
+# the restore made it the vassal of its restorer, which was that crown). A raised ORDER is
+# left as it is: its row's own effect follows (Thorn's terms, the homage's three steps).
+# The forms as round 20A ran them: add_core then create_country_from_cores_in_our_locations in
+# the giver's scope (the probe mod's pd_probe_events.txt, card 1013).
+PD_s1_line_raise = {
+	# player-safe: the giver passes PD_s1_duchy_gives - an AI on no player's side, no player above it or in its union, in no war a player's side fights in - and what it gives is raised into a new AI country; the vassalage only to an AI Polish crown on no player's side; no caller reaches it while a player's Order or duke lives (a holder lives), and Thorn's row stands down for a player crown.
+	# news: .157 from PD_s1_duchy_told, which every caller of PD_s1_duchy_made_whole runs - to the players among the givers' neighbours, the Baltic courts, the Polish crown and the Hohenzollern state.
+	clear_saved_scope = pd_s1_line
+	clear_saved_scope = pd_s1_giver
+	clear_saved_scope = pd_s1_raised
+	clear_saved_scope = pd_s1_raise_crown
+	location:konigsberg = {
+		owner ?= {
+			if = {
+				limit = {
+					PD_s1_duchy_gives = yes
+					NOT = {
+						PD_s1_land_seat = { GEO = ducal_prussia_geography }
+					}
+				}
+				save_scope_as = pd_s1_giver
+			}
+		}
+	}
+	if = {
+		limit = {
+			NOT = {
+				exists = scope:pd_s1_giver
+			}
+		}
+		random_country = {
+			limit = {
+				PD_s1_duchy_gives = yes
+				NOT = {
+					PD_s1_land_seat = { GEO = ducal_prussia_geography }
+				}
+				any_owned_location = {
+					PD_in_footprint = { GEO = ducal_prussia_geography }
+				}
+			}
+			save_scope_as = pd_s1_giver
+		}
+	}
+	if = {
+		limit = {
+			exists = scope:pd_s1_giver
+		}
+		# The Order, while its tag still stands in the table.
+		if = {
+			limit = {
+				c:TEU ?= {
+					always = yes
+				}
+				NOT = {
+					country_exists = c:TEU
+				}
+			}
+			scope:pd_s1_giver = {
+				every_owned_location = {
+					limit = {
+						PD_in_footprint = { GEO = ducal_prussia_geography }
+					}
+					add_core = c:TEU
+				}
+				create_country_from_cores_in_our_locations = c:TEU
+			}
+			if = {
+				limit = {
+					country_exists = c:TEU
+				}
+				c:TEU ?= {
+					save_scope_as = pd_s1_raised
+				}
+			}
+		}
+		# Else the duchy the Order had become, annexed after the homage.
+		if = {
+			limit = {
+				NOT = {
+					exists = scope:pd_s1_raised
+				}
+				NOT = {
+					country_exists = c:TEU
+				}
+				c:PRU ?= {
+					NOT = {
+						has_or_had_tag = BRA
+					}
+				}
+				NOT = {
+					country_exists = c:PRU
+				}
+			}
+			scope:pd_s1_giver = {
+				every_owned_location = {
+					limit = {
+						PD_in_footprint = { GEO = ducal_prussia_geography }
+					}
+					add_core = c:PRU
+				}
+				create_country_from_cores_in_our_locations = c:PRU
+			}
+			if = {
+				limit = {
+					country_exists = c:PRU
+				}
+				c:PRU ?= {
+					save_scope_as = pd_s1_raised
+				}
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:pd_s1_raised
+			}
+			# The players beside the giver are told (PD_s1_duchy_told reads the list).
+			scope:pd_s1_giver = {
+				every_neighbor_country = {
+					limit = {
+						is_ai = no
+						NOT = {
+							is_in_list = pd_s1_duchy_neighbours
+						}
+					}
+					add_to_list = pd_s1_duchy_neighbours
+				}
+			}
+			# 6.0.0 (the large step C; PD_s1_a_player_fights, PD_roles.txt - the walk's form,
+			# the temporary scope pd_s1_asked): not a crown that a player's side is at war
+			# with - his enemy would gain a vassal, unannexable for two hundred years, in the
+			# middle of his war. With no crown picked the raised duke stands SOVEREIGN, the
+			# line's own secularisation's answer (the second nets step). The scope is cleared
+			# first: a picker clears its scope before it picks (KB
+			# situations.an-iterated-picker-clears-its-scope-before-it-picks).
+			clear_saved_scope = pd_s1_raise_crown
+			random_country = {
+				limit = {
+					PD_role_polish_crown = yes
+					is_ai = yes
+					NOT = {
+						PD_s2_player_side = yes
+					}
+					save_temporary_scope_as = pd_s1_asked
+					NOT = {
+						PD_s1_a_player_fights = { WHO = scope:pd_s1_asked }
+					}
+				}
+				save_scope_as = pd_s1_raise_crown
+			}
+			scope:pd_s1_raised = {
+				PD_s1_restore_keeps_duchy = { RESTORER = scope:pd_s1_giver }
+				if = {
+					limit = {
+						PD_role_prussian_duke = yes
+						is_subject = no
+						exists = scope:pd_s1_raise_crown
+						NOT = {
+							this = scope:pd_s1_raise_crown
+						}
+					}
+					make_subject_of = {
+						target = scope:pd_s1_raise_crown
+						type = subject_type:vassal
+						# an AI crown (the limit that saved it): Thorn's 200 (PD_ambition_beats.txt)
+						additional_years_to_prevent_annexation = 200
+					}
+				}
+			}
+		}
+	}
+}
+
+# The duchy made whole (situation scope; the author's D3). Who may CALL it is each caller's
+# own guard (the edit list's P11): Thorn and the homage ask nothing of the Hohenzollern state,
+# the union and the crown ask an AI state on no player's side. (His word of 2026-11-29 - the
+# union's row also raising a MISSING duke under a player state - is NOT built: code review B,
+# H2, found that it turns his sure road, the name alone by .143, into a duke an AI crown
+# decides for, and he withdrew it on 2026-11-30 - docs/M4-PLAN.md.) Here stand the guards every caller shares: the settlements rule, no
+# refusal by the line's own player, a Hohenzollern state that is not yet Prussia.
+#   (1) the holder: the duke if one lives, else the Order (PD_s1_save_line);
+#   (2) neither lives: the raise (PD_s1_line_raise);
+#   (3) the receiver's guard: nothing passes unless the holder passes PD_s1_line_protected and
+#       is at war with no player's side - a net never strengthens a player's enemy in his war;
+#   (4) the pass, walking the ground and never the world (Thorn's own form,
+#       PD_ambition_thorn_effect): a ducal location whose owner passes PD_s1_duchy_gives
+#       becomes the holder's, with its core; no price - PD_s1_war_restore pays none either;
+#   (5) the seats: a giver seated in the ground that sells whole by the land beats' own rule
+#       (PD_s1_land_holder_sells_whole, the holder in the buyer's place) is annexed quietly -
+#       marked first and annexed from the mark, PD_ambition_land_cede's form, so that what is
+#       sold whole is settled before anything moves; a seat that does not keeps its capital;
+#   (6) the war: where the holder and a giver LEAD a war against each other with no player's
+#       side in it, a white peace (Thorn's net's lines; KB
+#       wars.a-war-iterator-that-names-one-leader-picks-wars-you-only-joined). Read after: a
+#       giver still at war with the holder is recorded (PD_s1_duchy_war_goes_on, rewritten at
+#       every call), and the line's next row passes the ground again;
+#   (7) told: the caller runs PD_s1_duchy_told after it - once for the row, whatever it did.
+# The lists are the execution's own (add_to_list: effects.log 1.4.9:539; vanilla's guard
+# NOT = { is_in_list }, generic_actions/holy_war_war_actions.txt:84-88); the local variable
+# pd_s1_duchy_changed says something was done (set from an iterated scope: vanilla
+# events/imperial_examination_events.txt:639-643; has_local_variable: triggers.log:5479).
+PD_s1_duchy_made_whole = {
+	# player-safe: every giver passes PD_s1_duchy_gives (an AI on no player's side, no player above it or in its union, in no war a player's side fights in); the receiver passes PD_s1_line_protected (an AI, bound to no player) and is at war with no player's side; a country is annexed only as PD_s1_land_holder_sells_whole allows - an AI seat in a realm that holds no player at any depth; nothing at all once the line's own player has refused (PD_s1_line_stopped).
+	# news: .157 from PD_s1_duchy_told, which every caller runs after it - to the players among the givers' neighbours, the Baltic courts, the Polish crown and the Hohenzollern state.
+	if = {
+		limit = {
+			has_variable = PD_s1_duchy_war_goes_on
+		}
+		remove_variable = PD_s1_duchy_war_goes_on
+	}
+	PD_s1_save_hohenzollern = yes
+	if = {
+		limit = {
+			has_game_rule = PD_brandenburg_rise_auto_conquest_yes
+			NOT = {
+				has_global_variable = PD_s1_line_stopped
+			}
+			exists = scope:pd_s1_hz
+			scope:pd_s1_hz = {
+				NOT = {
+					tag = PRU
+				}
+			}
+		}
+		PD_s1_save_line = yes
+		if = {
+			limit = {
+				NOT = {
+					exists = scope:pd_s1_line
+				}
+			}
+			PD_s1_line_raise = yes
+			if = {
+				limit = {
+					exists = scope:pd_s1_raised
+				}
+				set_local_variable = {
+					name = pd_s1_duchy_changed
+					value = 1
+				}
+			}
+			PD_s1_save_line = yes
+		}
+		if = {
+			limit = {
+				exists = scope:pd_s1_line
+				scope:pd_s1_line = {
+					PD_s1_line_protected = yes
+					NOT = {
+						any_current_war = {
+							any_war_participant = {
+								PD_s2_player_side = yes
+								is_at_war_with = scope:pd_s1_line
+							}
+						}
+					}
+				}
+			}
+			# (5) The seats that sell whole, marked from the ground: a seat's capital lies in it.
+			scripted_geography:ducal_prussia_geography = {
+				every_location_in_scripted_geography = {
+					limit = {
+						has_owner = yes
+						is_capital = yes
+						owner ?= {
+							PD_s1_duchy_gives = yes
+							PD_s1_land_holder_sells_whole = { GEO = ducal_prussia_geography HZ = scope:pd_s1_line }
+						}
+					}
+					owner ?= {
+						set_variable = {
+							name = PD_s1_duchy_seat_whole
+							value = 1
+						}
+					}
+				}
+			}
+			# (4) The pass. A seat that does not sell whole keeps its capital.
+			scripted_geography:ducal_prussia_geography = {
+				every_location_in_scripted_geography = {
+					limit = {
+						has_owner = yes
+						owner ?= {
+							PD_s1_duchy_gives = yes
+							NOT = {
+								has_variable = PD_s1_duchy_seat_whole
+							}
+						}
+						NOT = {
+							AND = {
+								is_capital = yes
+								owner ?= {
+									PD_s1_land_seat = { GEO = ducal_prussia_geography }
+								}
+							}
+						}
+					}
+					owner ?= {
+						if = {
+							limit = {
+								NOT = {
+									is_in_list = pd_s1_duchy_givers
+								}
+							}
+							add_to_list = pd_s1_duchy_givers
+							every_neighbor_country = {
+								limit = {
+									is_ai = no
+									NOT = {
+										is_in_list = pd_s1_duchy_neighbours
+									}
+								}
+								add_to_list = pd_s1_duchy_neighbours
+							}
+						}
+					}
+					change_location_owner = scope:pd_s1_line
+					set_local_variable = {
+						name = pd_s1_duchy_changed
+						value = 1
+					}
+				}
+			}
+			# The seats, from their marks.
+			every_country = {
+				limit = {
+					has_variable = PD_s1_duchy_seat_whole
+				}
+				remove_variable = PD_s1_duchy_seat_whole
+				save_scope_as = pd_s1_duchy_seat_sold
+				every_neighbor_country = {
+					limit = {
+						is_ai = no
+						NOT = {
+							is_in_list = pd_s1_duchy_neighbours
+						}
+					}
+					add_to_list = pd_s1_duchy_neighbours
+				}
+				scope:pd_s1_line = {
+					annex_country_diplomatically = { country = scope:pd_s1_duchy_seat_sold }
+				}
+				set_local_variable = {
+					name = pd_s1_duchy_changed
+					value = 1
+				}
+			}
+			# The cores on all the holder now has of the ground (the secularisation's own line).
+			scope:pd_s1_line = {
+				every_owned_location = {
+					limit = {
+						PD_in_footprint = { GEO = ducal_prussia_geography }
+					}
+					add_core = scope:pd_s1_line
+				}
+			}
+			# (6) The war the holder and a giver lead against each other, no player's side in it
+			# (a list that may be empty behind list_size: vanilla country_interactions/hre.txt:2260-2264).
+			if = {
+				limit = {
+					list_size = { name = pd_s1_duchy_givers value > 0 }
+				}
+				every_in_list = {
+					list = pd_s1_duchy_givers
+					save_scope_as = pd_s1_duchy_giver
+					scope:pd_s1_line = {
+						every_current_war = {
+							limit = {
+								OR = {
+									AND = {
+										attacker_leader = scope:pd_s1_line
+										defender_leader = scope:pd_s1_duchy_giver
+									}
+									AND = {
+										attacker_leader = scope:pd_s1_duchy_giver
+										defender_leader = scope:pd_s1_line
+									}
+								}
+								NOT = {
+									any_war_participant = {
+										PD_s2_player_side = yes
+									}
+								}
+							}
+							white_peace = this
+						}
+					}
+				}
+				# Read after.
+				every_in_list = {
+					limit = {
+						is_at_war_with = scope:pd_s1_line
+					}
+					list = pd_s1_duchy_givers
+					situation:the_prussian_ambition = {
+						set_variable = {
+							name = PD_s1_duchy_war_goes_on
+							value = 1
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# The row told (any scope): card .157, once, when PD_s1_duchy_made_whole or
+# PD_s1_line_secularise did something in this execution - to the players among the givers'
+# neighbours (the list the pass and the raise fill), the Baltic courts, the Polish crown and
+# the Hohenzollern state (the line read's F11: a player Brandenburg inherits this duchy later
+# by his own cards, and is told what it now holds). Every caller of the two runs it.
+PD_s1_duchy_told = {
+	if = {
+		limit = {
+			has_local_variable = pd_s1_duchy_changed
+		}
+		remove_local_variable = pd_s1_duchy_changed
+		# Which of .157's texts (code review B, M4): the Order made the duchy at this row, or
+		# land restored and a holder raised. One of the two flags is saved at every send, so
+		# the card never reads an older call's (a flag saved as a scope value and read by a
+		# card's desc: PD_ambition_land_cede and .156).
+		if = {
+			limit = {
+				has_local_variable = pd_s1_duchy_secularised
+			}
+			remove_local_variable = pd_s1_duchy_secularised
+			save_scope_value_as = {
+				name = pd_s1_duchy_news
+				value = flag:secularised
+			}
+		}
+		else = {
+			save_scope_value_as = {
+				name = pd_s1_duchy_news
+				value = flag:restored
+			}
+		}
+		every_country = {
+			limit = {
+				is_ai = no
+				OR = {
+					is_in_list = pd_s1_duchy_neighbours
+					PD_role_hohenzollern_state = yes
+					PD_role_polish_crown = yes
+					PD_holds_land_in_region = { REGION = baltic_region }
+				}
+			}
+			trigger_event_non_silently = pd_brandenburg.157
+		}
+	}
+}
+
+# A living Order becomes the duchy at the union's and the crown's rows (situation scope; the
+# first plan read's finding 8 - those rows need a DUKE - and the line read's F8 and F11): the
+# homage's secularisation on an Order that passes PD_s1_line_protected, while no country holds
+# the tag PRU, WITHOUT Albert of Ansbach (a man of 1525) and with a quiet finish - the
+# Lutheran turn where Lutheranism exists, no card .126, the chronicle's homage row untouched;
+# the duke is the Order's own ruler. PD_s1_save_thorn_scopes first: the secularisation reads
+# scope:pd_s1_crown, and the new duke is an AI Polish crown's vassal as at the homage. Told by
+# .157 (PD_s1_duchy_told, the caller's). Code review A, F1: the receiver's war clause stands
+# here too - the secularisation passes an AI crown's ducal ground to the Order and makes it
+# that crown's vassal, and a new subject brings its wars to its overlord (KB
+# subjects.a-new-subject-brings-its-wars-to-the-overlord): never while the Order fights a
+# player's side.
+PD_s1_line_secularise = {
+	# news: .157 from PD_s1_duchy_told, which every caller runs after it; PD_ambition_homage_secularise carries its own player-safe note.
+	PD_s1_save_thorn_scopes = yes
+	if = {
+		limit = {
+			has_game_rule = PD_brandenburg_rise_auto_conquest_yes
+			NOT = {
+				has_global_variable = PD_s1_line_stopped
+			}
+			exists = scope:pd_s1_order
+			NOT = {
+				country_exists = c:PRU
+			}
+			scope:pd_s1_order = {
+				PD_s1_line_protected = yes
+				# No ducal ground, no duchy: Thorn's clause, as in PD_ambition_open_homage.
+				any_owned_location = {
+					PD_in_footprint = { GEO = ducal_prussia_geography }
+				}
+				NOT = {
+					any_current_war = {
+						any_war_participant = {
+							PD_s2_player_side = yes
+							is_at_war_with = scope:pd_s1_order
+						}
+					}
+				}
+			}
+			# The second nets step (2026-12-03): the CROWN is not asked here. This effect has no
+			# wait - the union's opener and the last resort each try it once - and a
+			# secularisation refused for a player's war with the crown would leave an AI state
+			# the name alone beside an AI Order that keeps ducal Prussia, for good (the step's
+			# code review, MEDIUM-1). The question stands where the crown is acted on: the crown
+			# block of PD_ambition_homage_secularise is skipped while a player's side is at war
+			# with it - no ducal ground from that crown, no vassalage - and the Order, at war with
+			# no player's side, becomes the duchy all the same.
+		}
+		scope:pd_s1_order = {
+			PD_ambition_homage_secularise = yes
+			if = {
+				limit = {
+					religion:lutheran = {
+						is_religion_enabled = yes
+					}
+				}
+				PD_ambition_duchy_lutheran_effect = yes
+			}
+		}
+		set_local_variable = {
+			name = pd_s1_duchy_changed
+			value = 1
+		}
+		set_local_variable = {
+			name = pd_s1_duchy_secularised
+			value = 1
+		}
+	}
+}
+
+# The crown's last resort (situation scope; the author's D2; the first plan read's findings 5
+# and 6, the line read's F2, F6, F7 and F8). PD_ambition_tick_crown runs it ONCE, at the
+# crown's window end (the window leaves at 0 or on ambition_ends), and
+# PD_ambition_crown_at_the_end where the crown never opened; the month after, the tick reads
+# the tag PRU and writes the crown's value, its year and its reward, as it always did - and a
+# state not then Prussia has failed the crown (5).
+# It stands down while the STATE fights a player's side (code review A, F4: no net works
+# against a player - the state would absorb a duchy in the middle of his war).
+#   the duke absorbed already, the name not taken: the name alone;
+#   (a) a duke the resort absorbs (PD_s1_resort_absorbs, PD_roles.txt: bound to no player, in
+#       no war a player's side fights in, in no union but the state's, the state free to be
+#       senior): the duchy is made whole, the wars the duke LEADS with no player's side in
+#       them end (the union net's lines), a BARE cancel_subject frees it from an AI overlord
+#       on no player's side that is not the state (never Wehlau's grant, which carries
+#       Bromberg's cession and the chronicle), and the state absorbs it
+#       (PD_ambition_crown_take). No read stands between the release and the absorption:
+#       round 20A's E-D absorbed a duke who was still Poland's vassal, with the name the same
+#       day, and a protected duke's overlord is an AI on no player's side by that test. A
+#       duke who fights the state under a third leader is absorbed all the same - an AI gets
+#       history whatever a war's state; what an annexation does to a country at war with its
+#       annexer is a line of probe round 20B (code review A, F6), and a duke not absorbed is
+#       read the month after as a crown failed;
+#   (b) no duke: the duchy made whole (it raises the Order from AI holders), a living Order
+#       the duchy (PD_s1_line_secularise), then (a); still no duke and no country PRU -
+#       players hold the ground - the name alone, with or without Koenigsberg
+#       (PD_ambition_crown_take's second branch), valued settled (3);
+#   (c) a duke the resort does not absorb: NOTHING - no land is made whole for it either
+#       (code review A, F10) - and the crown fails, as before this step (the author's D7).
+# PD_ambition_tick_crown also runs it EARLY, once, for an AI state that holds Koenigsberg
+# with no duke and the tag free (code review A, F3; the author's D2 as answered: the name
+# alone comes only where a player's side holds the ducal ground - where AIs hold it, it is
+# taken and Prussia is made with it).
+PD_ambition_crown_last_resort = {
+	# player-safe: only for a Hohenzollern state that is an AI on no player's side and at war with no player's side, under the settlements rule, while the line's own player has refused nothing (PD_s1_resort_owed); the duke is freed and absorbed only as PD_s1_resort_absorbs allows - an AI with no player above it or in its union, in no war a player's side fights in - and only from an AI overlord on no player's side; the name alone moves no land.
+	# news: .142 from PD_ambition_crown_take (PD_ambition_crown_told), .159 for the duke's subjects freed, .157 from PD_s1_duchy_told for what the duchy took; the name's retry only takes the name .142 announced.
+	PD_s1_save_hohenzollern = yes
+	PD_s1_save_duke = yes
+	if = {
+		limit = {
+			PD_s1_resort_owed = yes
+			exists = scope:pd_s1_hz
+			scope:pd_s1_hz = {
+				is_ai = yes
+				NOT = {
+					PD_s2_player_side = yes
+				}
+				NOT = {
+					tag = PRU
+				}
+				NOT = {
+					any_current_war = {
+						any_war_participant = {
+							PD_s2_player_side = yes
+							is_at_war_with = scope:pd_s1_hz
+						}
+					}
+				}
+			}
+		}
+		if = {
+			limit = {
+				has_variable = PD_s1_crown_absorbed
+			}
+			if = {
+				limit = {
+					NOT = {
+						country_exists = c:PRU
+					}
+				}
+				scope:pd_s1_hz = {
+					form_country = formable_country:PRU_f
+				}
+			}
+		}
+		else = {
+			# (b) No duke: the line raised and made whole, a living Order made the duchy.
+			if = {
+				limit = {
+					NOT = {
+						exists = scope:pd_s1_duke
+					}
+				}
+				PD_s1_duchy_made_whole = yes
+				PD_s1_save_duke = yes
+				if = {
+					limit = {
+						NOT = {
+							exists = scope:pd_s1_duke
+						}
+					}
+					PD_s1_line_secularise = yes
+					PD_s1_save_duke = yes
+				}
+			}
+			# A duke that will be absorbed is made whole first; one that will not gets nothing.
+			else_if = {
+				limit = {
+					PD_s1_resort_absorbs = yes
+				}
+				PD_s1_duchy_made_whole = yes
+			}
+			# (a)
+			if = {
+				limit = {
+					exists = scope:pd_s1_duke
+				}
+				if = {
+					limit = {
+						PD_s1_resort_absorbs = yes
+					}
+					scope:pd_s1_duke = {
+						every_current_war = {
+							limit = {
+								OR = {
+									attacker_leader = scope:pd_s1_duke
+									defender_leader = scope:pd_s1_duke
+								}
+								attacker_leader ?= {
+									is_ai = yes
+									NOT = {
+										PD_s2_player_side = yes
+									}
+								}
+								defender_leader ?= {
+									is_ai = yes
+									NOT = {
+										PD_s2_player_side = yes
+									}
+								}
+								NOT = {
+									any_war_participant = {
+										PD_s2_player_side = yes
+									}
+								}
+							}
+							white_peace = this
+						}
+						if = {
+							limit = {
+								is_subject = yes
+								NOT = {
+									is_subject_or_below_of = scope:pd_s1_hz
+								}
+								overlord ?= {
+									is_ai = yes
+									NOT = {
+										PD_s2_player_side = yes
+									}
+								}
+							}
+							save_scope_as = pd_s1_resort_duke
+							overlord ?= {
+								cancel_subject = scope:pd_s1_resort_duke
+							}
+						}
+					}
+					set_variable = {
+						name = PD_s1_crown_settled
+						value = 1
+					}
+					PD_ambition_crown_take = yes
+				}
+			}
+			# Still no duke and the tag free: the name alone.
+			else_if = {
+				limit = {
+					NOT = {
+						country_exists = c:PRU
+					}
+				}
+				set_variable = {
+					name = PD_s1_crown_settled
+					value = 1
+				}
+				PD_ambition_crown_take = yes
+			}
+			PD_s1_duchy_told = yes
+		}
+	}
+}
+
+# The crown that never opened (situation scope; on_monthly, after the opener - the line
+# read's note: a call of its own, not a slot of the opener's chain). The opener keeps the crown
+# closed while the union's beat is open, and on the fast pace the union's window (1512, 120
+# months) runs to the stage's end (1522): the first month ambition_ends is reached with the
+# crown still pending and the last resort owed, the crown opens here and the resort runs in the
+# same tick, its window gone at once. An open union's beat is closed by its own tick the month
+# after (no duke: passed).
+PD_ambition_crown_at_the_end = {
+	if = {
+		limit = {
+			var:PD_beat_crown = 0
+			PD_reached_ambition_ends = yes
+			PD_s1_resort_owed = yes
+		}
+		PD_ambition_open_crown = yes
+		if = {
+			limit = {
+				var:PD_beat_crown = 1
+			}
+			if = {
+				limit = {
+					has_variable = PD_s1_crown_window
+				}
+				remove_variable = PD_s1_crown_window
+			}
+			set_variable = {
+				name = PD_s1_resort_tried
+				value = 1
+			}
+			PD_ambition_crown_last_resort = yes
+		}
+	}
+}
+
+# The time outcome waits (situation scope; on_start, and on_monthly after the opener and
+# before the chapters - the line read's F3): PD_s1_resort_pending stands every month from the
+# stage's first day while the last resort is owed and the crown is pending or open, and leaves
+# otherwise, so that it stands before the stage's last month whichever of on_monthly and the
+# outcomes runs first there (unmeasured). brandenburg_rise.txt's time outcome asks that it is
+# not set; has_variable alone is safe in the panel's tooltip walk. The wait is bounded: at
+# ambition_ends the crown's window is gone, the resort runs once and the tick closes the
+# crown within two months (PD_ambition_tick_crown).
+PD_s1_resort_record = {
+	if = {
+		limit = {
+			PD_s1_resort_owed = yes
+			OR = {
+				var:PD_beat_crown = 0
+				var:PD_beat_crown = 1
+			}
+		}
+		if = {
+			limit = {
+				NOT = {
+					has_variable = PD_s1_resort_pending
+				}
+			}
+			set_variable = {
+				name = PD_s1_resort_pending
+				value = 1
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			has_variable = PD_s1_resort_pending
+		}
+		remove_variable = PD_s1_resort_pending
+	}
+}
+
+# Thorn's terms watched (situation scope; on_monthly; the edit list's P2 and the line read's
+# F12). In the real-pace run of the M4 test the terms moved the Order's Royal Prussian land to
+# the crown on 1466.12.1 and it was back with the Order on 1467.1.3 and 1467.2.2
+# (research/2026-11-28/pd-m4t-real-measured-opus.md), and the beat read "settled" all the
+# while. The terms set PD_s1_thorn_watch to 4 (PD_ambition_thorn_effect), and the driver
+# lowers it each month and reads at 2, 1 and 0 - about one, two and three months after the
+# terms - whether the Order itself owns Royal Prussian ground again, and records it:
+# PD_s1_thorn_undone, a global, a record, never removed. Both code reviews (A's F7, B's M7):
+# the net sets the counter in the same on_monthly this tick runs in, so the first lowering
+# falls on the terms' own day and reads nothing; and only the Order's OWN land is read - a
+# player subject of the Order keeps its land by the terms, and would have read as a return.
+# A counter the driver lowers, not a timed variable: one never counts down on a situation
+# (CLAUDE.md, check 30).
+PD_s1_thorn_watch_tick = {
+	if = {
+		limit = {
+			has_variable = PD_s1_thorn_watch
+		}
+		change_variable = {
+			name = PD_s1_thorn_watch
+			subtract = 1
+		}
+		if = {
+			limit = {
+				var:PD_s1_thorn_watch <= 2
+				NOT = {
+					has_global_variable = PD_s1_thorn_undone
+				}
+			}
+			PD_s1_save_thorn_scopes = yes
+			if = {
+				limit = {
+					exists = scope:pd_s1_order
+					scope:pd_s1_order = {
+						any_owned_location = {
+							PD_in_footprint = { GEO = royal_prussia_geography }
+						}
+					}
+				}
+				set_global_variable = {
+					name = PD_s1_thorn_undone
+					value = yes
+				}
+			}
+		}
+		if = {
+			limit = {
+				var:PD_s1_thorn_watch <= 0
+			}
+			remove_variable = PD_s1_thorn_watch
+		}
+	}
+}
+
+# The player is warned a year before his story can stop, and told when a road closes
+# (situation scope; the author's rule of 2026-11-29: nothing ends the story of a player's game
+# SILENTLY - the edit list's P12; the two code reviews). Each card to a PLAYER who decides, an AI
+# is told nothing, and a latch is spent only when a card went out (code review B, L5: a state
+# that comes to a player's side later is still warned):
+#   .160 twelve months before the union's window ends, or in the stage's last year, whichever
+#        is first - to the player who decides for a Hohenzollern state on a player's side;
+#   .163 the same month - to a player who still holds the Elector's question for the duke
+#        (.138 unanswered: letting it run out stops the line, PD_ambition_tick_union). A card
+#        of its own, so that no text is chosen by a variable the answer takes away;
+#   .161 twelve months before the crown's window ends or in the stage's last year
+#        (PD_reached_ambition_last_year, a row of the date table), whichever is first, while
+#        the crown is pending or open - to the player who decides for the state;
+#   .162 the union's beat failed, .164 the crown's - to the player who decides for the state
+#        (PD_s1_union_lost_told, PD_s1_crown_lost_told below, called by the two ticks): the
+#        crown failed AT ONCE for a player state on three roads and no card said so (code
+#        review B, M2), and a duke's side that refused him sent him nothing.
+# The year the warnings name is written here, a global each (current_year:
+# PD_chronicle_record's value).
+PD_s1_warnings_tick = {
+	if = {
+		limit = {
+			var:PD_beat_union = 1
+			NOT = {
+				has_variable = PD_s1_union_warned
+			}
+			OR = {
+				PD_reached_ambition_last_year = yes
+				trigger_if = {
+					limit = {
+						has_variable = PD_s1_union_window
+					}
+					var:PD_s1_union_window <= 12
+				}
+				trigger_else = {
+					always = no
+				}
+			}
+		}
+		set_global_variable = {
+			name = PD_s1_union_last_year
+			value = {
+				value = current_year
+				add = 1
+			}
+		}
+		PD_s1_save_hohenzollern = yes
+		scope:pd_s1_hz ?= {
+			if = {
+				limit = {
+					PD_s2_player_side = yes
+				}
+				PD_save_deciding_player = yes
+				scope:pd_decider ?= {
+					if = {
+						limit = {
+							is_ai = no
+						}
+						trigger_event_non_silently = pd_brandenburg.160
+						situation:the_prussian_ambition = {
+							set_variable = {
+								name = PD_s1_union_warned
+								value = 1
+							}
+						}
+					}
+				}
+			}
+		}
+		every_country = {
+			limit = {
+				is_ai = no
+				has_variable = PD_s1_union_offered
+				NOT = {
+					PD_role_hohenzollern_state = yes
+				}
+			}
+			trigger_event_non_silently = pd_brandenburg.163
+			situation:the_prussian_ambition = {
+				set_variable = {
+					name = PD_s1_union_warned
+					value = 1
+				}
+			}
+		}
+	}
+	if = {
+		limit = {
+			NOT = {
+				has_variable = PD_s1_crown_warned
+			}
+			OR = {
+				var:PD_beat_crown = 0
+				var:PD_beat_crown = 1
+			}
+			OR = {
+				PD_reached_ambition_last_year = yes
+				trigger_if = {
+					limit = {
+						has_variable = PD_s1_crown_window
+					}
+					var:PD_s1_crown_window <= 12
+				}
+				trigger_else = {
+					always = no
+				}
+			}
+		}
+		set_global_variable = {
+			name = PD_s1_crown_last_year
+			value = {
+				value = current_year
+				add = 1
+			}
+		}
+		PD_s1_save_hohenzollern = yes
+		scope:pd_s1_hz ?= {
+			if = {
+				limit = {
+					PD_s2_player_side = yes
+					NOT = {
+						tag = PRU
+					}
+				}
+				PD_save_deciding_player = yes
+				scope:pd_decider ?= {
+					if = {
+						limit = {
+							is_ai = no
+						}
+						trigger_event_non_silently = pd_brandenburg.161
+						situation:the_prussian_ambition = {
+							set_variable = {
+								name = PD_s1_crown_warned
+								value = 1
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# The union's beat failed (situation scope; PD_ambition_tick_union, before its cleanup): card
+# .162 to the player who decides for a Hohenzollern state on a player's side - unless that
+# state declined its own card (.139.b said what it ends where he clicked). The card's text by the
+# flag saved at every send (.165's form; the plan's step 5 gave the card a second text, the
+# homage's below): the union's text is the card's LAST, plain rung, so this flag names it only so
+# that a homage failed in the same month's pass does not hand its text to this send.
+PD_s1_union_lost_told = {
+	PD_s1_save_hohenzollern = yes
+	scope:pd_s1_hz ?= {
+		if = {
+			limit = {
+				PD_s2_player_side = yes
+				NOT = {
+					has_variable = PD_s1_union_refused
+				}
+			}
+			PD_save_deciding_player = yes
+			save_scope_value_as = {
+				name = pd_s1_lost_news
+				value = flag:union
+			}
+			scope:pd_decider ?= {
+				if = {
+					limit = {
+						is_ai = no
+					}
+					trigger_event_non_silently = pd_brandenburg.162
+				}
+			}
+		}
+	}
+}
+
+# Wehlau's years out with the duke still another crown's vassal: a player's state is told, .162's third text (2026-12-23).
+PD_s1_wehlau_lost_told = {
+	PD_s1_save_hohenzollern = yes
+	if = {
+		limit = {
+			country_exists = c:PRU
+		}
+		c:PRU = {
+			save_scope_as = pd_s1_told_duke
+		}
+	}
+	scope:pd_s1_hz ?= {
+		if = {
+			limit = {
+				PD_s2_player_side = yes
+				trigger_if = {
+					limit = {
+						exists = scope:pd_s1_told_duke
+					}
+					scope:pd_s1_told_duke = {
+						is_subject = yes
+						NOT = {
+							is_subject_or_below_of = scope:pd_s1_hz
+						}
+					}
+				}
+				trigger_else = {
+					always = no
+				}
+			}
+			PD_save_deciding_player = yes
+			save_scope_value_as = {
+				name = pd_s1_lost_news
+				value = flag:wehlau
+			}
+			scope:pd_decider ?= {
+				if = {
+					limit = {
+						is_ai = no
+					}
+					trigger_event_non_silently = pd_brandenburg.162
+				}
+			}
+		}
+	}
+}
+
+# The homage's beat failed (situation scope; PD_ambition_tick_homage, before its cleanup; the
+# plan's step 5, C9): a player's side held the Grand Master's choice (.127) and refused it, or let
+# its twelve months run out - and until this step a Hohenzollern state on a player's side was told
+# nothing, though no Duke in Prussia then stands for the union to bind. Card .162 with its
+# homage text, to the player who decides for that state. The beat fails only where the Order
+# stood on a player's side (PD_ambition_open_homage), so an AI's own road never reaches this.
+PD_s1_homage_lost_told = {
+	PD_s1_save_hohenzollern = yes
+	scope:pd_s1_hz ?= {
+		if = {
+			limit = {
+				PD_s2_player_side = yes
+			}
+			PD_save_deciding_player = yes
+			save_scope_value_as = {
+				name = pd_s1_lost_news
+				value = flag:homage
+			}
+			scope:pd_decider ?= {
+				if = {
+					limit = {
+						is_ai = no
+					}
+					trigger_event_non_silently = pd_brandenburg.162
+				}
+			}
+		}
+	}
+}
+
+# The crown's beat failed (situation scope; PD_ambition_tick_crown's failing branches): card
+# .164 to the player who decides for a Hohenzollern state on a player's side.
+PD_s1_crown_lost_told = {
+	PD_s1_save_hohenzollern = yes
+	scope:pd_s1_hz ?= {
+		if = {
+			limit = {
+				PD_s2_player_side = yes
+				NOT = {
+					tag = PRU
+				}
+			}
+			PD_save_deciding_player = yes
+			scope:pd_decider ?= {
+				if = {
+					limit = {
+						is_ai = no
+					}
+					trigger_event_non_silently = pd_brandenburg.164
+				}
+			}
+		}
+	}
+}
+
+# --- Step 2, THE SEAT (docs/M4-PLAN.md, "THE PROTECTION, STEP 2 - THE SEAT: THE EDIT LIST" as "THE
+# SEAT - THE PLAN READ: IN AND APPLIED" amended it, and "THE SEAT - HIS TWO DECISIONS" after its
+# code review: road (C), and no transferred seat above a smaller player elector; the author's D6
+# and his word of 2026-11-30 on the player Emperor) ------------------------------------------------
+# The goal: with the settlements rule on, from the elector chain's first row (1415) to the Empire's
+# end, an AI Hohenzollern state on no player's side sits in the electoral college whenever it can
+# hold a seat, and no player loses a seat for it. Measured twice: Brandenburg left the college in
+# 1441 (the M4 test's fast run) and in 1546 (its real run), both fitted to the integrated-electors
+# law's own removal, and vanilla gave the seat back in neither (the law book's
+# research/2026-11-29/pd-prot-electorate-opus.md, E2 and E3).
+#   - NO EXTRA SEAT (road (C)). The college keeps vanilla's size and its election arithmetic. The
+#     first build laid a modifier with one seat more on the Empire; its code review found the
+#     default college voting with an even eight from 1415 (half the votes elect - a tie's winner
+#     is unknown), and the author took the seat out (2026-11-30).
+#   - THE SEAT GIVEN BACK. While the state does not sit, an Emperor reigns who is not the state,
+#     and vanilla's own test would bestow the status (special_status_can_be_bestowed: no subject,
+#     a member, a monarchy, the religion requirement - special_statuses/hre.txt:56-66; it does not
+#     count the cap, round 20A's E-S1; KB
+#     hre.a-special-status-bestowal-is-guarded-by-special-status-can-be-bestowed): at a VACANCY
+#     the seat is given - vanilla's hre_grant_elector_role without its opinion gift
+#     (scripted_effects/international_organization_effects.txt:1659-1667); at a college EXACTLY
+#     full the smallest elector by tax base that is neither the Emperor nor a country with the
+#     role - vanilla's own purge order (international_organizations/hre.txt:454-458) - gives its
+#     seat up if it passes PD_s1_line_protected (an AI on no player's side, no player above it or
+#     in its union), by the two lines of vanilla's hre_transfer_elector_role (:1710-1717); if that
+#     elector is a player's, the state WAITS and the next month asks again (the author's D6). A
+#     college OVER its cap is left alone: vanilla's purge is running. Not bestowable - a subject,
+#     no monarchy, the religion requirement: nothing, vanilla's rule stands. The state itself
+#     Emperor, or no Emperor: nothing is given back (two of vanilla's laws take the Emperor out of
+#     the college, on_action/_hardcoded.txt:5638-5660).
+#   - NO TRANSFERRED SEAT ABOVE A SMALLER PLAYER ELECTOR (the code review's H1; the author's
+#     decision). A seat taken from the smallest AI elector moves every elector above it one step
+#     toward vanilla's purge: when a law later cuts the cap the purge drops the college's
+#     smallest, and a player elector smaller than the state would go where that AI would have
+#     gone. So the state takes no seat by transfer while a player's side sits in the college below
+#     it - by tax base, the purge's order, or by economical base, the integrated law's
+#     (laws/20_hre.txt:1480-1483) - and a seat it holds by transfer (the global
+#     PD_seat_by_transfer, written at the transfer, removed when the state no longer sits) is
+#     GIVEN UP when such a player appears: the seat stands empty for the Emperor to give. No rule
+#     makes this exact - which elector vanilla would have dropped in a game without the mod
+#     cannot be known once seats have moved; this is the bound the author took. A seat the state
+#     never lost, or took at a vacancy, carries no mark and is never given up.
+#   - A SEAT LAID DOWN STAYS DOWN (the author's decision of 2026-12-02; probe round 20B's launch
+#     2, E-S2.4, measured it: a month after the state had laid a transferred seat down it took
+#     the same seat back at the vacancy it had made, the player's elector still below it - the
+#     vacancy's branch asks no PD_seat_player_below). The laying down writes the global
+#     PD_seat_laid_down; while it stands the state takes no seat at a vacancy. The mark is judged
+#     again in every month this effect's guard holds, before its one reader: it is removed when
+#     NO player's side - any player's, not only the one it was laid down for - sits below the
+#     state (he left the college, grew larger than the state on BOTH bases, was annexed, is no
+#     player's any longer), or when the state sits again by another hand (the Emperor's grant,
+#     vanilla's own request, an event). The full-college road asks PD_seat_player_below already.
+#     So card .165's sentence holds: the seat stands empty, and the Emperor may give it to whom
+#     he will. KNOWN, from the step's code review, no player harmed by either: the mark
+#     remembers no side, so after years in which the guard did not run it may stand for another
+#     player below; and one month in which he is the larger on both bases ends it, the state
+#     taking the vacancy in that pulse with no mark.
+#   - THE PLAYERS ARE TOLD by card .165 - the seat given, passed, or laid down - read after each
+#     change by country_has_special_status (the status reads in the execution that changed it:
+#     round 20A's E-S4), so a grant the engine refused sends nothing.
+# On 1.4.9 every bestowal logged vanilla's own line (international_organization_special_statuses/hre.txt:80,
+# round 20A's E-LOG); 1.4.10 guards that block and it is gone. NOT VERIFIED, a line for round 20B: the order of this
+# pulse and the Empire's monthly effect on the 1st.
+
+# The seat kept (country scope: the Hohenzollern state, monthly - on_pd_protection_pulse,
+# PD_on_actions.txt). It takes no argument: a missing argument turns a scripted effect into a
+# silent no-op. Its forms: international_organization:hre ?= { } from a country's scope (round
+# 20A's own line, the probe mod's pd_probe_events.txt); international_organization_has_leader
+# beside leader_country (advances/3_cabinet_actions_unlocks.txt:65-66) and NOT = { leader_country
+# ?= <country> } (events/religion/autocephalous_patriarchates.txt:127); the count against the cap
+# in vanilla's two forms (value < "max..." for a vacancy, "max..." < "num..." for a college over
+# its cap); limit inside ordered_country_with_special_status_of_type (effects.log:5054) and its
+# bare type = elector (KB hre.any-country-with-special-status-of-type-is-a-bare-type-boolean); the
+# pick saved inside that iterator with max = 1 and read after it behind exists
+# (international_organizations/union.txt:301-309), cleared before the pick (KB
+# situations.an-iterated-picker-clears-its-scope-before-it-picks). The card's text is chosen by a
+# flag saved as a scope value at every send, so the card never reads an older pass's (.157's form).
+PD_state_seat_kept = {
+	# player-safe: only under PD_seat_kept_for - an AI Hohenzollern state on no player's side, no player above it or in its union, at war with no player's side, and no Emperor on a player's side; the one seat taken is that of an elector that passes PD_s1_line_protected (an AI on no player's side, no player above it or in its union) and is not the Emperor - where the college's smallest elector is a player's, the state waits; no seat is taken while a player's side sits in the college below the state (PD_seat_player_below), and a seat held by transfer is given up when one appears - nor is a seat so laid down taken back at a vacancy while a player's side still sits below (PD_seat_laid_down); the only seat removed besides is the state's own.
+	# news: .165 to the players among the Empire's members and to a player whose subject is one - the seat given, passed, or laid down - once the change reads in the college.
+	save_scope_as = pd_seat_state
+	clear_saved_scope = pd_seat_loser
+	if = {
+		limit = {
+			PD_seat_kept_for = yes
+		}
+		international_organization:hre ?= {
+			# The mark lives only while the state sits: a seat lost by another road ends it.
+			if = {
+				limit = {
+					has_global_variable = PD_seat_by_transfer
+					NOT = {
+						country_has_special_status = {
+							type = special_status:elector
+							country = scope:pd_seat_state
+						}
+					}
+				}
+				remove_global_variable = PD_seat_by_transfer
+			}
+			# The laid-down mark ends when no player's side sits below the state any more, or when
+			# the state sits again by another hand: the ordinary rules stand from then on.
+			if = {
+				limit = {
+					has_global_variable = PD_seat_laid_down
+					OR = {
+						NOT = {
+							PD_seat_player_below = yes
+						}
+						country_has_special_status = {
+							type = special_status:elector
+							country = scope:pd_seat_state
+						}
+					}
+				}
+				remove_global_variable = PD_seat_laid_down
+			}
+			# A seat held by transfer is given up while a player's side sits below the state.
+			if = {
+				limit = {
+					has_global_variable = PD_seat_by_transfer
+					PD_seat_player_below = yes
+				}
+				international_organization_remove_special_status = {
+					type = special_status:elector
+					country = scope:pd_seat_state
+				}
+				if = {
+					limit = {
+						NOT = {
+							country_has_special_status = {
+								type = special_status:elector
+								country = scope:pd_seat_state
+							}
+						}
+					}
+					remove_global_variable = PD_seat_by_transfer
+					# ... and stays down while that side sits below (the mark's end stands above).
+					set_global_variable = {
+						name = PD_seat_laid_down
+						value = yes
+					}
+					set_local_variable = {
+						name = pd_seat_told
+						value = 1
+					}
+					save_scope_value_as = {
+						name = pd_seat_news
+						value = flag:laid_down
+					}
+				}
+			}
+			# The seat given back.
+			else_if = {
+				limit = {
+					international_organization_has_leader = yes
+					NOT = {
+						leader_country ?= scope:pd_seat_state
+					}
+					NOT = {
+						country_has_special_status = {
+							type = special_status:elector
+							country = scope:pd_seat_state
+						}
+					}
+					special_status_can_be_bestowed = {
+						type = special_status:elector
+						country = scope:pd_seat_state
+					}
+				}
+				# A vacancy: the seat is given - unless the state laid a seat down and a player's side
+				# still sits below it.
+				if = {
+					limit = {
+						NOT = {
+							has_global_variable = PD_seat_laid_down
+						}
+						num_countries_with_special_status = {
+							type = special_status:elector
+							value < "max_countries_with_special_status(special_status:elector)"
+						}
+					}
+					international_organization_add_special_status = {
+						type = special_status:elector
+						country = scope:pd_seat_state
+					}
+					if = {
+						limit = {
+							country_has_special_status = {
+								type = special_status:elector
+								country = scope:pd_seat_state
+							}
+						}
+						set_local_variable = {
+							name = pd_seat_told
+							value = 1
+						}
+						save_scope_value_as = {
+							name = pd_seat_news
+							value = flag:vacant
+						}
+					}
+				}
+				# A college exactly full (not over its cap), and no player's side below the
+				# state: the smallest elector that is neither the Emperor nor a country with the
+				# role is picked, and gives its seat up only if no player stands behind it.
+				else_if = {
+					limit = {
+						NOT = {
+							"max_countries_with_special_status(special_status:elector)" < "num_countries_with_special_status(special_status:elector)"
+						}
+						NOT = {
+							PD_seat_player_below = yes
+						}
+					}
+					ordered_country_with_special_status_of_type = {
+						type = elector
+						limit = {
+							NOT = {
+								is_leader_of_international_organization = international_organization:hre
+							}
+							NOT = {
+								PD_role_hohenzollern_state = yes
+							}
+						}
+						order_by = {
+							value = country_tax_base
+							multiply = -1
+						}
+						max = 1
+						check_range_bounds = no
+						save_scope_as = pd_seat_loser
+					}
+					# 6.0.0 (the large step C; PD_s1_a_player_fights, PD_roles.txt): nor while a
+					# player's side is at war with that elector - his enemy would lose its seat
+					# in the college in the middle of his war. No transfer this month; the
+					# pulse asks again the next.
+					if = {
+						limit = {
+							exists = scope:pd_seat_loser
+							scope:pd_seat_loser = {
+								PD_s1_line_protected = yes
+							}
+							NOT = {
+								PD_s1_a_player_fights = { WHO = scope:pd_seat_loser }
+							}
+						}
+						international_organization_remove_special_status = {
+							type = special_status:elector
+							country = scope:pd_seat_loser
+						}
+						international_organization_add_special_status = {
+							type = special_status:elector
+							country = scope:pd_seat_state
+						}
+						if = {
+							limit = {
+								country_has_special_status = {
+									type = special_status:elector
+									country = scope:pd_seat_state
+								}
+							}
+							set_global_variable = {
+								name = PD_seat_by_transfer
+								value = yes
+							}
+							set_local_variable = {
+								name = pd_seat_told
+								value = 1
+							}
+							save_scope_value_as = {
+								name = pd_seat_news
+								value = flag:passed
+							}
+						}
+					}
+				}
+			}
+		}
+		# The players are told (.165). Membership is read while the Empire stands - the guard
+		# above asked that it does; a player whose subject is the member counts as the member
+		# (.239's audience, PD_ascension_hre_dissolve).
+		if = {
+			limit = {
+				has_local_variable = pd_seat_told
+			}
+			remove_local_variable = pd_seat_told
+			every_country = {
+				limit = {
+					is_ai = no
+					OR = {
+						is_member_of_international_organization = international_organization:hre
+						any_subject_or_below = {
+							is_member_of_international_organization = international_organization:hre
+						}
+					}
+				}
+				trigger_event_non_silently = pd_brandenburg.165
+			}
+		}
+	}
+}
+
+# --- Step 3, THE LAND (docs/M4-PLAN.md, "THE PROTECTION, STEP 3 - THE LAND: THE EDIT LIST" as "THE
+# LAND - THE PLAN READ: IN AND APPLIED" amended it - the amendment wins where the two differ - and
+# "THE LAND - HIS WORD": no exemption from the Emperor's demand, the return from 1415 - to Stage 2's
+# opening then, to the story's end since 2026-12-25 -, one monthly effect, the early lock under the
+# settlements rule) ------------------------------------------------------------------------------
+# The goal: with the settlements rule on, an AI Hohenzollern state on no player's side has history's
+# Mark of 1415 whole from the elector chain's first row and gets back HOME GROUND another AI court
+# took from it - and nothing a player or his side took, or won in a war against it, ever comes back.
+# THE PREMISE WAS THIN, told to the author so: no run had shown the Mark lost before 1415 or home
+# ground lost after it (the law book's research/2026-11-30/pd-prot-land-plan-read-opus.md, M7); the
+# step is his D4 and D8, built light. SINCE 2026-12-25 one has: r6-real's Stettin, lost in 1742.
+#   - HOME GROUND is the Mark (PD_geo_mark_1415, by its geography, with no mark), and every location
+#     that carries the mark PD_state_home - laid ONCE a footprint, the first pass after its beat's
+#     chronicle year stands, on what the state owns there THAT day (a beat closes "done" when the
+#     state holds ANY of its footprint, so a monthly mark would make its later conquests there home
+#     - the plan read's M4): the Neumark, Xanten, Westphalia, Saint-Germain, Magdeburg, Stockholm
+#     and Bromberg's ground on Wehlau's row, and vanilla's ducal ground at the crown. What the
+#     state conquers in a footprint AFTER that day is not home, nor anything it conquers outside
+#     the Mark and the footprints; what it had conquered there BEFORE its beat closed is marked
+#     with the rest (the code review's note). SINCE 2026-12-25 Stage 2's ground is home too, from
+#     that stage's opening and as the state comes to own it (PD_state_home_later_ground below).
+#   - LOST HAS A DATE (the plan read's H2). PD_state_held, a second mark, stands on every home
+#     location the state owned at the last pass. A home location the state no longer owns that still
+#     carries it was lost since then; one that does not was lost long ago - before the first row,
+#     or before the mark's own pass - and no later war makes it forfeit. THE ONE EXCEPTION: what a
+#     REBEL country holds while the hand lies keeps the mark, for as long as both last (2026-12-25).
+#   - THE PLAYER's HAND (PD_state_players_hand, PD_roles.txt; a timed variable on the state, laid
+#     for two months at every pass that finds it): a player's side at war or under truce with the
+#     state, a player Emperor above it, or the state itself on a player's side. While it lies
+#     NOTHING returns, and what is lost is FORFEIT.
+#   - FORFEIT (PD_state_forfeit, a third mark, never removed): a home location found owned by a
+#     country that fails PD_s1_line_protected - a player, his vassal, his union partner - or found
+#     lost since the last pass while the hand lies - but to a rebel country, which is judged when the
+#     rising ends. It is never restored, whoever holds it later. NAMED LEFTOVER: a place rebels took
+#     BEFORE a player's war carries no held mark, so his AI ally who takes it from them in that war
+#     gives it back after his truce.
+#   - THE RETURN: a home location, not forfeit, that is no capital (but that of a country whose
+#     every location is home ground: PD_state_land_all_home) and that its owner controls,
+#     held by a country that passes PD_state_land_gives (PD_roles.txt), comes back with vanilla's
+#     three lines - change_location_owner, add_core, change_integration_level = core
+#     (character_interactions/assign_governor.txt:189-191; KB subjects.integration-triple-at-runtime).
+#     Integrated, RETURNED land is no "conquered" land, and vanilla's script offers the Emperor's
+#     demand for unlawful territory only on conquered land (country_interactions/hre.txt:2158,
+#     :2175 - read, not measured in a game). Home ground the state never lost keeps the level it
+#     came at - a beat's land arrives conquered - and stays within that demand, as the state's OWN
+#     conquests do, a player's remedy among them: no exemption from it is built (the author's
+#     decision 1; the first list's auto modifier would have hidden the whole state from it).
+#     Returned land so comes back at a higher level than a beat's land was lost at (the code
+#     review's L-4): an AI's gain, no player's loss.
+#   - TOLD by card .166, once a pass that moved land: "the Mark restored" the first time land of the
+#     Mark comes back under the chain's first ruler (the author's D10), else "land come back" - to
+#     the players among the givers' neighbours, those who hold land in the north German region, and,
+#     when land of the Baltic region came back (all the ducal ground lies there, and one of
+#     Bromberg's three places; every other home location lies in the north German region), those
+#     who hold land there, as .157 tells the Baltic courts of the same ground (the code review's
+#     L-3) - an ordinary beat: the players near it, his word of 2026-11-30.
+# The books (the hand, the two marks, the forfeits) are kept for every AI-run state from the chain's
+# first row for as long as the role stands - THROUGH EVERY STAGE since THE PROTECTION's step 4
+# (PD_state_land_books_span, PD_roles.txt; the state alive's plan read, H2 iii: a home location a
+# player takes in Stage 2 or 3 is forfeit as in Stage 1, and a raise knows what the state held at
+# its last month) - one on a player's side too; land comes BACK to the story's end since
+# 2026-12-25, to Stage 2's opening until then (PD_state_land_span, asked where the land moves,
+# with that stage's rule and Blood and Iron's own for a player who opposes); a footprint is marked home, and land comes back,
+# only for a state that
+# passes PD_s1_line_protected. NOT MEASURED, lines of probe round 20B: a war under a month, the
+# integration level after a return and the Emperor's demand on it, a separatist revolt on returned
+# land (the former holder keeps its core: KB
+# situations.a-departed-tag-keeps-its-cores-and-returns-by-revolt), an occupied location, and how
+# long a timed variable laid again each month really lies.
+
+# One home location's month (location scope; called by PD_state_made_whole, PD_state_home_footprint
+# and PD_state_home_later_ground for a location of the Mark or one that carries PD_state_home, and never
+# for a forfeit one; scope:pd_land_state saved by PD_state_made_whole). It takes no argument. Its
+# three arms, in order - the state's own, forfeit, a return's candidate:
+#   owner ?= <saved scope> in a limit: this mod's own form (PD_on_actions.txt, owner ?= root) and
+#   vanilla's (character_interactions/assign_governor.txt:187, owner ?= scope:actor); a missing
+#   owner makes owner ?= { } false, so ownerless ground is no player's forfeit and no return -
+#   the forfeit's SECOND arm asks no owner: what the state lost under the hand is forfeit
+#   whoever holds it, and where no one does (the code review's L-2);
+#   the capital left alone - no country is annexed or unseated by this effect (the plan read's 13),
+#   but one: a country whose every location is the state's home ground was set up on it and goes
+#   with it (PD_state_land_all_home, PD_roles.txt; 2026-12-25, Stettin);
+#   the occupation test is vanilla's own three lines, negated (auto_modifiers/country.txt:1389-1392,
+#   capital_occupied: exists = owner, exists = controller, owner != controller);
+#   the giver's player neighbours into the execution's list before the land moves, as the line's
+#   pass does (PD_s1_duchy_made_whole above); the local variables say that land moved and that land
+#   of the Mark did (a local belongs to the execution: KB
+#   scope.a-local-variable-belongs-to-the-execution-not-the-scope).
+PD_state_home_location = {
+	# player-safe: land comes only from an owner that passes PD_state_land_gives - an AI on no player's side, no player above it or in its union, in no war a player's side fights in, not at war with the state - never its capital, unless every location it owns is the state's home ground (PD_state_land_all_home) - and only to a state that passes PD_s1_line_protected with no player's hand on it (no player's side at war or under truce with it, no player Emperor above it); a location found with a player's side, or lost while the hand lay, is forfeit for good and never comes back from a later AI holder.
+	# news: .166 from PD_state_made_whole, once a pass that moved land - to the players among the givers' neighbours and those who hold land in the north German region.
+	if = {
+		limit = {
+			owner ?= scope:pd_land_state
+		}
+		if = {
+			limit = {
+				NOT = {
+					has_variable = PD_state_held
+				}
+			}
+			set_variable = {
+				name = PD_state_held
+				value = 1
+			}
+		}
+	}
+	# Forfeit: a player's side holds it, or it was lost since the last pass under the hand.
+	else_if = {
+		limit = {
+			OR = {
+				owner ?= {
+					NOT = {
+						PD_s1_line_protected = yes
+					}
+				}
+				AND = {
+					has_variable = PD_state_held
+					scope:pd_land_state = {
+						has_variable = PD_state_player_hand
+					}
+					NOT = {
+						owner ?= {
+							is_rebel_country = yes
+						}
+					}
+				}
+			}
+		}
+		set_variable = {
+			name = PD_state_forfeit
+			value = 1
+		}
+		if = {
+			limit = {
+				has_variable = PD_state_held
+			}
+			remove_variable = PD_state_held
+		}
+		if = {
+			limit = {
+				has_variable = PD_state_home
+			}
+			remove_variable = PD_state_home
+		}
+	}
+	else = {
+		# Lost with no hand on the state: the mark comes off, and it is a return's candidate.
+		# WHAT A REBEL COUNTRY HOLDS (2026-12-25; the plan read's M1, the code review's finding 2):
+		# it is never forfeit while the rising runs (the arm above) - until then a rising while a
+		# player's hand lay made the state's own ground forfeit for good, though the state won it
+		# back (in r6-real the revolution of 1866 held Berlin through that year's war). WITH NO
+		# HAND the held mark comes off as for any other loss: kept, it would make a rising's own
+		# capital raise ground, and a rising that won would then block the state's raise
+		# (PD_state_raise_gives never unseats its giver). UNDER THE HAND it stays, so that a court
+		# which takes the place from the rebels in that war is judged as one that took it from the
+		# state. No rebel gives anything back (PD_state_land_gives). is_rebel_country:
+		# triggers.log; behind owner ?=: vanilla events/disaster/horde_civil_war.txt:371.
+		if = {
+			limit = {
+				has_variable = PD_state_held
+				NOT = {
+					AND = {
+						owner ?= {
+							is_rebel_country = yes
+						}
+						scope:pd_land_state = {
+							has_variable = PD_state_player_hand
+						}
+					}
+				}
+			}
+			remove_variable = PD_state_held
+		}
+		if = {
+			limit = {
+				has_owner = yes
+				# no capital - but that of a country whose every location is the state's home ground
+				OR = {
+					NOT = {
+						is_capital = yes
+					}
+					owner ?= {
+						PD_state_land_all_home = yes
+					}
+				}
+				NOT = {
+					AND = {
+						exists = owner
+						exists = controller
+						owner != controller
+					}
+				}
+				scope:pd_land_state = {
+					PD_s1_line_protected = yes
+					NOT = {
+						has_variable = PD_state_player_hand
+					}
+					# The return's own span: to the story's end since 2026-12-25 (PD_roles.txt).
+					PD_state_land_span = yes
+				}
+				owner ?= {
+					PD_state_land_gives = yes
+				}
+			}
+			owner ?= {
+				every_neighbor_country = {
+					limit = {
+						is_ai = no
+						NOT = {
+							is_in_list = pd_land_neighbours
+						}
+					}
+					add_to_list = pd_land_neighbours
+				}
+			}
+			change_location_owner = scope:pd_land_state
+			add_core = scope:pd_land_state
+			change_integration_level = core
+			set_variable = {
+				name = PD_state_held
+				value = 1
+			}
+			set_local_variable = {
+				name = pd_land_told
+				value = 1
+			}
+			if = {
+				limit = {
+					is_in_scripted_geography = scripted_geography:PD_geo_mark_1415
+				}
+				set_local_variable = {
+					name = pd_land_mark
+					value = 1
+				}
+			}
+			# Land of the Baltic region: its courts are told too (region = region:X in location
+			# scope: PD_holds_land_in_region's own line, PD_roles.txt).
+			if = {
+				limit = {
+					region = region:baltic_region
+				}
+				set_local_variable = {
+					name = pd_land_baltic
+					value = 1
+				}
+			}
+		}
+	}
+}
+
+# One footprint's home ground (country scope: the state; scope:pd_land_state saved; called by
+# PD_state_made_whole alone). GEO is the footprint's key and ROW its beat's chronicle row - every
+# call passes both and the body reads both (KB errors.unused-argument-kills-the-scripted-effect);
+# the pairs are the table of verify_pd.py's check "the protection's pulse", which reads every call.
+# First the mark, ONCE: the first pass after PD_chron_<ROW> stands - written when the beat closes
+# with ground in the state's hands (PD_chronicle_record, PD_ambition_beats.txt), in the execution
+# that moved its land - and only for a state the net acts for, PD_state_home is laid on what the
+# state owns there that day; the global PD_state_home_done_<ROW> records that it was done, a
+# record, never removed. Then the walk: each location that carries the mark has its month. An
+# argument inside a variable's name and inside a geography's link: the land beats' own forms
+# (PD_ambition_land_open, name = PD_s1_$BEAT$_window; scripted_geography:$GEO$ = { },
+# PD_ambition_beats.txt).
+PD_state_home_footprint = {
+	if = {
+		limit = {
+			has_global_variable = PD_chron_$ROW$
+			NOT = {
+				has_global_variable = PD_state_home_done_$ROW$
+			}
+			scope:pd_land_state = {
+				PD_s1_line_protected = yes
+			}
+		}
+		set_global_variable = {
+			name = PD_state_home_done_$ROW$
+			value = yes
+		}
+		scripted_geography:$GEO$ = {
+			every_location_in_scripted_geography = {
+				limit = {
+					owner ?= scope:pd_land_state
+					NOT = {
+						has_variable = PD_state_forfeit
+					}
+				}
+				set_variable = {
+					name = PD_state_home
+					value = 1
+				}
+			}
+		}
+	}
+	scripted_geography:$GEO$ = {
+		every_location_in_scripted_geography = {
+			limit = {
+				has_variable = PD_state_home
+			}
+			PD_state_home_location = yes
+		}
+	}
+}
+
+# STAGE 2's OWN GROUND (country scope: the state; scope:pd_land_state saved; called by
+# PD_state_made_whole alone; his word of 2026-12-25: "for every stage"). GEO is a footprint's key.
+# From the DATE of Stage 2's opening (its row, whether or not the stage runs: a Brandenburg whose
+# Stage 1 ended without the crown keeps the same protection), under that stage's settlements rule too and only for a state the net acts
+# for, every location of the footprint the state owns is home ground - EACH MONTH, not once a
+# chronicle row as Stage 1's above: what comes after a row (the tidy-up that follows a treaty,
+# the owed book, a partition closed "failed" with most of its ground signed over) has no row of
+# its own, and a location inside history's ground is history's whatever brought it. The price,
+# told to him: what an AI Prussia takes early inside that ground is home too. The walk is the
+# footprint's own, asked in every case: a mark laid is kept in the books whatever the rule says.
+PD_state_home_later_ground = {
+	if = {
+		limit = {
+			PD_reached_ascension_opens = yes
+			has_game_rule = PD_the_prussian_ascension_auto_conquest_yes
+			scope:pd_land_state = {
+				PD_s1_line_protected = yes
+			}
+		}
+		scripted_geography:$GEO$ = {
+			every_location_in_scripted_geography = {
+				limit = {
+					owner ?= scope:pd_land_state
+					NOT = {
+						has_variable = PD_state_home
+					}
+					NOT = {
+						has_variable = PD_state_forfeit
+					}
+				}
+				set_variable = {
+					name = PD_state_home
+					value = 1
+				}
+			}
+		}
+	}
+	scripted_geography:$GEO$ = {
+		every_location_in_scripted_geography = {
+			limit = {
+				has_variable = PD_state_home
+			}
+			PD_state_home_location = yes
+		}
+	}
+}
+
+# The home ground made whole (country scope: the Hohenzollern state, monthly -
+# on_pd_protection_pulse, PD_on_actions.txt, after the seat). It takes no argument: a missing
+# argument turns a scripted effect into a silent no-op. The pass, in order: the player's hand; the
+# Mark's seventeen locations; the eight footprints of the home table, each marked once and walked;
+# Stage 2's five, marked each month and walked; the card. A timed variable on a country with no value, by months: vanilla
+# scripted_effects/country_effects.txt:2652-2655 (name and months = 1) and the elector chain's
+# pulse's own line (PD_on_actions.txt, regency_council_declined); the card's text by a flag saved as a scope value at
+# every send (.157's and .165's form); "the chain's first ruler reigns" is read as the second row
+# not yet reached (PD_before_ruler_frederick_ii), and PD_state_mark_restored, a global, a record,
+# never removed, keeps that text to the first pass that moved land of the Mark.
+PD_state_made_whole = {
+	save_scope_as = pd_land_state
+	if = {
+		limit = {
+			PD_state_land_books_span = yes
+		}
+		# The player's hand, laid for two months at every pass that finds it.
+		if = {
+			limit = {
+				PD_state_players_hand = yes
+			}
+			set_variable = {
+				name = PD_state_player_hand
+				months = 2
+			}
+		}
+		# The Mark: home ground by its geography.
+		scripted_geography:PD_geo_mark_1415 = {
+			every_location_in_scripted_geography = {
+				limit = {
+					NOT = {
+						has_variable = PD_state_forfeit
+					}
+				}
+				PD_state_home_location = yes
+			}
+		}
+		# The home table: a footprint and its beat's chronicle row.
+		PD_state_home_footprint = { GEO = PD_geo_neumark_1455 ROW = neumark_sale }
+		PD_state_home_footprint = { GEO = PD_geo_xanten_1614 ROW = xanten }
+		PD_state_home_footprint = { GEO = PD_geo_westphalia_1648 ROW = westphalia }
+		PD_state_home_footprint = { GEO = PD_geo_bromberg_1657 ROW = wehlau }
+		PD_state_home_footprint = { GEO = PD_geo_saint_germain_1679 ROW = saint_germain }
+		PD_state_home_footprint = { GEO = PD_geo_magdeburg_1680 ROW = magdeburg }
+		PD_state_home_footprint = { GEO = PD_geo_stockholm_1720 ROW = stockholm }
+		PD_state_home_footprint = { GEO = ducal_prussia_geography ROW = crown_in_prussia }
+		# Stage 2's ground (2026-12-25). PD_geo_schleswig_holstein lies whole inside
+		# PD_geo_annex_1866 and has no call of its own.
+		PD_state_home_later_ground = { GEO = PD_geo_silesia_1742 }
+		PD_state_home_later_ground = { GEO = PD_geo_partition_1772 }
+		PD_state_home_later_ground = { GEO = PD_geo_partition_1793 }
+		PD_state_home_later_ground = { GEO = PD_geo_vienna_west }
+		PD_state_home_later_ground = { GEO = PD_geo_annex_1866 }
+		# The players are told (.166), once a pass that moved land.
+		if = {
+			limit = {
+				has_local_variable = pd_land_told
+			}
+			remove_local_variable = pd_land_told
+			if = {
+				limit = {
+					has_local_variable = pd_land_mark
+					PD_before_ruler_frederick_ii = yes
+					NOT = {
+						has_global_variable = PD_state_mark_restored
+					}
+				}
+				set_global_variable = {
+					name = PD_state_mark_restored
+					value = yes
+				}
+				save_scope_value_as = {
+					name = pd_land_news
+					value = flag:mark_restored
+				}
+			}
+			else = {
+				save_scope_value_as = {
+					name = pd_land_news
+					value = flag:land_back
+				}
+			}
+			if = {
+				limit = {
+					has_local_variable = pd_land_mark
+				}
+				remove_local_variable = pd_land_mark
+			}
+			every_country = {
+				limit = {
+					is_ai = no
+					OR = {
+						is_in_list = pd_land_neighbours
+						PD_holds_land_in_region = { REGION = north_german_region }
+						AND = {
+							has_local_variable = pd_land_baltic
+							PD_holds_land_in_region = { REGION = baltic_region }
+						}
+					}
+				}
+				trigger_event_non_silently = pd_brandenburg.166
+			}
+			if = {
+				limit = {
+					has_local_variable = pd_land_baltic
+				}
+				remove_local_variable = pd_land_baltic
+			}
+		}
+	}
+}
+
+# --- Step 4, THE STATE ALIVE (docs/M4-PLAN.md, "THE PROTECTION, STEP 4 - THE STATE ALIVE: THE EDIT
+# LIST" as "THE STATE ALIVE - THE PLAN READ: IN AND APPLIED" amended it - the amendment wins where
+# the two differ - and "THE STATE ALIVE - HIS WORD": the six decisions) --------------------------------
+# The goal: with the settlements rule on, an AI Hohenzollern state on no player's side is not picked
+# as a war target by AI courts while its own war lock stands (the veto,
+# ai_scripted_expansion_score/PD_expansion_scores.txt), is cut free from an AI overlord from the
+# elector chain's first row (PD_state_kept_free), and - annexed whole by an AI - stands again on its
+# annexer's land a day or a month later (PD_state_raise_again) while every stage waits for it
+# (PD_state_raise_owed, PD_roles.txt: no outcome read, the drivers idle, Stage 3's tension still).
+# None of it acts for a state a player runs, holds, fights or took.
+# THE PREMISE IS NOT SHOWN BY ANY RUN, told to the author so: no long game has had the state annexed
+# or left it a subject; the step is his word ("designed for every case") and his D8. What IS
+# measured is the engine under it, probe round 20A (docs/M4-PLAN.md, "ROUND 20A - MEASURED: RESULT";
+# the law book's research/2026-11-29/pd-r20a-measured-opus.md): a global holds a dead state and
+# opens as a scope, country_exists reads no on it while exists reads yes, and any_country does not
+# see it (E-G); the raise by that global returns THE SAME COUNTRY the same day with its variables
+# and its membership of the Empire, under a NEW generated ruler and with NO seat (E-R), also under
+# a formed tag (E-F); a raise aimed at a LIVING country moves land to it (E-LV); vanilla's generic
+# hooks on_annex and on_annexed fire once for every script annexation, the target set (E-A).
+#   - THE BOOKS (PD_state_books): what a dead state can no longer say is written while it lives -
+#     the global PD_state_handle (the state), PD_state_capital (its capital) and PD_state_hand_now
+#     (a player's hand lies on it: the state on a player's side, or a player's side at war with
+#     it - PD_state_under_a_players_hand; no truce arm, the plan read's M5). For EVERY role-holder,
+#     a player's state too, so that a state an AI ran, a player took and someone annexed is never
+#     raised from books written before he took it. The handle and the capital are never cleared.
+#   - NO SUBJUGATION LOCK is built (the author's decision 1): probe round 20B measures first what an
+#     AI victor takes from a state it cannot subjugate. The cut and the raise do its work.
+#   - THE RAISE stands the state on HOME GROUND IT HELD AT ITS LAST BOOKS (PD_state_raise_ground;
+#     his decision 6), never unseats its giver, lays a five-year truce between the two (vanilla's
+#     own TRUCE_YEARS; the plan read's H1: without it an AI before 1450 annexes again at once), lays
+#     the story's locks again (PD_state_story_locks_again), and a prince of the house follows a
+#     month or two later (PD_state_house_returns; his decision 2). GONE FOR GOOD - the global
+#     PD_state_gone_for_good, a record, never removed - at once where the hand stood at the last
+#     books or a player's side holds the last capital, and after TWELVE counted months otherwise
+#     (his decision 3). What a raise does NOT restore, each recorded, no net: the seat (the seat's
+#     own pulse asks the month after), land other courts hold, the state's former subjects (his
+#     decision 4), the Historical setting's dated modifiers.
+#   - TOLD by cards .167 (the state raised again) and .168 (a tie cut): ordinary beats, to the
+#     players near - the giver's or the former overlord's player neighbours, the players who hold
+#     land in the north German region, and those among the Empire's members while it stands.
+# What ends a story here - the state gone for good - is told to every player of the world by card
+# .170, once a campaign, where the record is written (PD_story_end_tell, PD_telling.txt; the plan's
+# step 5), and the wait before it by card .171 to the players near (PD_state_wait_told).
+# NOT MEASURED, lines of probe round 20B (docs/M4-PLAN.md, "ROUND 20B's ARMS FOR THIS STEP"): a
+# WAR's annexation and what it leaves between annexer and state; capital and country_exists of
+# scope:target in on_annex; whether the two hooks fire for a peace and for a civil war; whether a
+# delayed on_action's trigger is asked at its firing; whether a civil war's winner takes the tag;
+# remove_core of a dead country's core; what a raised country keeps of its country modifiers; the
+# prince's seating; the truce laid by script.
+
+# The books' write (country scope: a country with the role; called by PD_state_books every month
+# and by the before-hook on_pd_state_annex_before, PD_on_actions.txt, one last time). It takes no
+# argument. WHOSE books: the handle's country - or this one, when no handle is written yet, or when
+# the handle's country is DEAD and this is another country with the role (a civil war's winner that
+# took the tag, the plan read's M7): then the handle MOVES and the story's locks are laid on the
+# new holder. While the handle's country lives, a second role-holder writes nothing. The hand is
+# only SET here: the monthly books alone take it away (PD_state_books), so that the hook's last
+# write cannot clear what the month's books saw - whether the war still stands in the before-hook
+# of a peace's annexation is not measured, and no raise undoes a war a player fought (the code
+# step's own choice, beyond the amended list, told to the author). The forms are round 20A's own
+# (the probe mod's pd_probe_events.txt, card 1011): set_global_variable = { name value = this } in
+# a country's scope and in capital ?= { }; a saved scope compared with a global
+# (scope:x = global_var:y); country_exists = global_var:y behind the global's own test.
+PD_state_books_write = {
+	save_scope_as = pd_alive_state
+	if = {
+		limit = {
+			NOT = {
+				has_global_variable = PD_state_handle
+			}
+		}
+		set_global_variable = {
+			name = PD_state_handle
+			value = this
+		}
+	}
+	else_if = {
+		limit = {
+			NOT = {
+				scope:pd_alive_state = global_var:PD_state_handle
+			}
+			NOT = {
+				country_exists = global_var:PD_state_handle
+			}
+		}
+		set_global_variable = {
+			name = PD_state_handle
+			value = this
+		}
+		PD_state_story_locks_again = yes
+	}
+	if = {
+		limit = {
+			scope:pd_alive_state = global_var:PD_state_handle
+		}
+		capital ?= {
+			set_global_variable = {
+				name = PD_state_capital
+				value = this
+			}
+		}
+		if = {
+			limit = {
+				PD_state_under_a_players_hand = yes
+			}
+			set_global_variable = {
+				name = PD_state_hand_now
+				value = yes
+			}
+		}
+	}
+}
+
+# The books of a living state (country scope: a country with the role, monthly, FIRST in
+# on_pd_protection_pulse - for a player's state too; and at once after a raise). Under the
+# settlements rule: the write above; then, for the handle's own country, the hand's flag leaves
+# when no hand lies - the one thing the books remove - and the count of missing months is cleared
+# (the state lives). It takes no argument.
+PD_state_books = {
+	if = {
+		limit = {
+			has_game_rule = PD_brandenburg_rise_auto_conquest_yes
+		}
+		PD_state_books_write = yes
+		if = {
+			limit = {
+				scope:pd_alive_state = global_var:PD_state_handle
+			}
+			if = {
+				limit = {
+					has_global_variable = PD_state_hand_now
+					NOT = {
+						PD_state_under_a_players_hand = yes
+					}
+				}
+				remove_global_variable = PD_state_hand_now
+			}
+			if = {
+				limit = {
+					has_global_variable = PD_state_missing_months
+				}
+				remove_global_variable = PD_state_missing_months
+			}
+		}
+	}
+}
+
+# The story's locks laid again (country scope: the state - after a raise, and when the handle
+# moves; the plan read's M3: a raised country may come back without its country modifiers, and
+# then no war lock, no veto and no alliance lock stand for the rest of the stage). Each of the
+# three grants under ITS OWN grant's conditions, in its own grant's form:
+#   - PD_prussia_preparing_for_ascension - Stage 2's on_start, for an AI (the_prussian_ascension.txt):
+#     while that stage runs;
+#   - PD_preparing_for_blood_and_iron - Stage 2's victory, for an AI with Stage 3 on
+#     (PD_ascension_victory_effect, PD_scripted_effects.txt) - and PD_the_german_question - the
+#     Confederation's founding, a player and an AI alike (PD_ascension_ngc_founding): between that
+#     founding and Blood and Iron's end, read by the global the founding sets and Blood and Iron's
+#     on_ended removes (blood_and_iron_active). The code review's L-2: the war lock's own grant
+#     stands some days earlier, at the victory, and nothing marks those days - a state raised
+#     between the victory and .205's answer gets no lock laid again (recorded; .205's own fate
+#     at a death is a line of probe round 20B).
+# mode = replace, so a country that kept them carries each once. Stage 1's lock is granted monthly
+# by on_pd_ai_aids_pulse (PD_on_actions.txt) and needs no grant here. The Historical setting's
+# dated modifiers are NOT laid again: recorded. Stage 2's arm also asks the global Stage 2's on_ended
+# removes AFTER its sweep (M5 step 2's mends, their code review's finding 4): a call on the stage's
+# last day lays nothing the sweep would leave for good, whichever of its three callers makes it.
+PD_state_story_locks_again = {
+	if = {
+		limit = {
+			is_ai = yes
+			has_global_variable = prussian_ascension_active
+			is_situation_active = situation:the_prussian_ascension
+		}
+		add_country_modifier = {
+			modifier = PD_prussia_preparing_for_ascension
+			years = -1
+			mode = replace
+		}
+	}
+	if = {
+		limit = {
+			has_global_variable = blood_and_iron_active
+		}
+		if = {
+			limit = {
+				is_ai = yes
+				NOT = {
+					has_game_rule = PD_blood_and_iron_mechanic_disabled
+				}
+			}
+			add_country_modifier = {
+				modifier = PD_preparing_for_blood_and_iron
+				days = -1
+				mode = replace
+			}
+		}
+		add_country_modifier = {
+			modifier = PD_the_german_question
+			years = -1
+			mode = replace
+		}
+	}
+}
+
+# The state kept free (country scope: the Hohenzollern state, monthly - on_pd_protection_pulse,
+# BEFORE the seat: a subject cannot be given one; the edit list's A4). Under PD_state_free_for
+# (PD_roles.txt) the tie is cut with the last resort's own two lines - the state saved, then its
+# overlord's cancel_subject (PD_ambition_crown_last_resort above; effects.log:721) - and READ AFTER
+# by is_subject = no: then card .168, else nothing, and the next month asks again. A fiefdom or a
+# dominion so freed gets a new ruler: a generated man in round 20A (E-C, Inowroclaw); in round
+# 20B's launch 1 (A6) a man of the state's own house at once - another man than its ruler before
+# the tie (the save's two ruler terms; why, no run shows). So the house is counted owed
+# (PD_state_house_owed, value 2): PD_state_house_returns below lowers the count in the cut's own
+# pulse - it runs after this effect - and at the NEXT pulse seats a prince only where no man of
+# the house reigns and the chain's own row has not seated its man first. By the same launch's
+# measurement a vassal STATE kept its own ruler when its tie was cut.
+# PD's own script makes the state no one's subject (read at the build: every make_subject_of of the
+# mod has another country as its subject), so no tie of PD's own is cut. It takes no argument.
+PD_state_kept_free = {
+	# player-safe: only under PD_state_free_for - an AI Hohenzollern state on no player's side, no player above it or in its union, whose overlord passes the same tests (an AI on no player's side, no player above it or in its union), and neither of the two in a war a player's side fights in; a player overlord's tie is never cut, and a player's state is never touched.
+	# news: .168 to the players among the former overlord's neighbours, those who hold land in the north German region and those among the Empire's members - once the tie reads cut.
+	if = {
+		limit = {
+			PD_state_free_for = yes
+		}
+		save_scope_as = pd_free_state
+		clear_saved_scope = pd_free_overlord
+		# The code review's L-3: a subject that takes its overlord's ruler (a fiefdom, a dominion)
+		# comes out of the cut under a generated man, and after the chain's last row no row
+		# would ever seat the house again - so the house is owed, as after a raise.
+		if = {
+			limit = {
+				PD_s1_takes_overlords_ruler = yes
+			}
+			set_local_variable = {
+				name = pd_free_took_ruler
+				value = 1
+			}
+		}
+		overlord ?= {
+			save_scope_as = pd_free_overlord
+			every_neighbor_country = {
+				limit = {
+					is_ai = no
+					NOT = {
+						is_in_list = pd_alive_neighbours
+					}
+				}
+				add_to_list = pd_alive_neighbours
+			}
+			cancel_subject = scope:pd_free_state
+		}
+		if = {
+			limit = {
+				is_subject = no
+				exists = scope:pd_free_overlord
+			}
+			if = {
+				limit = {
+					has_local_variable = pd_free_took_ruler
+				}
+				set_variable = {
+					name = PD_state_house_owed
+					value = 2
+				}
+			}
+			every_country = {
+				limit = {
+					is_ai = no
+					PD_state_alive_near = yes
+				}
+				trigger_event_non_silently = pd_brandenburg.168
+			}
+		}
+		if = {
+			limit = {
+				has_local_variable = pd_free_took_ruler
+			}
+			remove_local_variable = pd_free_took_ruler
+		}
+	}
+}
+
+# The house returns (country scope: the Hohenzollern state, monthly - on_pd_protection_pulse; ROOT
+# IS THE STATE, as in every effect of the elector chain it calls; the author's decision 2). A
+# raise leaves a generated man on the throne (round 20A, E-R). The raise sets PD_state_house_owed
+# to 2; this effect lowers it at the first pulse after the raise and ACTS at the second - never in
+# the raise's own execution, and never on its day (a ruler seated in the execution that raised his
+# country is not measured on 1.4.9: the plan read's M2). From the elector chain's first row, while
+# the chain's own gate holds (PD_elector_state_takes_a_ruler: no fiefdom's throne, no player's
+# side) and the house does not reign - the chain's own test, PD_elector_house_reigns, which reads
+# the heir under a regent (the code review's L-5: the ruler-only test would seat a prince over a
+# Hohenzollern minor); the chain's pulse runs before this one and may have seated a
+# row's man - a prince of the Nuremberg house is created (vanilla's form:
+# decisions/flavor_decisions_tle.txt:24-32 - culture, religion, estate, female = no, dynasty,
+# save_scope_as; the chain's create for the name, age and create_in_limbo), a Heinrich: no king of
+# the chain bears that name. Until 2026-12-23 the engine named him, and probe s12's prince was a
+# Wilhelm - history's Wilhelm I would have been the second. He is seated by the chain's own
+# seating, burial and news. NOT the old ruler: a man at another court may be a player's heir
+# or courtier. Before 1415 the generated man stays - the house had not come. No argument.
+# THE SEATING IS PD_elector_seat since 2026-12-23, when the chain's pulse began to owe the state a
+# prince in any month the house does not reign (PD_on_actions.txt, "THE THRONE KEPT BETWEEN THE
+# ROWS"), the years of the union of 1618 among them: that one keeps a union the state leads as its
+# senior partner and seats the man on its other thrones too, as a row's man; the plain seating this
+# effect used until then (PD_elector_seat_first) would have taken the state out of
+# Brandenburg-Prussia, and Wehlau and the crown with it. A raised or a freed state leads no union:
+# its seating stays plain.
+PD_state_house_returns = {
+	# player-safe: an AI state alone, behind the elector chain's own gate PD_elector_state_takes_a_ruler (never on a player's side, never where a player is in its union or wed into it, never a throne that is its overlord's); the seating is the chain's own PD_elector_seat, which carries its note.
+	# news: pd_elector.100 from PD_elector_tell, to the deciding player of every other country whose throne the seating changed.
+	if = {
+		limit = {
+			has_variable = PD_state_house_owed
+		}
+		if = {
+			limit = {
+				var:PD_state_house_owed > 1
+			}
+			change_variable = {
+				name = PD_state_house_owed
+				subtract = 1
+			}
+		}
+		else = {
+			remove_variable = PD_state_house_owed
+			if = {
+				limit = {
+					is_ai = yes
+					PD_reached_ruler_frederick_i = yes
+					PD_elector_state_takes_a_ruler = yes
+					NOT = {
+						PD_elector_house_reigns = yes
+					}
+				}
+				clear_saved_scope = pd_elector
+				hidden_effect = {
+					create_character = {
+						first_name = name_henry
+						dynasty = dynasty:hohenzollern_nurnberg_dynasty
+						culture = root.culture
+						religion = root.religion
+						estate = estate_type:nobles_estate
+						female = no
+						age = 30
+						save_scope_as = pd_elector
+						create_in_limbo = yes
+					}
+				}
+				if = {
+					limit = {
+						exists = scope:pd_elector
+					}
+					PD_elector_seat = yes
+					PD_elector_bury = yes
+					PD_elector_tell = yes
+				}
+			}
+		}
+	}
+}
+
+# The state raised again (country scope: THE GIVER - the owner of the dead state's last capital;
+# called by on_pd_state_raise_pulse every month and by on_pd_state_raise_hook a day after an
+# annexation, PD_on_actions.txt; the edit list's A5 as the plan read amended it). No argument.
+#   (a) NOTHING unless the raise is due here (PD_state_raise_due, PD_roles.txt: the rule, the state
+#       not gone for good, its handle written and DEAD, this country the owner of its last capital)
+#       and NO country fills the role - a raise aimed at a living country moves land (E-LV);
+#   (b) GONE FOR GOOD AT ONCE where a player's hand stood at the state's last books (it was a
+#       player's, on a player's side, or a player's side was at war with it), or this giver fails
+#       PD_s1_line_protected - a player's side holds the capital: no restore undoes a war a player
+#       fought, and nothing is taken from a player;
+#   (c) WAITS - the monthly caller counts the month - unless the giver gives (PD_state_raise_gives:
+#       a real state, no rebel, in no war a player's side fights in, its own capital not among the
+#       ground, some of the ground in its hands);
+#   (d) THE RAISE, round 20A's two lines in the giver's scope (the probe mod's card 1011): the
+#       state's core on every location of the ground the giver owns, then
+#       create_country_from_cores_in_our_locations. The engine returns EVERY location the giver
+#       owns that is a core of the state (KB scope.create-country-from-cores-returns-every-core-we-hold),
+#       so the state's cores come OFF everything else the giver owns first - vanilla's own strip,
+#       from outside the gone tag (situations/rise_of_the_ottomans.txt:64-68; is_core_of,
+#       remove_core) - and the state's own old conquests do not come back (the plan's G4);
+#   (e) READ AFTER by country_exists. Raised: a location the state now owns OUTSIDE the ground goes
+#       straight back to the giver (the net behind the strip, whose reach on a dead country's
+#       cores is a line of round 20B; what a player's side took carries the forfeit mark and is no
+#       ground); the story's locks are laid again; the house is owed; the books are written at
+#       once; the giver and the state get a five-year truce, both ways (add_truce_with:
+#       effects.log:599, the_blood_and_iron.txt's own line); card .167.
+# The saved scopes are cleared before they are saved (KB
+# situations.an-iterated-picker-clears-its-scope-before-it-picks).
+PD_state_raise_again = {
+	# player-safe: only for a state on which no player's hand lay at its last books (PD_state_hand_now: not a player's, not on a player's side, no player's side at war with it), and only on the land of a giver that passes PD_s1_line_protected - an AI on no player's side, no player above it or in its union - and stands in no war a player's side fights in (PD_state_raise_gives); a player's side that holds the last capital ends the story instead; the ground is home ground the state held at its last books, never a location with the forfeit mark (what a player's side took); the giver's own capital never moves; what goes back goes to the giver it came from a moment before.
+	# news: .167 to the players among the giver's neighbours, those who hold land in the north German region and those among the Empire's members - once the state reads alive.
+	if = {
+		limit = {
+			PD_state_raise_due = yes
+			NOT = {
+				any_country = {
+					PD_role_hohenzollern_state = yes
+				}
+			}
+		}
+		clear_saved_scope = pd_raise_giver
+		clear_saved_scope = pd_raised_state
+		save_scope_as = pd_raise_giver
+		# (b) Gone for good at once.
+		if = {
+			limit = {
+				OR = {
+					has_global_variable = PD_state_hand_now
+					NOT = {
+						PD_s1_line_protected = yes
+					}
+				}
+			}
+			set_global_variable = {
+				name = PD_state_gone_for_good
+				value = yes
+			}
+			# The plan's step 5: the story's end told, to every player of the world, once a
+			# campaign (PD_story_end_tell, PD_telling.txt) - in a gap between two stages the
+			# only word there is.
+			PD_story_end_tell = { KIND = gone }
+		}
+		# (c) Else the giver gives, or the raise waits.
+		else_if = {
+			limit = {
+				PD_state_raise_gives = yes
+			}
+			# (d) The raise, on the ground alone.
+			every_owned_location = {
+				limit = {
+					PD_state_raise_ground = yes
+				}
+				add_core = global_var:PD_state_handle
+			}
+			every_owned_location = {
+				limit = {
+					NOT = {
+						PD_state_raise_ground = yes
+					}
+					is_core_of = global_var:PD_state_handle
+				}
+				remove_core = global_var:PD_state_handle
+			}
+			create_country_from_cores_in_our_locations = global_var:PD_state_handle
+			# (e) Read after.
+			if = {
+				limit = {
+					country_exists = global_var:PD_state_handle
+				}
+				global_var:PD_state_handle = {
+					save_scope_as = pd_raised_state
+					every_owned_location = {
+						limit = {
+							NOT = {
+								PD_state_raise_ground = yes
+							}
+						}
+						change_location_owner = scope:pd_raise_giver
+					}
+					PD_state_story_locks_again = yes
+					set_variable = {
+						name = PD_state_house_owed
+						value = 2
+					}
+					# The author's word of 2026-11-30 (the code review's M-2): for five years NO AI
+					# court's war planner picks the raised state, whatever the year - the veto
+					# reads this mark (ai_scripted_expansion_score/PD_expansion_scores.txt). The
+					# truce below binds the giver alone. A country's timed variable counts down;
+					# the form is the elector chain's pulse's own (PD_on_actions.txt,
+					# regency_council_declined: name and years).
+					set_variable = {
+						name = PD_state_spared
+						years = 5
+					}
+					PD_state_books = yes
+				}
+				add_truce_with = {
+					target = scope:pd_raised_state
+					years = 5
+					mutual = yes
+				}
+				every_neighbor_country = {
+					limit = {
+						is_ai = no
+						NOT = {
+							is_in_list = pd_alive_neighbours
+						}
+					}
+					add_to_list = pd_alive_neighbours
+				}
+				every_country = {
+					limit = {
+						is_ai = no
+						PD_state_alive_near = yes
+					}
+					trigger_event_non_silently = pd_brandenburg.167
+				}
+			}
+		}
+	}
+}
+
+# A month the state stayed dead (country scope: the giver; on_pd_state_raise_pulse alone, after
+# PD_state_raise_again - the hook's call a day after an annexation never counts: the plan read's
+# note, months and not runs). While the raise is still due here and no country fills the role, the
+# global PD_state_missing_months takes one more; at TWELVE the state is gone for good, whoever
+# annexed it (the author's decision 3: no stage idles for ever). The books of a living state clear
+# the count. change_global_variable: effects.log:880, the open doors' own verb (PD_on_actions.txt)
+# and round 20A's add = 1; global_var:X >= N: the open doors' comparison. No argument.
+PD_state_raise_counted = {
+	if = {
+		limit = {
+			PD_state_raise_due = yes
+			NOT = {
+				any_country = {
+					PD_role_hohenzollern_state = yes
+				}
+			}
+		}
+		if = {
+			limit = {
+				NOT = {
+					has_global_variable = PD_state_missing_months
+				}
+			}
+			set_global_variable = {
+				name = PD_state_missing_months
+				value = 0
+			}
+		}
+		change_global_variable = {
+			name = PD_state_missing_months
+			add = 1
+		}
+		# The plan's step 5 (the code review's M-4): the first counted month tells the players
+		# near why the story stands still, and by which year it ends (PD_state_wait_told,
+		# PD_telling.txt - card .171); the twelfth tells every player of the world that it has
+		# ended (PD_story_end_tell - card .170, once a campaign).
+		if = {
+			limit = {
+				global_var:PD_state_missing_months = 1
+			}
+			PD_state_wait_told = yes
+		}
+		if = {
+			limit = {
+				global_var:PD_state_missing_months >= 12
+			}
+			set_global_variable = {
+				name = PD_state_gone_for_good
+				value = yes
+			}
+			PD_story_end_tell = { KIND = gone }
+		}
+	}
+}

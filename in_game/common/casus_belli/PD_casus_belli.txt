@@ -1,60 +1,4 @@
-﻿cb_PD_prussian_ambition = {
-	create_visible = {
-		always = no		# Sadece bizim situation kodumuzla otomatik verilecek
-	}
-	create_enabled = {
-		always = no
-	}
-	# AI'ın savaştan erken pes etmesini engeller
-	additional_war_enthusiasm_attacker = 1
-	war_goal_type = PD_war_goal_prussian_ambition
-	ai_will_do = {
-		add = {
-			desc = "BASE"
-			value = 100
-		}
-	}
-}
-
-# PHASE 2: SİLEZYA VE KUZEY HEDEFLERİ İÇİN CB
-cb_PD_prussian_ascension = {
-	create_visible = {
-		always = no
-	}
-	create_enabled = {
-		always = no
-	}
-	# AI asla barış masasına erken oturmasın, kanının son damlasına kadar savaşsın!
-	additional_war_enthusiasm_attacker = 1
-	war_goal_type = PD_war_goal_prussian_ascension
-	ai_will_do = {
-		add = {
-			desc = "BASE"
-			value = 100
-		}
-	}
-}
-
-# PHASE 3: KARDEŞLER SAVAŞI (BOSS FIGHT) İÇİN CB
-cb_PD_hegemony = {
-	create_visible = {
-		always = no
-	}
-	create_enabled = {
-		always = no
-	}
-	# BU BİR ÖLÜM KALIM SAVAŞI! AI asla pes etmez! (Değeri 3.00 yaptık)
-	additional_war_enthusiasm_attacker = 3
-	war_goal_type = PD_war_goal_prussian_hegemony
-	ai_will_do = {
-		add = {
-			desc = "BASE"
-			value = 200
-		}
-	}
-}
-
-# BLOOD AND IRON SAVASI ICIN FRANSANIN NGC'YE ACTIGI CB
+﻿# BLOOD AND IRON SAVASI ICIN FRANSANIN NGC'YE ACTIGI CB
 cb_PD_blood_and_iron = {
 	create_visible = {
 		always = no
@@ -71,6 +15,367 @@ cb_PD_blood_and_iron = {
 		add = {
 			desc = "BASE"
 			value = 500
+		}
+	}
+}
+
+# STAGE 2 (6.0.0, M3.3): THE SILESIAN WAR. Granted by nothing: the Ascension's
+# pd_brandenburg.230 declares it by script. Its goal takes only Silesia's 1742
+# footprint, the ground the Peace of Breslau cedes.
+cb_PD_silesia = {
+	create_visible = {
+		always = no
+	}
+	create_enabled = {
+		always = no
+	}
+	additional_war_enthusiasm_attacker = 1
+	war_goal_type = PD_war_goal_silesia
+	# An AI loser hands the footprint over first (KB
+	# wars.ai-cede-desire-is-how-a-cb-buys-a-city; vanilla
+	# casus_belli/crusade_cb.txt:21).
+	ai_cede_location_desire = {
+		add = {
+			if = {
+				limit = {
+					scope:location = {
+						PD_in_footprint = { GEO = PD_geo_silesia_1742 }
+					}
+				}
+				add = 100
+			}
+		}
+	}
+	ai_will_do = {
+		add = {
+			desc = "BASE"
+			value = 100
+		}
+	}
+}
+
+# STAGE 2 (6.0.0, M3.4): THE FIRST PARTITION BY FORCE. Granted only by a
+# holder's refusal of the treaty (pd_brandenburg.234.b, ten years); its goal
+# takes only the partition's footprint, the ground its treaty cedes.
+cb_PD_partition_1772 = {
+	create_visible = {
+		always = no
+	}
+	create_enabled = {
+		always = no
+	}
+	additional_war_enthusiasm_attacker = 1
+	war_goal_type = PD_war_goal_partition_1772
+	# An AI loser hands the footprint over first (vanilla casus_belli/crusade_cb.txt:21).
+	ai_cede_location_desire = {
+		add = {
+			if = {
+				limit = {
+					scope:location = {
+						PD_in_footprint = { GEO = PD_geo_partition_1772 }
+					}
+				}
+				add = 100
+			}
+		}
+	}
+	ai_will_do = {
+		add = {
+			desc = "BASE"
+			value = 100
+		}
+	}
+}
+
+# STAGE 2 (6.0.0, M3.4): THE SECOND PARTITION BY FORCE. Granted only by a
+# holder's refusal of the treaty (pd_brandenburg.236.b, ten years); its goal
+# takes only the partition's footprint, the ground its treaty cedes.
+cb_PD_partition_1793 = {
+	create_visible = {
+		always = no
+	}
+	create_enabled = {
+		always = no
+	}
+	additional_war_enthusiasm_attacker = 1
+	war_goal_type = PD_war_goal_partition_1793
+	# An AI loser hands the footprint over first (vanilla casus_belli/crusade_cb.txt:21).
+	ai_cede_location_desire = {
+		add = {
+			if = {
+				limit = {
+					scope:location = {
+						PD_in_footprint = { GEO = PD_geo_partition_1793 }
+					}
+				}
+				add = 100
+			}
+		}
+	}
+	ai_will_do = {
+		add = {
+			desc = "BASE"
+			value = 100
+		}
+	}
+}
+
+# STAGE 2 (6.0.0, M3.7): THE WAR OVER SCHLESWIG-HOLSTEIN. Granted by nothing:
+# the Ascension's pd_brandenburg.246 declares it by script. Its goal takes only
+# Schleswig, Holstein and Lauenburg, the ground the Peace of Vienna cedes.
+cb_PD_schleswig_holstein = {
+	create_visible = {
+		always = no
+	}
+	create_enabled = {
+		always = no
+	}
+	additional_war_enthusiasm_attacker = 1
+	war_goal_type = PD_war_goal_schleswig_holstein
+	# An AI loser hands the footprint over first (vanilla casus_belli/crusade_cb.txt:21).
+	ai_cede_location_desire = {
+		add = {
+			if = {
+				limit = {
+					scope:location = {
+						PD_in_footprint = { GEO = PD_geo_schleswig_holstein }
+					}
+				}
+				add = 100
+			}
+		}
+	}
+	ai_will_do = {
+		add = {
+			desc = "BASE"
+			value = 100
+		}
+	}
+}
+
+# STAGE 2 (6.0.0, M3.8): THE WAR OF 1866. Granted by nothing: the Ascension's
+# pd_brandenburg.250 declares it by script on the opponent (the Emperor role).
+# Its goal takes only the ground Prague's terms read - since M4.13 (F6) history's ground of
+# 1866 (PD_geo_annex_1866), no longer the whole North German ground.
+cb_PD_war_1866 = {
+	create_visible = {
+		always = no
+	}
+	create_enabled = {
+		always = no
+	}
+	additional_war_enthusiasm_attacker = 1
+	war_goal_type = PD_war_goal_war_1866
+	# An AI loser hands the ground of 1866 over first (vanilla casus_belli/crusade_cb.txt:21).
+	ai_cede_location_desire = {
+		add = {
+			if = {
+				limit = {
+					scope:location = {
+						PD_in_footprint = { GEO = PD_geo_annex_1866 }
+					}
+				}
+				add = 100
+			}
+		}
+	}
+	ai_will_do = {
+		add = {
+			desc = "BASE"
+			value = 100
+		}
+	}
+}
+
+# STAGE 1 (6.0.0, M4.3): THE NEUMARK BY FORCE. Granted only by a holder's
+# refusal to sell (pd_brandenburg.122.b, ten years); its goal takes only the
+# Neumark's footprint, the ground its treaty cedes - the partitions' set
+# (cb_PD_partition_1772 above).
+cb_PD_neumark = {
+	create_visible = {
+		always = no
+	}
+	create_enabled = {
+		always = no
+	}
+	additional_war_enthusiasm_attacker = 1
+	war_goal_type = PD_war_goal_neumark
+	ai_cede_location_desire = {
+		add = {
+			if = {
+				limit = {
+					scope:location = {
+						PD_in_footprint = { GEO = PD_geo_neumark_1455 }
+					}
+				}
+				add = 100
+			}
+		}
+	}
+	ai_will_do = {
+		add = {
+			desc = "BASE"
+			value = 100
+		}
+	}
+}
+
+# STAGE 1 (6.0.0, M4.5): THE JUELICH CLAIM. Granted only by a holder's refusal
+# of Xanten's terms (pd_brandenburg.135.b, ten years); its goal takes only the
+# Xanten footprint, the ground its treaty cedes (cb_PD_neumark's form).
+cb_PD_xanten = {
+	create_visible = {
+		always = no
+	}
+	create_enabled = {
+		always = no
+	}
+	additional_war_enthusiasm_attacker = 1
+	war_goal_type = PD_war_goal_xanten
+	ai_cede_location_desire = {
+		add = {
+			if = {
+				limit = {
+					scope:location = {
+						PD_in_footprint = { GEO = PD_geo_xanten_1614 }
+					}
+				}
+				add = 100
+			}
+		}
+	}
+	ai_will_do = {
+		add = {
+			desc = "BASE"
+			value = 100
+		}
+	}
+}
+
+# STAGE 1 (6.0.0, M4.6): THE PEACE OF STOCKHOLM. Granted only by a holder's refusal of the
+# beat's terms (pd_brandenburg.154.b, ten years); its goal takes only the
+# footprint (PD_geo_stockholm_1720), the ground its treaty cedes (cb_PD_xanten's form).
+cb_PD_stockholm = {
+	create_visible = {
+		always = no
+	}
+	create_enabled = {
+		always = no
+	}
+	additional_war_enthusiasm_attacker = 1
+	war_goal_type = PD_war_goal_stockholm
+	ai_cede_location_desire = {
+		add = {
+			if = {
+				limit = {
+					scope:location = {
+						PD_in_footprint = { GEO = PD_geo_stockholm_1720 }
+					}
+				}
+				add = 100
+			}
+		}
+	}
+	ai_will_do = {
+		add = {
+			desc = "BASE"
+			value = 100
+		}
+	}
+}
+
+# STAGE 1 (6.0.0, M4.6): THE PEACE OF WESTPHALIA. Granted only by a holder's refusal of the
+# beat's terms (pd_brandenburg.145.b, ten years); its goal takes only the
+# footprint (PD_geo_westphalia_1648), the ground its treaty cedes (cb_PD_xanten's form).
+cb_PD_westphalia = {
+	create_visible = {
+		always = no
+	}
+	create_enabled = {
+		always = no
+	}
+	additional_war_enthusiasm_attacker = 1
+	war_goal_type = PD_war_goal_westphalia
+	ai_cede_location_desire = {
+		add = {
+			if = {
+				limit = {
+					scope:location = {
+						PD_in_footprint = { GEO = PD_geo_westphalia_1648 }
+					}
+				}
+				add = 100
+			}
+		}
+	}
+	ai_will_do = {
+		add = {
+			desc = "BASE"
+			value = 100
+		}
+	}
+}
+
+# STAGE 1 (6.0.0, M4.6): THE PEACE OF SAINT-GERMAIN. Granted only by a holder's refusal of the
+# beat's terms (pd_brandenburg.148.b, ten years); its goal takes only the
+# footprint (PD_geo_saint_germain_1679), the ground its treaty cedes (cb_PD_xanten's form).
+cb_PD_saint_germain = {
+	create_visible = {
+		always = no
+	}
+	create_enabled = {
+		always = no
+	}
+	additional_war_enthusiasm_attacker = 1
+	war_goal_type = PD_war_goal_saint_germain
+	ai_cede_location_desire = {
+		add = {
+			if = {
+				limit = {
+					scope:location = {
+						PD_in_footprint = { GEO = PD_geo_saint_germain_1679 }
+					}
+				}
+				add = 100
+			}
+		}
+	}
+	ai_will_do = {
+		add = {
+			desc = "BASE"
+			value = 100
+		}
+	}
+}
+
+# STAGE 1 (6.0.0, M4.6): MAGDEBURG FALLS TO BRANDENBURG. Granted only by a holder's refusal of the
+# beat's terms (pd_brandenburg.151.b, ten years); its goal takes only the
+# footprint (PD_geo_magdeburg_1680), the ground its treaty cedes (cb_PD_xanten's form).
+cb_PD_magdeburg = {
+	create_visible = {
+		always = no
+	}
+	create_enabled = {
+		always = no
+	}
+	additional_war_enthusiasm_attacker = 1
+	war_goal_type = PD_war_goal_magdeburg
+	ai_cede_location_desire = {
+		add = {
+			if = {
+				limit = {
+					scope:location = {
+						PD_in_footprint = { GEO = PD_geo_magdeburg_1680 }
+					}
+				}
+				add = 100
+			}
+		}
+	}
+	ai_will_do = {
+		add = {
+			desc = "BASE"
+			value = 100
 		}
 	}
 }

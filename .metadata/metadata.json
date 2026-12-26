@@ -1,9 +1,9 @@
 ﻿{
 	"name":	"The Prussian Destiny",
 	"id":	"prussiandestiny",
-	"version":	"5.1.1",
+	"version":	"6.0.0",
 	"supported_game_version":	"1.4.X",
-	"short_description":	"Allows Brandenburg to rapidly form Prussia and consume historical territories via configurable game rules.",
+	"short_description":	"Brandenburg's road to a German Empire, by inheritance, purchase and treaty, and by war where those fail. Play it yourself, or play anyone else and watch an AI Prussia walk it.",
 	"tags":	["Diplomacy", "Events", "Gameplay", "Historical", "Military", "Overhaul"],
 	"relationships":	[],
 	"game_custom_data":	{

@@ -1,22 +1,412 @@
-﻿monthly_country_pulse = {
+﻿# PD is loaded: the global variable the_prussian_destiny_mod. REAI (Rational
+# Empire AI) reads it with has_global_variable and leaves the German lands'
+# historical seats to PD's chambers, so the two mods never seat a body twice.
+# Set at a new game (on_game_start: vanilla declares it in
+# on_action/ai_personalities_setup.txt:9 and every mod's list joins it), and
+# by a monthly pulse for a campaign PD joined or was updated in, where
+# on_game_start never runs again (KB
+# events.a-one-shot-init-is-lost-when-a-mod-joins-a-running-campaign).
+on_game_start = {
+	on_actions = {
+		on_pd_loaded_flag
+	}
+}
+
+# PD_campaign_version (6.0.0, release step 10): the campaign BEGAN with this version. The monthly twin below never writes it:
+# a campaign without it was begun on 5.x, or before PD was there, and the welcome window (in_game/gui/PD_welcome.gui) opens on
+# the page that says so. A number, for a later version to compare.
+on_pd_loaded_flag = {
+	effect = {
+		set_global_variable = the_prussian_destiny_mod
+		set_global_variable = { name = PD_campaign_version value = 600 }
+	}
+}
+
+# The same, monthly, only while the variable is missing: one global check a
+# country a month, nothing once it is set.
+on_pd_loaded_flag_pulse = {
+	trigger = {
+		NOT = { has_global_variable = the_prussian_destiny_mod }
+	}
+	effect = {
+		set_global_variable = the_prussian_destiny_mod
+	}
+}
+
+monthly_country_pulse = {
 	on_actions = {
 		on_brandenburg_situation_1_pulse
 		on_brandenburg_situation_2_pulse
+		on_pd_provincial_chambers_pulse
+		on_pd_stage1_governments_pulse
+		on_pd_elector_chain_pulse
+		on_pd_loaded_flag_pulse
+		on_pd_stage1_modifiers_backstop_pulse
+		on_pd_frederician_army_end_pulse
+		on_pd_protection_pulse
+		on_pd_ai_aids_pulse
+		on_pd_state_raise_pulse
 		# pd_alliance_performance_cache		# Yeni eklediğimiz performans kurtarıcı
+	}
+}
+
+# THE AI's AIDS, VISIBLE - three, and a fourth since 2026-12-25, the Citizen's First Duty (6.0.0, M5 step 2; docs/M4-PLAN.md, the "M5 STEP 2 - ..." blocks;
+# his word of 2026-12-09, the form (b)). The Crown's Provinces, Inheritance Before the Sword and the
+# Defence of the Mark were auto modifiers until this step - nothing granted, nothing stranded, and
+# no entry of the country's own modifier list. They are static modifiers now
+# (main_menu/common/static_modifiers/PD_modifiers.txt), and this pulse grants each for good in the
+# month its condition holds and removes it in the month the condition fails. Each condition is
+# the auto block's potential_trigger COPIED WHOLE, so the removal is the grant's own condition
+# read the other way - no negation of it written anywhere, the shape that stranded 5.x's grants
+# twice. A wearer is always visited: the trigger reads has_country_modifier for each beside
+# the role, so a country that left the role is swept by the else in the month after. Each twin
+# is one `if` with its `else_if`; the inner `if` grants only what is not worn already, so a
+# month's pass changes nothing on a country whose state stays the same. verify_pd.py's check "ai
+# aids" holds this pulse listed, each limit EXACTLY and every grant and removal counted.
+# Since M5 step 2's mends after probe m5s2 it also takes Stage 2's and Stage 3's war locks from a
+# country a player runs and lays them again on an AI state that should wear them (the last three
+# blocks below; its trigger visits their wearers too).
+# years = -1: vanilla's permanent grant (events/hre.txt:130); remove_country_modifier and
+# has_country_modifier: effects.log, triggers.log. trigger + effect: this file's own form.
+on_pd_ai_aids_pulse = {
+	trigger = {
+		OR = {
+			PD_role_hohenzollern_state = yes
+			has_country_modifier = PD_protagonist_keeps_its_land
+			has_country_modifier = PD_hohenzollern_keeps_the_peace
+			has_country_modifier = PD_defence_of_the_mark
+			has_country_modifier = PD_the_civil_peace
+			has_country_modifier = PD_prussia_preparing_for_ascension
+			has_country_modifier = PD_preparing_for_blood_and_iron
+		}
+	}
+	effect = {
+		# The Crown's Provinces: no subject carved out of the AI state's own land (M3.16, M4.5).
+		if = {
+			limit = {
+				is_ai = yes
+				PD_land_keeping_protagonist = yes
+				NOT = {
+					PD_s2_player_side = yes
+				}
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_country_modifier = PD_protagonist_keeps_its_land
+					}
+				}
+				add_country_modifier = {
+					modifier = PD_protagonist_keeps_its_land
+					years = -1
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				has_country_modifier = PD_protagonist_keeps_its_land
+			}
+			remove_country_modifier = PD_protagonist_keeps_its_land
+		}
+		# Inheritance Before the Sword: Stage 1's war lock and the AI's -500 in the election (M4.3, M4.9).
+		if = {
+			limit = {
+				is_ai = yes
+				PD_role_hohenzollern_state = yes
+				NOT = {
+					PD_s2_player_side = yes
+				}
+				PD_s1_lock_span = yes
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_country_modifier = PD_hohenzollern_keeps_the_peace
+					}
+				}
+				add_country_modifier = {
+					modifier = PD_hohenzollern_keeps_the_peace
+					years = -1
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				has_country_modifier = PD_hohenzollern_keeps_the_peace
+			}
+			remove_country_modifier = PD_hohenzollern_keeps_the_peace
+		}
+		# The Defence of the Mark: the Historical setting's aid to the locked AI (M4.8). The rule
+		# stands first, as it did in the auto modifier's potential.
+		if = {
+			limit = {
+				has_game_rule = BRA_buff_historical
+				is_ai = yes
+				PD_role_hohenzollern_state = yes
+				NOT = {
+					PD_s2_player_side = yes
+				}
+				PD_s1_lock_span = yes
+				PD_before_ascension_opens = yes
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_country_modifier = PD_defence_of_the_mark
+					}
+				}
+				add_country_modifier = {
+					modifier = PD_defence_of_the_mark
+					years = -1
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				has_country_modifier = PD_defence_of_the_mark
+			}
+			remove_country_modifier = PD_defence_of_the_mark
+		}
+		# The Citizen's First Duty (2026-12-25, his word): no civil war splits the AI state while the story runs.
+		# Two doors, both vanilla's own: the modifier's rebel growth for every ordinary rising, and the variable
+		# vanilla's revolution_disaster asks before it starts (has_blocked_disaster_trigger, scripted_triggers/
+		# country_triggers.txt:489; what block_disaster_temporarily_effect writes, scripted_effects/
+		# country_effects.txt:405) - a revolution makes its rebels by script and declares its war the same day,
+		# whatever the growth. LAID FOR TWO MONTHS AND LAID AGAIN EVERY MONTH, so it runs out by itself on each
+		# road off this limit (KB scope.a-timed-variable-set-again-restarts-its-count). NEVER WHILE A REVOLUTION RUNS: the same
+		# variable satisfies vanilla's end of it (revolution_disaster_end_trigger, disaster_triggers.txt:150-164), whose card tells it
+		# as crushed while its civil war goes on (the step's code review, MEDIUM-1; r6-real's save of 1867 holds one). NAMED
+		# LEFTOVERS: vanilla's own longer blocks (twenty years after a surrender) are cut to two months; a played revolutionary
+		# court that spreads its revolution at peace sees it not grow.
+		if = {
+			limit = {
+				PD_state_civil_peace = yes
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_country_modifier = PD_the_civil_peace
+					}
+				}
+				add_country_modifier = {
+					modifier = PD_the_civil_peace
+					years = -1
+				}
+			}
+			if = {
+				limit = {
+					NOT = {
+						any_active_disaster = {
+							disaster_type = disaster_type:revolution_disaster
+						}
+					}
+				}
+				set_variable = {
+					name = blocked_disaster_revolution_disaster
+					value = yes
+					days = 62
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				has_country_modifier = PD_the_civil_peace
+			}
+			remove_country_modifier = PD_the_civil_peace
+		}
+		# Stage 2's and Stage 3's war locks are the AI's alone (his word of 2026-12-09, probe m5s2's
+		# L1). Stage 2's on_start and Stage 2's victory grant them once, to an AI, and only each stage's
+		# on_ended takes them, so a player who took over an AI Prussia mid-stage kept them - no war of
+		# his own, -1000 in the imperial election. The month a player runs the country they go:
+		# `is_ai = no` alone, the grants' own `is_ai = yes` read the other way, so a player's AI-run
+		# vassal keeps them (his word O1 of 2026-12-04). The month an AI Hohenzollern state that should
+		# wear one does not - a country a player held and left - the effect that lays them after a raise
+		# lays them again under its own conditions (PD_protection.txt), each arm here asking "not worn"
+		# so that nothing worn is laid again. Stage 2's arm also asks the global Stage 2's on_ended
+		# removes AFTER its sweep (the plan read's finding 1): a pulse that runs after that sweep on the
+		# stage's last day lays nothing the sweep would leave for good.
+		if = {
+			limit = {
+				is_ai = no
+				has_country_modifier = PD_prussia_preparing_for_ascension
+			}
+			remove_country_modifier = PD_prussia_preparing_for_ascension
+		}
+		if = {
+			limit = {
+				is_ai = no
+				has_country_modifier = PD_preparing_for_blood_and_iron
+			}
+			remove_country_modifier = PD_preparing_for_blood_and_iron
+		}
+		if = {
+			limit = {
+				is_ai = yes
+				PD_role_hohenzollern_state = yes
+				OR = {
+					AND = {
+						has_global_variable = prussian_ascension_active
+						is_situation_active = situation:the_prussian_ascension
+						NOT = {
+							has_country_modifier = PD_prussia_preparing_for_ascension
+						}
+					}
+					AND = {
+						has_global_variable = blood_and_iron_active
+						NOT = {
+							has_game_rule = PD_blood_and_iron_mechanic_disabled
+						}
+						NOT = {
+							has_country_modifier = PD_preparing_for_blood_and_iron
+						}
+					}
+				}
+			}
+			PD_state_story_locks_again = yes
+		}
+	}
+}
+
+# The Frederician army ends at the kruemper row (6.0.0, M5 step 2, B5): the Canton System and the
+# Prussian drill, which .299 grants at Stage 2's opening under the Historical setting, were the
+# army of 1733-1806 - Jena ended it, and the Kruemper system and universal service of 1808-14 took
+# its place. Past the kruemper row (tools/date_table.py; on every pace after ascension_opens) any
+# country that still carries one loses it within the month, a second wearer too; .299 grants them
+# only before the row. The shape of on_pd_stage1_modifiers_backstop_pulse above: the date's test
+# first, the two has_country_modifier reads only after it.
+on_pd_frederician_army_end_pulse = {
+	trigger = {
+		PD_reached_kruemper = yes
+		OR = {
+			has_country_modifier = PD_canton_system
+			has_country_modifier = PD_fredericks_drill
+		}
+	}
+	effect = {
+		if = {
+			limit = {
+				has_country_modifier = PD_canton_system
+			}
+			remove_country_modifier = PD_canton_system
+		}
+		if = {
+			limit = {
+				has_country_modifier = PD_fredericks_drill
+			}
+			remove_country_modifier = PD_fredericks_drill
+		}
+	}
+}
+
+# Stage 1's modifiers end on Stage 2's date (6.0.0, M4.8, the plan's A1). The rule
+# BRA_prussian_buff_rule grants two static modifiers in Stage 1 with no end date -
+# PD_great_electors_army when the Westphalia beat opens, PD_king_in_prussia at the
+# crown - and pd_brandenburg.299 lifts them from the Prussia it opens Stage 2 for.
+# This is the removal that cannot be skipped: past the ascension_opens row any
+# country that still carries one loses it within the month - a second country that
+# had the tag BRA, a state that lost the tag PRU before Stage 2, a Stage 1 that
+# failed (KB situations.a-timed-modifier-removed-by-a-beat-needs-an-unconditional-backstop,
+# situations.a-permanent-country-modifier-is-stripped-by-a-world-sweep-not-by-a-seat-variable).
+# The date's test stands first: two rule reads and a date a country a month until
+# the row, the two has_country_modifier reads only after it. trigger + effect: this
+# file's own form (on_pd_loaded_flag_pulse above).
+on_pd_stage1_modifiers_backstop_pulse = {
+	trigger = {
+		PD_reached_ascension_opens = yes
+		OR = {
+			has_country_modifier = PD_great_electors_army
+			has_country_modifier = PD_king_in_prussia
+		}
+	}
+	effect = {
+		if = {
+			limit = {
+				has_country_modifier = PD_great_electors_army
+			}
+			remove_country_modifier = PD_great_electors_army
+		}
+		if = {
+			limit = {
+				has_country_modifier = PD_king_in_prussia
+			}
+			remove_country_modifier = PD_king_in_prussia
+		}
 	}
 }
 
 yearly_country_pulse = {
 	on_actions = {
-		on_brandenburg_manpower_pulse
-		on_brandenburg_construct_army_pulse
+		on_pd_reich_open_door_pulse
+		on_pd_ngc_open_door_pulse
+	}
+}
+
+# The Reich's open door (6.0.0, M2 re-test 2026-11-02): for ten years after
+# Versailles, an AI German state left out because it fought a war of its own
+# joins as a Federal Member once it is at peace. A player's state was offered
+# membership at Versailles and again at Frankfurt; this is the AI's net. The
+# door closes after ten years, so a state that later wins its freedom keeps it.
+# Versailles (.306) sets the count. trigger + effect: vanilla
+# country_monthly.txt (on_fraticide_underage_succession_waiting);
+# change_global_variable: effects.log:880; global_var:X = N: vanilla
+# situations/guelphs_and_ghibellines.txt:345.
+on_pd_reich_open_door_pulse = {
+	# player-safe: an independent AI only (PD_bi_member_candidate: is_subject = no, and is_ai = yes).
+	# news: pd_brandenburg.317 to the players among the German power and the German courts, per joiner.
+	# Only the count: Blood and Iron's on_ended removes german_empire_formed
+	# when the stage closes at the peace, and the door must outlive it.
+	trigger = {
+		has_global_variable = PD_reich_door_years
+		PD_is_german_protagonist = yes
+		PD_role_hohenzollern_state = yes
+	}
+	effect = {
+		every_country = {
+			limit = {
+				PD_bi_member_candidate = yes
+				PD_bi_union_leaves_free = { POWER = root }
+				is_ai = yes
+				NOT = {
+					is_at_war_with = root
+				}
+			}
+			make_subject_of = {
+				target = root
+				type = subject_type:PD_federal_member
+			}
+			# M3.10: the players are told, per joiner (.317).
+			save_scope_as = pd_door_joiner
+			every_country = {
+				limit = {
+					is_ai = no
+					OR = {
+						this = root
+						PD_holds_land_in_region = { REGION = north_german_region }
+						PD_holds_land_in_region = { REGION = south_german_region }
+					}
+				}
+				trigger_event_non_silently = pd_brandenburg.317
+			}
+		}
+		change_global_variable = {
+			name = PD_reich_door_years
+			subtract = 1
+		}
+		if = {
+			limit = {
+				global_var:PD_reich_door_years = 0
+			}
+			remove_global_variable = PD_reich_door_years
+		}
 	}
 }
 
 # 1. Situation Başlatıcı (Hem Oyuncu Hem AI İçin)
 on_brandenburg_situation_1_pulse = {
+	# THE PROTECTION, step 1 (the edit list's P7): the ROLE, not the tag BRA, as .10's own
+	# trigger asks - a Hohenzollern state under another formed tag still opens Stage 1.
 	trigger = {
-		tag = BRA
+		PD_role_hohenzollern_state = yes
 	}
 	events = {
 		pd_brandenburg.10
@@ -30,36 +420,6 @@ on_brandenburg_situation_2_pulse = {
 	}
 	events = {
 		pd_brandenburg.299
-	}
-}
-
-# 2. AI Otomatik Bina Basımı
-on_brandenburg_manpower_pulse = {
-	trigger = {
-		OR = {
-			tag = BRA
-			tag = PRU
-		}
-		is_ai = yes
-	}
-	events = {
-		pd_brandenburg.999
-	}
-}
-
-# 3. AI Otomatik Asker Basımı (Sadece barış zamanı)
-on_brandenburg_construct_army_pulse = {
-	trigger = {
-		OR = {
-			tag = BRA
-			tag = PRU
-			tag = NGC
-		}
-		is_ai = yes
-		at_war = no
-	}
-	events = {
-		pd_brandenburg.998
 	}
 }
 
@@ -88,3 +448,609 @@ on_brandenburg_construct_army_pulse = {
 # 		}
 # 	}
 # }
+
+# The Confederation of the North's open door (6.0.0, M3.9): for five years after
+# 1867, an AI northern state left out because it was at war joins as a Federal
+# Member once it is at peace. The Reich's door's shape (above); the count is
+# set by PD_ascension_ngc_federate_effect.
+on_pd_ngc_open_door_pulse = {
+	# player-safe: an AI not on a player's side only (PD_s2_ngc_member_candidate wants a free state or a member of the Hansa, whose tie PD_leave_the_hansa cuts first, is_subject = no read after it).
+	# news: pd_brandenburg.259 to the players among the German power and the German courts, per joiner.
+	trigger = {
+		has_global_variable = PD_ngc_door_years
+		PD_is_german_protagonist = yes
+		PD_role_hohenzollern_state = yes
+	}
+	effect = {
+		every_country = {
+			limit = {
+				PD_s2_ngc_member_candidate = yes
+				PD_bi_union_leaves_free = { POWER = root }
+				is_ai = yes
+				NOT = {
+					PD_s2_player_side = yes
+				}
+				at_war = no
+			}
+			# 6.0.0 (after probe launch D): a member of the Hansa leaves it first; a cut that did
+			# not hold makes nothing and tells nothing.
+			PD_leave_the_hansa = yes
+			if = {
+				limit = {
+					is_subject = no
+				}
+				make_subject_of = {
+					target = root
+					type = subject_type:PD_federal_member
+				}
+				# M3.10: the players are told, per joiner (.259).
+				save_scope_as = pd_door_joiner
+				every_country = {
+					limit = {
+						is_ai = no
+						OR = {
+							this = root
+							PD_holds_land_in_region = { REGION = north_german_region }
+							PD_holds_land_in_region = { REGION = south_german_region }
+						}
+					}
+					trigger_event_non_silently = pd_brandenburg.259
+				}
+			}
+		}
+		change_global_variable = {
+			name = PD_ngc_door_years
+			subtract = 1
+		}
+		if = {
+			limit = {
+				global_var:PD_ngc_door_years = 0
+			}
+			remove_global_variable = PD_ngc_door_years
+		}
+	}
+}
+
+# The provincial chambers (6.0.0, M3.17; tools/gen_chambers.py has the why,
+# the seats and the sources): every month from the Ascension's opening - the
+# chronicle's PD_chron_ascension_opens, which nothing removes - and in every
+# game rule, the German protagonist's historical seats carry their chamber.
+# An AI runs it at once; a player is asked once by pd_brandenburg.319 and
+# keeps the answer. A player's vassal Prussia is AI-run and gets it: a
+# chamber takes nothing from anyone. trigger + effect: as
+# on_pd_reich_open_door_pulse above; is_ai = no: vanilla
+# on_action/_hardcoded.txt:4153; trigger_event_non_silently from an on_action:
+# on_action/character_death_pulses.txt:57.
+on_pd_provincial_chambers_pulse = {
+	trigger = {
+		PD_is_german_protagonist = yes
+		PD_role_hohenzollern_state = yes
+		has_global_variable = PD_chron_ascension_opens
+	}
+	effect = {
+		if = {
+			limit = {
+				is_ai = no
+				NOT = {
+					has_variable = PD_chambers_asked
+				}
+			}
+			set_variable = {
+				name = PD_chambers_asked
+				value = 1
+			}
+			trigger_event_non_silently = pd_brandenburg.319
+		}
+		if = {
+			limit = {
+				OR = {
+					is_ai = yes
+					has_variable = PD_chambers_accepted
+				}
+			}
+			PD_chambers_monthly = yes
+		}
+	}
+}
+
+# The Elector's governments before the chambers (6.0.0, M4.5 decision 7, M4.6
+# decision 13): an AI Hohenzollern state holding a seat has its government there
+# from the beat that brought the land - each a proximity source of 50 for ground
+# the capital does not reach (KB prices.a-landlocked-exclave-has-no-vanilla-proximity-source;
+# Minden is an exclave, Kleve too) - until the Ascension opens, when
+# on_pd_provincial_chambers_pulse takes the seats over (their chamber bodies remove
+# these, gen_chambers.py BODIES). Kleve from Xanten; the Hinterpommern government
+# at Stargard (szadzko) from Westphalia, at Stettin from Stockholm; Minden from
+# Westphalia; Halle, Magdeburg's seat until 1714, from Magdeburg; Koenigsberg from
+# the crown. Stargard and Halle are no chamber seats, so from the Ascension this
+# pulse clears them itself. A player state is not given them unasked: the chambers'
+# card (.319) asks at the Ascension. A player's AI vassal state is given them as an
+# AI state is - governance, not land (M4.9, the author's D8). The forms are the chambers' (PD_chambers.txt:
+# location:<key>, owner ?= root, PD_chamber_site_free, the body effects).
+on_pd_stage1_governments_pulse = {
+	trigger = {
+		is_ai = yes
+		PD_role_hohenzollern_state = yes
+	}
+	effect = {
+		if = {
+			limit = {
+				NOT = {
+					has_global_variable = PD_chron_ascension_opens
+				}
+			}
+			if = {
+				limit = {
+					has_global_variable = PD_chron_xanten
+				}
+				location:kleve = {
+					if = {
+						limit = {
+							owner ?= root
+							PD_chamber_site_free = yes
+						}
+						PD_chamber_to_kleve_government = yes
+					}
+					else = {
+						PD_chamber_none = yes
+					}
+				}
+			}
+			if = {
+				limit = {
+					has_global_variable = PD_chron_westphalia
+					NOT = {
+						has_global_variable = PD_chron_stockholm
+					}
+				}
+				location:szadzko = {
+					if = {
+						limit = {
+							owner ?= root
+							PD_chamber_site_free = yes
+						}
+						PD_chamber_to_pomerania_government = yes
+					}
+					else = {
+						PD_chamber_none = yes
+					}
+				}
+			}
+			if = {
+				limit = {
+					has_global_variable = PD_chron_stockholm
+				}
+				location:stettin = {
+					if = {
+						limit = {
+							owner ?= root
+							PD_chamber_site_free = yes
+						}
+						PD_chamber_to_pomerania_government = yes
+					}
+					else = {
+						PD_chamber_none = yes
+					}
+				}
+			}
+			if = {
+				limit = {
+					has_global_variable = PD_chron_westphalia
+				}
+				location:minden = {
+					if = {
+						limit = {
+							owner ?= root
+							PD_chamber_site_free = yes
+						}
+						PD_chamber_to_minden_government = yes
+					}
+					else = {
+						PD_chamber_none = yes
+					}
+				}
+			}
+			if = {
+				limit = {
+					has_global_variable = PD_chron_magdeburg
+				}
+				location:halle_an_der_saale = {
+					if = {
+						limit = {
+							owner ?= root
+							PD_chamber_site_free = yes
+						}
+						PD_chamber_to_magdeburg_government = yes
+					}
+					else = {
+						PD_chamber_none = yes
+					}
+				}
+			}
+			if = {
+				limit = {
+					has_global_variable = PD_chron_crown_in_prussia
+				}
+				location:konigsberg = {
+					if = {
+						limit = {
+							owner ?= root
+							PD_chamber_site_free = yes
+						}
+						PD_chamber_to_prussia_government = yes
+					}
+					else = {
+						PD_chamber_none = yes
+					}
+				}
+			}
+			# Stargard's government moved to Stettin with Stockholm.
+			if = {
+				limit = {
+					has_global_variable = PD_chron_stockholm
+				}
+				location:szadzko = {
+					PD_chamber_none = yes
+				}
+			}
+		}
+		else = {
+			location:szadzko = {
+				PD_chamber_none = yes
+			}
+			location:halle_an_der_saale = {
+				PD_chamber_none = yes
+			}
+		}
+	}
+}
+
+# The elector chain (6.0.0, M4.7; docs/ELECTOR-CHAIN.md): every Hohenzollern
+# ruler from Frederick I (1415) to Wilhelm I (1861) takes the throne of the
+# Hohenzollern state on his date-table row, in every pace. Monthly, in that
+# state's scope, while the story runs (the trigger's three ends): the rows' gates,
+# the man's creation, an AI's seating and a player's card are
+# PD_elector_chain_pulse and its effects (scripted_effects/PD_elector_chain.txt,
+# generated by tools/gen_electors.py from one table). A pulse and not a dynamic
+# historical event: the first two rows lie before Stage 1 opens, the game's DHE
+# timeline would print one window for three paces, and a probe can fire a card
+# that carries no date. The trigger + effect form is this file's own (the
+# chambers, the Stage 1 governments); has_global_variable: triggers.log.
+#
+# THE THRONE KEPT BETWEEN THE ROWS (the author, 2026-12-23: "none of them dies before his date where no player
+# plays it"; it overturns M4.7's D16): after the rows, the house reigns every month of an AI state's story. No
+# script can forbid one death, so there are two halves: the reigning man's long life, and the house's return
+# where he is gone all the same.
+# WHEN IT ENDS. The Empire is read by the chronicle's year of its proclamation (PD_chron_versailles, card .306,
+# never taken away): Blood and Iron's on_ended takes german_empire_formed, and the pulse would then have woken
+# again for good. And where no Empire comes and no end is told - Blood and Iron switched off in the lobby, a
+# Stage 1 whose years ran out with no crown after - the row `versailles` closes it, but for a stage that still
+# runs: the last king would else have lived to the game's last day. has_global_variable on a PD_chron_ name:
+# PD_chronicle_tale.txt; is_situation_active: PD_roles.txt, PD_s1_lock_span.
+on_pd_elector_chain_pulse = {
+	trigger = {
+		PD_role_hohenzollern_state = yes
+		NOT = {
+			has_global_variable = PD_chron_versailles
+		}
+		NOT = {
+			has_global_variable = PD_story_end_told
+		}
+		OR = {
+			PD_before_versailles = yes
+			is_situation_active = situation:the_prussian_ascension
+			is_situation_active = situation:the_blood_and_iron
+		}
+	}
+	effect = {
+		# M4.9 (D20): the first month a country with the role is not BRA, the state has
+		# left the tag - a player state's own re-tag counts too (this trigger reads no
+		# seat test). PD_role_hohenzollern_state reads it.
+		if = {
+			limit = {
+				NOT = {
+					tag = BRA
+				}
+				NOT = {
+					has_global_variable = PD_s1_state_left_bra
+				}
+			}
+			set_global_variable = {
+				name = PD_s1_state_left_bra
+				value = yes
+			}
+		}
+		# M4.9 (D21): vanilla's regencies.8 (1.4.9, regency_events.txt:380) seats a noble
+		# of another house over an heirless regency with a Catholic clergy regent, and the
+		# AI always takes it; its own guard is this variable (:398), which its option b
+		# writes for ten years (:482). Kept on the AI state on no player's side a year at
+		# a time while the chain runs, so it lapses with the Empire or the story's end and never
+		# binds a player. regencies.1 (the regent crowned) has no such guard and stays
+		# possible (docs/ELECTOR-CHAIN.md).
+		if = {
+			limit = {
+				is_ai = yes
+				NOT = {
+					PD_s2_player_side = yes
+				}
+			}
+			set_variable = {
+				name = regency_council_declined
+				years = 1
+			}
+		}
+		PD_elector_chain_pulse = yes
+		# The house has come: from here on a foreign ruler's kin counts (PD_elector_state_takes_a_ruler).
+		if = {
+			limit = {
+				PD_reached_ruler_frederick_i = yes
+				PD_ruler_is_hohenzollern = yes
+				NOT = {
+					has_global_variable = PD_elector_house_has_come
+				}
+			}
+			set_global_variable = {
+				name = PD_elector_house_has_come
+				value = yes
+			}
+		}
+		# A player runs the state: the house's return below stands down for five years after his last month, so
+		# a player who drops out of a multiplayer game finds the ruler he left (a country's timed variable: the
+		# regency's guard above).
+		if = {
+			limit = {
+				is_ai = no
+			}
+			set_variable = {
+				name = PD_elector_a_player_ran
+				years = 5
+			}
+		}
+		# The long life: the Hohenzollern who reigns - a row's man, his son, a prince of the house - wears
+		# PD_elector_a_long_reign, laid for ONE YEAR and laid again every month. So nobody has to take it away:
+		# where a player takes the state, where the man leaves the throne, at the Empire and at the story's end
+		# it runs out by itself within the year, and no player is left with a king who does not die (the form of
+		# the regency's guard above). Who wears it: PD_elector_lives_on (PD_elector_chain_triggers.txt) - behind the
+		# gate a row's man passes, and never where a player waits for his death. A sickness can take him all the same (KB
+		# characters.is-immortal-does-not-stop-a-disease-death: one man, 1.3.11). add_character_modifier with
+		# years and mode = replace: effects.log; vanilla on_action/_hardcoded.txt:5893. Whether a replace moves
+		# the end date is not measured: if it does not, the man goes without it for a month in each year.
+		if = {
+			limit = {
+				PD_elector_lives_on = yes
+				PD_reached_ruler_frederick_i = yes
+			}
+			ruler ?= {
+				add_character_modifier = {
+					modifier = PD_elector_a_long_reign
+					years = 1
+					mode = replace
+				}
+			}
+		}
+		# The house's return: an empty throne or another house's man, between two rows or after the last, and the
+		# state is owed a prince - the road of a raised state (PD_state_house_returns, PD_protection.txt, whose own
+		# guards hold: an AI on no player's side, the chain's gate), later in the same month. From the first row's
+		# DATE, not its done variable: where vanilla seated its own Frederick that row never runs. Not in a republic
+		# (each election would unseat him), and not over the line of a player who ran the state within five years or
+		# chose his own for good (PD_elector_own_line) before it fell to an AI. government_type: vanilla scripted_triggers/country_triggers.txt:704.
+		if = {
+			limit = {
+				PD_reached_ruler_frederick_i = yes
+				is_ai = yes
+				government_type = government_type:monarchy
+				NOT = {
+					has_global_variable = PD_elector_own_line
+				}
+				NOT = {
+					has_variable = PD_elector_a_player_ran
+				}
+				NOT = {
+					PD_elector_house_reigns = yes
+				}
+				NOT = {
+					has_variable = PD_state_house_owed
+				}
+			}
+			set_variable = {
+				name = PD_state_house_owed
+				value = 1
+			}
+		}
+	}
+}
+
+# THE PROTECTION's one monthly pulse (6.0.0; docs/M4-PLAN.md, "THE PROTECTION - THE PLAN", the edit
+# list's 5, and "THE SEAT - THE PLAN READ: IN AND APPLIED"): in the Hohenzollern state's scope, the
+# protection's monthly effects as its steps bring them - step 2's seat (PD_state_seat_kept,
+# scripted_effects/PD_protection.txt: an AI state on no player's side keeps a seat in the Empire's
+# electoral college) and step 3's land after it (PD_state_made_whole, the same file: the state's
+# home ground - the Mark of 1415 and what the land beats brought - comes back from AI holders,
+# from the chain's first row to the story's end). Step 4, the state alive, put two effects in
+# front of them and one between: the state's BOOKS first (PD_state_books - what a dead state can
+# no longer say), then the tie to an AI overlord cut (PD_state_kept_free - before the seat: a
+# subject cannot be given one) and the house's return after a raise (PD_state_house_returns).
+# The trigger is the ROLE ALONE since step 4 - one read a country a month: the books are kept for
+# a PLAYER's state too, so that a state an AI ran, a player took and someone annexed is never
+# raised from books written before he took it; everything else stands inside is_ai = yes, as
+# before, and each effect asks its own guard. A pulse dropped from the monthly list above is a
+# seat lost with no word: verify_pd.py's check "the protection's pulse" reads the listing, this
+# definition, the calls and their order.
+# trigger + effect: this file's own form (the elector chain's pulse above).
+on_pd_protection_pulse = {
+	trigger = {
+		PD_role_hohenzollern_state = yes
+	}
+	effect = {
+		PD_state_books = yes
+		# The plan's step 5 (its code review, M3): the crown is a MILESTONE on EVERY road. The crown's
+		# beat tells it where it gives the name, but a state whose beat has failed, or whose Stage 1
+		# is over, can still take the name by vanilla's own decision - and no card told that. So the
+		# month a state with the role carries the tag PRU, card .142 goes to every player of the
+		# world, once a campaign (PD_ambition_crown_told's latch, PD_ambition_beats.txt), for a
+		# player's state as for an AI's.
+		if = {
+			limit = {
+				tag = PRU
+			}
+			PD_ambition_crown_told = yes
+		}
+		# 6.0.0 (the code step A with B, A7; the census's R09): the story's alliance lock binds
+		# NEW offers only (tools/gen_alliance_addon.py), and the state left its AI alliances ONCE,
+		# when Stage 1 opened - so an alliance a SCRIPT made later stood until Stage 2: vanilla's
+		# Hussite crusade call (hussite_wars.3.a) allies an accepting neighbour of Bohemia with
+		# the Emperor and joins it to the crusade, and an ally's war is what the lock exists to
+		# keep out. Monthly while Stage 1's lock span holds (PD_s1_lock_span, PD_roles.txt), under
+		# the opening's own limit (brandenburg_rise.txt, on_start): the effect walks THIS
+		# country's alliances alone and leaves one with a player's side. Stage 2 keeps its one
+		# break at its opening; Stage 3's alliances are the mod's own and lie outside the span.
+		# A war such a call joined is not left - no lock ends a war.
+		if = {
+			limit = {
+				is_ai = yes
+				NOT = {
+					PD_s2_player_side = yes
+				}
+				PD_s1_lock_span = yes
+			}
+			PD_story_break_ai_alliances = yes
+		}
+		if = {
+			limit = {
+				is_ai = yes
+			}
+			PD_state_kept_free = yes
+			PD_state_house_returns = yes
+			PD_state_seat_kept = yes
+			PD_state_made_whole = yes
+			# 6.0.0 (the large step C): THE OWED BOOK's month, last - what a settlement of
+			# Stage 2 or 3 could not take from a country a player's side was at war with is
+			# taken the month after that peace (PD_owed_serve, scripted_effects/PD_owed.txt:
+			# nothing without an open entry, nothing for a state on a player's side).
+			PD_owed_serve = yes
+		}
+	}
+}
+
+# THE PROTECTION, step 4 - THE STATE RAISED AGAIN (docs/M4-PLAN.md, "THE PROTECTION, STEP 4 - THE
+# STATE ALIVE: THE EDIT LIST", A5, as its plan read amended it). An AI Hohenzollern state annexed
+# whole by an AI stands again on its annexer's land (PD_state_raise_again,
+# scripted_effects/PD_protection.txt). TWO ON_ACTIONS, ONE TEST (PD_state_raise_due, PD_roles.txt:
+# the settlements rule, the state not gone for good, its handle written and its country dead, and
+# THIS country the owner of its last capital - the cheap clauses first: it is asked of every
+# country every month):
+#   - on_pd_state_raise_pulse, listed in monthly_country_pulse above: it raises, or COUNTS the
+#     month (PD_state_raise_counted - twelve, and the state is gone for good);
+#   - on_pd_state_raise_hook, sent to the annexer a day after the annexation: it raises and never
+#     counts.
+# The hooks: PD's handlers LISTED into vanilla's two generic annexation hooks (the listing form: KB
+# situations.a-mod-may-add-an-on-actions-list-to-on-annexed and this file's own on_game_start
+# above; measured by probe round 20A, E-A: the generic pair fired once for every script
+# annexation, with or without a reason, the target set and the root the annexer - the specific
+# pairs fire beside it, so a handler in each would run twice). In on_annex ("fired before the
+# annexation happens; root = country doing the annexing, scope:target = country being annexed",
+# on_action/_hardcoded.txt:793-794) the state's books are written one last time; in on_annexed
+# (:934-935, "after the annexation has happened") the annexer is sent the raise's on_action a day
+# later - never the raise inside the annexation's own execution: round 20A raised a day after, in
+# an execution of its own (a delayed on_action: effects.log:11465-11469, vanilla
+# events/expeditions/treasure_fleet_events.txt:102-105). A listed on_action reads the parent
+# hook's saved scopes (KB events.a-listed-sub-on-action-reads-the-parent-hooks-saved-scopes).
+# Each handler's trigger stands first because both hooks fire for EVERY annexation of the world.
+# What fails in silence here has the monthly pulse behind it: a hook that does not fire for a
+# peace's annexation (not shown by any run), and a delayed on_action whose trigger no longer
+# holds a day later - but the chambers' handler has none: a chamber it missed stays with whoever
+# holds the seat (a named leftover, 2026-12-24).
+on_annex = {
+	on_actions = {
+		on_pd_state_annex_before
+		on_pd_chambers_annex_before
+	}
+}
+
+on_annexed = {
+	on_actions = {
+		on_pd_state_annexed_after
+	}
+}
+
+# Before: the country about to be annexed has the role. That it still lives here is the hook's own
+# comment, not a reading (the plan read's R1) - so the write lays only what resolves, clears
+# nothing and never takes the hand away (PD_state_books_write).
+on_pd_state_annex_before = {
+	trigger = {
+		has_game_rule = PD_brandenburg_rise_auto_conquest_yes
+		exists = scope:target
+		scope:target = {
+			PD_role_hohenzollern_state = yes
+		}
+	}
+	effect = {
+		scope:target = {
+			PD_state_books_write = yes
+		}
+	}
+}
+
+# The chambers go with the state (2026-12-23): a pulse of the LIVING protagonist alone took one back, so whoever annexed Prussia,
+# the Confederation or Germany whole kept up to 39 proximity sources for good. Under every game rule; a state raised again lays its
+# own the month after.
+on_pd_chambers_annex_before = {
+	trigger = {
+		exists = scope:target
+		scope:target = {
+			PD_role_hohenzollern_state = yes
+		}
+	}
+	effect = {
+		PD_chambers_clear = yes
+		location:szadzko = {
+			PD_chamber_none = yes
+		}
+		location:halle_an_der_saale = {
+			PD_chamber_none = yes
+		}
+	}
+}
+
+# After: the annexed country is the handle's. The comparison is round 20A's own
+# (scope:target = global_var:<the state>, the probe mod's hook file), behind the global's test.
+on_pd_state_annexed_after = {
+	trigger = {
+		has_game_rule = PD_brandenburg_rise_auto_conquest_yes
+		trigger_if = {
+			limit = {
+				has_global_variable = PD_state_handle
+				exists = scope:target
+			}
+			scope:target = global_var:PD_state_handle
+		}
+		trigger_else = {
+			always = no
+		}
+	}
+	effect = {
+		trigger_event_silently = {
+			on_action = on_pd_state_raise_hook
+			days = 1
+		}
+	}
+}
+
+on_pd_state_raise_pulse = {
+	trigger = {
+		PD_state_raise_due = yes
+	}
+	effect = {
+		PD_state_raise_again = yes
+		PD_state_raise_counted = yes
+	}
+}
+
+on_pd_state_raise_hook = {
+	trigger = {
+		PD_state_raise_due = yes
+	}
+	effect = {
+		PD_state_raise_again = yes
+	}
+}

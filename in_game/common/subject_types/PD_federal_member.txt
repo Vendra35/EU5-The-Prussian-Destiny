@@ -1,0 +1,137 @@
+﻿# --- THE PRUSSIAN DESTINY - THE FEDERAL MEMBER (6.0.0, M1.7) -----------------
+# A member state of the North German Confederation (1867) and the German
+# Empire (1871). They were federations, not annexations: Saxony, Mecklenburg,
+# Oldenburg, Bavaria and the rest kept their kings, dukes and princes, while
+# the presidency (the King of Prussia, from 1871 the Emperor) conducted foreign
+# affairs, war and peace, and the military conventions put their armies under
+# Prussian command. Only the five states of 1866 were annexed (by script, which
+# can_be_annexed = no does not stop - measured, KB
+# subjects.can-be-annexed-no-binds-diplomacy-not-script). Bavaria's reserved
+# rights are a modifier with the Reich (M2).
+#
+# A new type is a plain additive file (KB subjects.new-type-is-additive-icon-by-name).
+# Its shape was measured at runtime in the probe (KB
+# subjects.a-mod-subject-type-made-at-runtime-holds): visible must pass for the
+# pair or the subject degrades to a vassal (KB subjects.visible-gate-binds-at-setup),
+# so visible is always = yes and creation_visible always = no - only the
+# federation's own script makes a member. Field sources, vanilla
+# in_game/common/subject_types/: hanseatic_member.txt (the measured probe body,
+# can_be_annexed, subject_can_cancel, can_overlord_recruit_regiments,
+# can_overlord_build_ships, the diplo_chance blocks), vassal.txt (has_limited_
+# diplomacy, allow_declaring_wars, will_join_independence_wars,
+# can_overlord_build_roads), appanage.txt (overlord_can_cancel = no). Its 46 loc
+# keys: verify_pd.py check 27 (tools/subject_loc.py derives the family).
+#
+# The M2 test (2026-11-02, docs/M2-PLAN.md) added four fields, each from
+# vanilla hre.txt or secessionists.txt: never a peace term, never released by
+# a peace, no diplomatic capacity, loyalty 50.
+PD_federal_member = {
+	subject_pays = subject_pays_vassal
+	color = subject_vassal
+	level = 1
+	annullment_favours_required = 20
+
+	visible = {
+		always = yes
+	}
+	creation_visible = {
+		always = no
+	}
+	# Never a peace term: the M2 test offered "France becomes a Federal
+	# Member" at Frankfurt. Vanilla hre.txt:8.
+	visible_through_treaty = {
+		always = no
+	}
+	# Nor an offer of diplomacy (6.0.0, the code step A with B, A10): with visible alone the
+	# type stood among EVERY overlord's actions on its subject - "Change to Federal Member
+	# Status" on Poland's vassal, closed there by opinion alone (probe round 20B, launch 7, the
+	# look as Poland). Vanilla's own pair on the Emperor's free cities (hre.txt:5-10; readme.txt:
+	# "is this subject type visible through diplomacy in general (additional to visible)"),
+	# which script still makes at runtime (events/hre.txt:283-287). visible stays always = yes:
+	# the pair's own gate must pass, or a member degrades to a vassal. NOT MEASURED that this
+	# field is what offers the change of status: the next probe launch looks at the same screen.
+	visible_through_diplomacy = {
+		always = no
+	}
+
+	# The presidency made war and peace; the members' armies marched with it.
+	join_offensive_wars_always = {
+		always = yes
+	}
+	join_defensive_wars_always = {
+		always = yes
+	}
+	has_limited_diplomacy = yes
+	allow_declaring_wars = {
+		always = no
+	}
+
+	has_overlords_ruler = no
+	will_join_independence_wars = yes
+	can_be_annexed = no
+	subject_can_cancel = no
+	overlord_can_cancel = no
+	# Nor can a peace demand a member's release (vanilla hre.txt:40).
+	can_be_force_broken_in_peace_treaty = no
+
+	strength_vs_overlord = -0.5
+	# No diplomatic capacity, as the Emperor's free cities (vanilla hre.txt,
+	# imperial_free_city): the members were not the Reich's diplomacy. The M2
+	# test's 172 members cost every one of them 18.9 loyalty in "unsupported
+	# used diplomatic capacity".
+	diplomatic_capacity_cost_scale = 0
+
+	fleet_basing_rights = yes
+	food_access = yes
+
+	can_change_rank = no
+	can_change_heir_selection = yes
+	can_overlord_recruit_regiments = yes
+	can_overlord_build_ships = yes
+	can_overlord_build_roads = yes
+
+	minimum_opinion_for_offer = 150
+
+	great_power_score_transfer = 0.5
+
+	institution_spread_to_overlord = monthly_institution_spread_severe
+	institution_spread_to_subject = monthly_institution_spread_severe
+
+	subject_modifier = {
+		# 50, vanilla's highest (subject_types/secessionists.txt:48). The members
+		# fell to 8-25% in the M2 test under the bloc penalty of many small states
+		# against one overlord (vanilla 00_defines.txt:2261-2263,
+		# SUBJECTS_STRENGTH_*), and a subject under 50 may rise - France's
+		# Brittany did, at 27%, in the same run.
+		loyalty_to_overlord = 50
+	}
+
+	diplo_chance_accept_subject = {
+		base = -50
+		negative_opinion = -5
+		positive_opinion = 0.25
+		diplomatic_reputation = 0.8
+		num_of_subjects = -1
+		same_common_language = 5
+		different_religion_group = -10
+		different_culture = -5
+		same_government_type = 5
+		trust_in_actor = 0.2
+		capital_distance = -0.075
+		in_debt = 2
+		relative_tax_base = 20
+		trade_income_percentage = 20
+		urban_population_percentage = 20
+		different_culture_group = -15
+		location_count = -2
+		foreign_buildings_owned_by_actor = 2.5
+	}
+
+	diplo_chance_accept_overlord = {
+		base = 8
+		border_distance = -0.5
+		negative_opinion = -5
+		positive_opinion = 0.25
+		trust_in_actor = 0.2
+	}
+}

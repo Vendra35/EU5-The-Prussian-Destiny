@@ -36,6 +36,9 @@ pd_bohemia_dhe.1 = {
 		has_any_active_disaster = no
 		PD_bohemian_era_window = yes
 	}
+	immediate = {
+		event_illustration_estate_effect = { foreground = estate_type:nobles_estate background = estate_type:nobles_estate }
+	}
 	option = {
 		name = pd_bohemia_dhe.1.a
 		# THE GUARANTEE is this variable, not the satisfaction hit below.

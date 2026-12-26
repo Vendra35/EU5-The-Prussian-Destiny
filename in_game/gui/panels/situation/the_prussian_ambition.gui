@@ -1,217 +1,198 @@
 # Situation panel for the_prussian_ambition (brandenburg_rise.txt).
 #
-# This situation is one comparison: PD_bra_score against PD_teu_score, both
-# recomputed every month as army strength + monthly trade and tax + a fifth of
-# prestige (brandenburg_rise.txt:186-239). Whichever is ahead is the side
-# allowed to act, and a tie counts as Brandenburg's (:262 uses >=, :336 uses >).
-# So the header is a balance, not a meter: it shows the share, and the side it
-# leans toward is the side that may move.
-#
-# The AI reading in the levers card comes from docs/AMBITION-NOTES.md.
-#
-# Patterns: the_blood_and_iron.gui and the_prussian_ascension.gui in this mod;
-# vanilla diseases_lateralview.gui:103 for a progressbar whose max is computed.
+# 6.0.0 (M4.10, Step B1): the Prussian inheritance in the Ascension's grammar
+# (the_prussian_ascension.gui) with its own content. The stage runs as fourteen
+# beats in history's order (scripted_effects/PD_ambition_beats.txt), each a
+# situation variable PD_beat_<id> with six states, in four chapters. A chapter's
+# milestone reads its own flag PD_s1_chapter_<n>_done, never a number (KB
+# gui.a-medallion-off-a-high-water-mark-is-a-chapter-not-a-fact). The two courts
+# are read from the situation (PD_s1_state, PD_s1_prussia_court), never by tag:
+# the state changes its tag at the crown. A road row shows "from <year>" - the
+# year of its date-table row under the game's pace (PD_year_<row>) - only while
+# its beat is ahead or open, and the chronicle's year (PD_chron_<row>) once it is
+# done or settled. A row is one line; the ground a treaty gave stands in its hover,
+# as vanilla's own geography name (ShowScriptedGeographyName: vanilla
+# casus_belli_l_english.yml's cb_lat_reconquest_valid_locations).
 
 types PrussianAmbitionTypes {
 
-	# One side of the contest: flag, house, name, score, and whether it is the
-	# side currently allowed to move.
-	type pd_am_side_row = hbox {
+	# One rung of the road: done (or settled), current, ahead (or passed),
+	# failed - the_prussian_ascension.gui's pd_pa_road_row.
+	type pd_am_road_row = hbox {
 		layoutpolicy_horizontal = expanding
 		spacing = 8
+		block "pd_am_road_tooltip" {}
 
-		block "pd_am_side_flag" {}
-		block "pd_am_side_shield" {}
+		icon = {
+			size = { 16 16 }
+			texture = "gfx/interface/progressbars/green_circle_bg.dds"
+			block "pd_am_road_done" { visible = no }
+		}
+		icon = {
+			size = { 16 16 }
+			texture = "gfx/interface/progressbars/orange_circle_bg.dds"
+			block "pd_am_road_current" { visible = no }
+		}
+		icon = {
+			size = { 16 16 }
+			texture = "gfx/interface/progressbars/empty_circle_bg.dds"
+			block "pd_am_road_pending" { visible = yes }
+		}
+		icon = {
+			size = { 16 16 }
+			texture = "gfx/interface/progressbars/red_circle_bg.dds"
+			block "pd_am_road_failed" { visible = no }
+		}
 		text_single = {
 			fontsize = 15
-			block "pd_am_side_name" { raw_text = "Side" }
+			block "pd_am_road_name" { raw_text = "Step" }
 		}
 		expand = {}
-		text_single = {
-			fontsize = 14
-			block "pd_am_side_leading" { visible = no }
-			text = "PD_am_word_leading"
-			default_format = "#G"
-		}
-		text_single = {
-			fontsize = 14
-			block "pd_am_side_behind" { visible = no }
-			text = "PD_am_word_behind"
-			default_format = "#subtle_name"
-		}
-		text_single = {
-			using = Font_Size_Big
-			block "pd_am_side_score" { raw_text = "0" }
-			tooltip = "PD_am_balance_tt"
+		block "pd_am_road_value" {
+			text_single = {
+				fontsize = 14
+				default_format = "#subtle_name"
+				raw_text = ""
+			}
 		}
 	}
 
-	# 5.1.0: an informational banner in the shape of Blood and Iron's action
-	# banner, without the button: the side's banner art, a line of text over
-	# it, a tooltip. The instance sets the texture, the text, the tooltip and
-	# the two ends of the overlay (the eagle sits at the left end of
-	# Brandenburg's banner, the cross at the right end of the Order's).
-	type pd_am_info_banner = widget {
-		size = { 195 41 }
-
+	# A chapter's milestone on the rail: the Ascension's laurel medallion with a
+	# numeral, dimmed by `enabled` until the chapter is done.
+	type pd_am_milestone = widget {
+		block "pd_am_milestone_position" { position = { 0 4 } }
+		size = { 30 30 }
+		block "pd_am_milestone_state" {}
 		icon = {
-			size = { 100% 100% }
 			parentanchor = center
-			block "pd_am_banner_texture" {
+			size = { 30 30 }
+			texture = "gfx/interface/icons/situations/the_prussian_ascension/PD_pa_medallion.dds"
+			text_single = {
+				parentanchor = center
+				align = center|nobaseline
+				fontsize = 12
+				default_format = "#header_titles"
+				block "pd_am_milestone_text" { raw_text = "I" }
+			}
+		}
+	}
+
+	# A chapter as a banner: Brandenburg's banner (428x83, drawn 190x37), greyed by
+	# `enabled` until the chapter's first beat has left "ahead". The label stands on
+	# a dark band because the cloth is light (5.1.0's first test); the leading space
+	# clears the eagle's panel and the trailing one the swallowtail.
+	type pd_am_chapter_banner = widget {
+		size = { 190 37 }
+		block "pd_am_banner_tooltip" {}
+		widget = {
+			size = { 100% 100% }
+			block "pd_am_banner_state" {}
+			icon = {
+				size = { 100% 100% }
+				parentanchor = center
 				texture = "gfx/interface/icons/situations/the_prussian_ambition/PD_am_banner_brandenburg.dds"
 			}
-			block "pd_am_banner_tooltip" {}
-		}
-
-		hbox = {
-			size = { 100% 100% }
-			parentanchor = center
-			alwaystransparent = yes
-			block "pd_am_banner_leading" {}
-			# the label: a dark band behind the text, because the cloth is light
-			# (gold on cream was unreadable in the first test); the area is a fixed
-			# widget the instance sizes, since a text keeps its own width
-			widget = {
-				block "pd_am_banner_middle_size" {
-					size = { 157 41 }
-				}
+			hbox = {
+				size = { 100% 100% }
+				parentanchor = center
 				alwaystransparent = yes
-				icon = {
-					size = { 100% 60% }
-					parentanchor = center
-					alpha = 0.55
+				widget = { size = { 36 10 } }
+				widget = {
+					size = { 134 37 }
 					alwaystransparent = yes
-					texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_cover.dds"
-				}
-				text_single = {
-					parentanchor = center
-					align = center|nobaseline
-					fontsize = 12
-					default_format = "#header_titles"
-					alwaystransparent = yes
-					block "pd_am_banner_text" {
-						raw_text = ""
+					icon = {
+						size = { 100% 60% }
+						parentanchor = center
+						alpha = 0.85
+						alwaystransparent = yes
+						texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_cover.dds"
+					}
+					text_single = {
+						parentanchor = center
+						align = center|nobaseline
+						fontsize = 12
+						max_width = 128
+						default_format = "#header_titles"
+						alwaystransparent = yes
+						block "pd_am_banner_text" { raw_text = "" }
 					}
 				}
+				widget = { size = { 20 10 } }
 			}
-			block "pd_am_banner_trailing" {}
 		}
 	}
 }
 
 situation_panel = {
 
-	##################################### TOP HEADER #####################################
-	# The balance. The bar's maximum is the two scores added together, so the
-	# fill is Brandenburg's share of the contest rather than an absolute number.
+	# Release step 6 (6.0.0): each outcome row's hint button opens that outcome's hint. The row's index
+	# (PdxGuiWidget.GetIndexInDataModel, 0 for the first outcome in the situation file's order) picks the hint;
+	# the last row is the chain's final else (probe ep1's form, law
+	# gui.an-outcome-rows-hint-button-can-choose-its-hint-by-the-rows-index). The order here IS the situation
+	# file's outcome order: the check "outcome hints" (tools/verify_pd.py) refuses any other.
+	blockoverride "situation_panel_outcome_hint" {
+		action_tooltip = {
+			title = "OPEN_HINT"
+			on_action = "[OpenLateralViewWithParams('hints', LinkParam('selected_hint', Select_CString(EqualTo_int32(PdxGuiWidget.GetIndexInDataModel, '(int32)0'), 'hint_pd_ambition_outcome_crown', Select_CString(EqualTo_int32(PdxGuiWidget.GetIndexInDataModel, '(int32)1'), 'hint_pd_ambition_outcome_gone', 'hint_pd_ambition_outcome_time'))))]"
+		}
+	}
 
+	##################################### TOP HEADER #####################################
+	# The rail (900x90, drawn 390x39) with the four chapters on its sockets, between
+	# the state's flag and the flag of Prussia's court.
 	blockoverride "situation_top_subheader_content" {
 		hbox = {
 			layoutpolicy_horizontal = expanding
 			background = {
 				texture = "gfx/interface/progressbars/tension_header_bg.dds"
 			}
-
-			# 5.1.0: Brandenburg's flag and score in the oak flag frame (118x49,
-			# drawn 100x42; the hole measured at x 14..103, y 10..37 of the texture)
-			widget = {
-				size = { 100 42 }
-				tooltip = "PD_am_balance_tt"
-				icon = {
-					size = { 100% 100% }
-					texture = "gfx/interface/icons/situations/the_prussian_ambition/PD_am_flag_frame.dds"
-				}
-				# the flag and the score by explicit position inside the hole (an
-				# hbox put the score at the frame's edge in the second test)
-				country_flag_very_small = {
-					position = { 14 11 }
-					datacontext = "[GetCountry('BRA')]"
-					visible = "[GetCountry('BRA').IsValid]"
-				}
-				widget = {
-					position = { 48 11 }
-					size = { 36 20 }
-					text_single = {
-						parentanchor = center
-						align = center|nobaseline
-						fontsize = 12
-						raw_text = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bra_score').GetValue|0]"
-					}
-				}
+			expand = {}
+			country_flag_very_small = {
+				datacontext = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_state').GetCountry]"
+				visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_state').GetCountry.Exists]"
+				tooltip = "PD_am_court_state_tt"
 			}
-
-			widget = { size = { 6 10 } }
-
-			# the rail (900x121, drawn 290x39): two half bars meet at the brass clasp
-			# in its slot, each the side's lead as a share of the two scores; the
-			# left one mirrored so it grows from the clasp toward Brandenburg's end
+			widget = { size = { 8 10 } }
 			widget = {
-				size = { 290 39 }
+				size = { 390 39 }
+				tooltip = "PD_am_chapter_meter_tt"
 				icon = {
 					size = { 100% 100% }
 					texture = "gfx/interface/icons/situations/the_prussian_ambition/PD_am_rail.dds"
 				}
-				widget = {
-					position = { 58 14 }
-					size = { 87 8 }
-					progressbar = {
-						size = { 100% 100% }
-						mirror = horizontal
-						noprogresstexture = "gfx/interface/icons/unit_view/moral_bar_transparent.dds"
-						progresstexture = "gfx/interface/progressbars/progress_bar_goldish.dds"
-						texture_density = 2
-						spriteType = Corneredstretched
-						spriteborder = { 12 0 }
-						min = 0
-						max = "[Max_float(Add_float(FixedPointToFloat(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bra_score').GetValue), FixedPointToFloat(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_teu_score').GetValue)), '(float)1')]"
-						value = "[Max_float(Subtract_float(FixedPointToFloat(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bra_score').GetValue), FixedPointToFloat(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_teu_score').GetValue)), '(float)0')]"
-					}
+				pd_am_milestone = {
+					blockoverride "pd_am_milestone_position" { position = { 70 4 } }
+					blockoverride "pd_am_milestone_state" { enabled = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_chapter_1_done').IsSet]" tooltip = "PD_am_chapter_1_tt" }
+					blockoverride "pd_am_milestone_text" { raw_text = "I" }
 				}
-				widget = {
-					position = { 145 14 }
-					size = { 87 8 }
-					progressbar = {
-						size = { 100% 100% }
-						noprogresstexture = "gfx/interface/icons/unit_view/moral_bar_transparent.dds"
-						progresstexture = "gfx/interface/progressbars/progress_bar_goldish.dds"
-						texture_density = 2
-						spriteType = Corneredstretched
-						spriteborder = { 12 0 }
-						min = 0
-						max = "[Max_float(Add_float(FixedPointToFloat(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bra_score').GetValue), FixedPointToFloat(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_teu_score').GetValue)), '(float)1')]"
-						value = "[Max_float(Subtract_float(FixedPointToFloat(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_teu_score').GetValue), FixedPointToFloat(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bra_score').GetValue)), '(float)0')]"
-					}
+				pd_am_milestone = {
+					blockoverride "pd_am_milestone_position" { position = { 140 4 } }
+					blockoverride "pd_am_milestone_state" { enabled = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_chapter_2_done').IsSet]" tooltip = "PD_am_chapter_2_tt" }
+					blockoverride "pd_am_milestone_text" { raw_text = "II" }
+				}
+				pd_am_milestone = {
+					blockoverride "pd_am_milestone_position" { position = { 219 4 } }
+					blockoverride "pd_am_milestone_state" { enabled = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_chapter_3_done').IsSet]" tooltip = "PD_am_chapter_3_tt" }
+					blockoverride "pd_am_milestone_text" { raw_text = "III" }
+				}
+				pd_am_milestone = {
+					blockoverride "pd_am_milestone_position" { position = { 288 4 } }
+					blockoverride "pd_am_milestone_state" { enabled = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_chapter_4_done').IsSet]" tooltip = "PD_am_chapter_4_tt" }
+					blockoverride "pd_am_milestone_text" { raw_text = "IV" }
 				}
 			}
-
-			widget = { size = { 6 10 } }
-
-			# the Order's score and flag; the frame stands empty once the Order has
-			# fallen (PD_order_country is removed by the situation then)
+			widget = { size = { 8 10 } }
+			# A fixed slot: a hidden box child takes none, and the rail would sit off centre with
+			# the seat empty, as it stands in every game after the crown.
 			widget = {
-				size = { 100 42 }
-				tooltip = "PD_am_balance_tt"
-				icon = {
-					size = { 100% 100% }
-					texture = "gfx/interface/icons/situations/the_prussian_ambition/PD_am_flag_frame.dds"
-				}
-				widget = {
-					position = { 14 11 }
-					size = { 36 20 }
-					visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_order_country').GetCountry.IsValid]"
-					text_single = {
-						parentanchor = center
-						align = center|nobaseline
-						fontsize = 12
-						raw_text = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_teu_score').GetValue|0]"
-					}
-				}
+				size = { 30 20 }
 				country_flag_very_small = {
-					position = { 54 11 }
-					datacontext = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_order_country').GetCountry]"
-					visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_order_country').GetCountry.IsValid]"
+					datacontext = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_prussia_court').GetCountry]"
+					visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_prussia_court').GetCountry.Exists]"
+					tooltip = "PD_am_court_prussia_tt"
 				}
 			}
+			expand = {}
 		}
 	}
 
@@ -241,16 +222,16 @@ situation_panel = {
 		}
 
 		blockoverride "FirstCountryVisible" {
-			visible = "[GetCountry('BRA').IsValid]"
+			visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_state').GetCountry.Exists]"
 		}
 		blockoverride "FirstCountryContext" {
-			datacontext = "[GetCountry('BRA')]"
+			datacontext = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_state').GetCountry]"
 		}
 		blockoverride "SecondCountryVisible" {
-			visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_order_country').GetCountry.IsValid]"
+			visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_prussia_court').GetCountry.Exists]"
 		}
 		blockoverride "SecondCountryContext" {
-			datacontext = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_order_country').GetCountry]"
+			datacontext = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_prussia_court').GetCountry]"
 		}
 
 		blockoverride "first_character_portrait_anchor" {
@@ -273,30 +254,30 @@ situation_panel = {
 
 	##################################### MAIN CONTENT #####################################
 
-	##################################### THE CONTEST ##################################
-	# 5.1.0: under the Breakdown title and before the engine's Outcomes card
-	# (vanilla's block holds only `using = situation_outcomes`, common.gui:272;
-	# repeated here so the card stays). Inside the oak frame (a cornered-
-	# stretched background; corners 82x124 of the 1000x632 texture at density 2,
-	# the eagle 70px deep at the top centre, the crown 61px at the bottom):
-	# Brandenburg and the Order, each an emblem in colour for the viewer's own
-	# side and its greyed twin otherwise, the scales plate and the brick column
-	# between them, the names, and two rows of informational banners - the
-	# strength (the score) and the eye (the conquest target, if any). The
-	# Standings card this replaces is gone.
+	##################################### THE SCENE #####################################
+	# Before the engine's Outcomes card (vanilla's block holds only
+	# `using = situation_outcomes`, common.gui:272; repeated here so the card stays).
+	# The oak frame (1000x632 at density 2; the geometry in tools/once/m410_b1_panel.py),
+	# the two courts' emblems - in colour for the viewer's own court - and between
+	# them the four chapters as banners.
 	blockoverride "situation_panel_main_content_top" {
+		# THE OPEN TURN (release step 8): which turn is open, until when, what we can do (PD_open_turn.gui, written by
+		# tools/gen_open_turn.py). Written before the scene since 2026-12-23: under the scene it began below the fold at
+		# 1080p. The engine draws the Outcomes card above both, whatever the order written.
+		pd_open_turn_s1 = {}
+
 		vbox = {
 			layoutpolicy_horizontal = expanding
 			background = {
 				texture = "gfx/interface/icons/situations/the_prussian_ambition/PD_am_frame.dds"
 				spriteType = Corneredstretched
-				spriteborder = { 82 124 }
+				spriteborder = { 50 62 }
 				texture_density = 2
 			}
-			margin_left = 42
-			margin_right = 42
-			margin_top = 71
-			margin_bottom = 62
+			margin_left = 46
+			margin_right = 46
+			margin_top = 62
+			margin_bottom = 64
 			spacing = 6
 
 			text_single = {
@@ -309,238 +290,180 @@ situation_panel = {
 
 			hbox = {
 				spacing = 0
-					widget = {
-						size = { 195 110 }
-						widget = {
-							size = { 100 100 }
-							parentanchor = center
-							icon = {
-								size = { 100% 100% }
-								parentanchor = center
-								texture = "gfx/interface/icons/situations/the_prussian_ambition/PD_am_emblem_brandenburg.dds"
-								visible = "[And(GetCountry('BRA').IsValid, GetCountry('BRA').IsPlayer)]"
-							}
-							icon = {
-								size = { 100% 100% }
-								parentanchor = center
-								texture = "gfx/interface/icons/situations/the_prussian_ambition/PD_am_emblem_brandenburg_unavailable.dds"
-								visible = "[Not(And(GetCountry('BRA').IsValid, GetCountry('BRA').IsPlayer))]"
-							}
-							tooltipwidget = {
-								ContextualTooltipType = {
-									blockoverride "title_icon_texture" {
-										texture = "gfx/interface/icons/situations/the_prussian_ambition.dds"
-									}
-									blockoverride "title_text" {
-										text = "[GetCountry('BRA').GetName]"
-									}
-									blockoverride "concept_link" {
-										text = "[situation|e]"
-									}
-									blockoverride "tooltip_content" {
-										TooltipTextBlock = {
-											blockoverride "text" {
-												text = "PD_am_court_bra_tt"
-											}
-										}
-									}
-								}
-							}
-						}
-					}
-				# the scales plate over the brick column, between the emblems:
-				# explicit positions, no layout (a vbox child's anchor put Blood and
-				# Iron's column half its width to the right)
 				widget = {
-					size = { 10 110 }
+					size = { 105 157 }
 					widget = {
-						size = { 48 110 }
+						size = { 100 100 }
 						parentanchor = center
-						widget = {
-							size = { 48 61 }
-							position = { 0 0 }
-							tooltip = "PD_am_balance_tt"
-							icon = {
-								size = { 100% 100% }
-								parentanchor = center
-								texture = "gfx/interface/icons/situations/the_prussian_ambition/PD_am_plate.dds"
-							}
-							# Brandenburg's share of the two strengths together, in the glass
-							# (measured on the converted art: the glass is rows 25..92 of 111, its
-							# centre at 52.7%, so y 32 of 61 for a 20px text)
-							widget = {
-								position = { 0 22 }
-								size = { 48 20 }
-								alwaystransparent = yes
-								text_single = {
-									parentanchor = center
-									align = center|nobaseline
-									fontsize = 12
-									default_format = "#header_titles"
-									alwaystransparent = yes
-									raw_text = "[Divide_CFixedPoint(Multiply_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bra_score').GetValue, '(CFixedPoint)100'), Max_CFixedPoint(Add_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_bra_score').GetValue, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_teu_score').GetValue), '(CFixedPoint)1'))|0]%"
-								}
-							}
+						icon = {
+							size = { 100% 100% }
+							parentanchor = center
+							texture = "gfx/interface/icons/situations/the_prussian_ambition/PD_am_emblem_brandenburg.dds"
+							visible = "[And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_state').GetCountry.Exists, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_state').GetCountry.IsPlayer)]"
 						}
 						icon = {
-							size = { 24 49 }
-							position = { 12 61 }
-							texture = "gfx/interface/icons/situations/the_prussian_ambition/PD_am_column.dds"
-						}
-					}
-				}
-					widget = {
-						size = { 195 110 }
-						widget = {
-							size = { 100 100 }
+							size = { 100% 100% }
 							parentanchor = center
-							icon = {
-								size = { 100% 100% }
-								parentanchor = center
-								texture = "gfx/interface/icons/situations/the_prussian_ambition/PD_am_emblem_order.dds"
-								visible = "[And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_order_country').GetCountry.IsValid, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_order_country').GetCountry.IsPlayer)]"
-							}
-							# greyed when the Order is not the viewer, and when it has fallen
-							icon = {
-								size = { 100% 100% }
-								parentanchor = center
-								texture = "gfx/interface/icons/situations/the_prussian_ambition/PD_am_emblem_order_unavailable.dds"
-								visible = "[Not(And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_order_country').GetCountry.IsValid, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_order_country').GetCountry.IsPlayer))]"
-							}
-							tooltipwidget = {
-								ContextualTooltipType = {
-									blockoverride "title_icon_texture" {
-										texture = "gfx/interface/icons/situations/the_prussian_ambition.dds"
-									}
-									blockoverride "title_text" {
-										text = "[Select_CString(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_order_country').GetCountry.IsValid, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_order_country').GetCountry.GetName, Localize('PD_am_order_fallen'))]"
-									}
-									blockoverride "concept_link" {
-										text = "[situation|e]"
-									}
-									blockoverride "tooltip_content" {
-										TooltipTextBlock = {
-											blockoverride "text" {
-												text = "[Select_CString(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_order_country').GetCountry.IsValid, Localize('PD_am_court_teu_tt'), Localize('PD_am_court_teu_fallen_tt'))]"
-											}
+							texture = "gfx/interface/icons/situations/the_prussian_ambition/PD_am_emblem_brandenburg_unavailable.dds"
+							visible = "[Not(And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_state').GetCountry.Exists, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_state').GetCountry.IsPlayer))]"
+						}
+						tooltipwidget = {
+							ContextualTooltipType = {
+								blockoverride "title_icon_texture" {
+									texture = "gfx/interface/icons/situations/the_prussian_ambition.dds"
+								}
+								blockoverride "title_text" {
+									text = "[Select_CString(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_crowned_state').IsSet, Localize('PD_am_court_mark'), Select_CString(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_state').GetCountry.Exists, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_state').GetCountry.GetName, Localize('PD_am_no_court')))]"
+								}
+								blockoverride "concept_link" {
+									text = "[situation|e]"
+								}
+								blockoverride "tooltip_content" {
+									TooltipTextBlock = {
+										blockoverride "text" {
+											text = "PD_am_court_state_tt"
 										}
 									}
 								}
 							}
 						}
 					}
+				}
+				vbox = {
+					spacing = 3
+					pd_am_chapter_banner = {
+						blockoverride "pd_am_banner_tooltip" { tooltip = "PD_am_chapter_1_tt" }
+						blockoverride "pd_am_banner_state" { enabled = "[Not(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_neumark').GetValue, '(CFixedPoint)0'))]" }
+						blockoverride "pd_am_banner_text" { text = "PD_am_chapter_1" }
+					}
+					pd_am_chapter_banner = {
+						blockoverride "pd_am_banner_tooltip" { tooltip = "PD_am_chapter_2_tt" }
+						blockoverride "pd_am_banner_state" { enabled = "[Not(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_thorn').GetValue, '(CFixedPoint)0'))]" }
+						blockoverride "pd_am_banner_text" { text = "PD_am_chapter_2" }
+					}
+					pd_am_chapter_banner = {
+						blockoverride "pd_am_banner_tooltip" { tooltip = "PD_am_chapter_3_tt" }
+						blockoverride "pd_am_banner_state" { enabled = "[Not(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_coenfeoffment').GetValue, '(CFixedPoint)0'))]" }
+						blockoverride "pd_am_banner_text" { text = "PD_am_chapter_3" }
+					}
+					pd_am_chapter_banner = {
+						blockoverride "pd_am_banner_tooltip" { tooltip = "PD_am_chapter_4_tt" }
+						blockoverride "pd_am_banner_state" { enabled = "[Not(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_westphalia').GetValue, '(CFixedPoint)0'))]" }
+						blockoverride "pd_am_banner_text" { text = "PD_am_chapter_4" }
+					}
+				}
+				widget = {
+					size = { 105 157 }
+					widget = {
+						size = { 100 100 }
+						parentanchor = center
+						icon = {
+							size = { 100% 100% }
+							parentanchor = center
+							texture = "gfx/interface/icons/situations/the_prussian_ambition/PD_am_emblem_prussia.dds"
+							visible = "[Or(And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_prussia_court').GetCountry.Exists, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_prussia_court').GetCountry.IsPlayer), And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_crowned_state').IsSet, And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_state').GetCountry.Exists, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_state').GetCountry.IsPlayer)))]"
+						}
+						icon = {
+							size = { 100% 100% }
+							parentanchor = center
+							texture = "gfx/interface/icons/situations/the_prussian_ambition/PD_am_emblem_prussia_unavailable.dds"
+							visible = "[Not(Or(And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_prussia_court').GetCountry.Exists, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_prussia_court').GetCountry.IsPlayer), And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_crowned_state').IsSet, And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_state').GetCountry.Exists, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_state').GetCountry.IsPlayer))))]"
+						}
+						tooltipwidget = {
+							ContextualTooltipType = {
+								blockoverride "title_icon_texture" {
+									texture = "gfx/interface/icons/situations/the_prussian_ambition.dds"
+								}
+								blockoverride "title_text" {
+									text = "[Select_CString(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_crowned_state').IsSet, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_state').GetCountry.GetName, Select_CString(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_prussia_court').GetCountry.Exists, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_prussia_court').GetCountry.GetName, Localize('PD_am_no_court')))]"
+								}
+								blockoverride "concept_link" {
+									text = "[situation|e]"
+								}
+								blockoverride "tooltip_content" {
+									TooltipTextBlock = {
+										blockoverride "text" {
+											text = "PD_am_court_prussia_tt"
+										}
+									}
+								}
+							}
+						}
+					}
+				}
 			}
 
+			# each name under its emblem; a seat that stands empty says so
 			hbox = {
-				spacing = 10
+				spacing = 0
 				widget = {
-					size = { 195 18 }
+					size = { 105 18 }
+					visible = "[And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_state').GetCountry.Exists, Not(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_crowned_state').IsSet))]"
 					text_single = {
 						parentanchor = center
 						align = center
 						fontsize = 13
 						default_format = "#header_titles"
-						text = "[GetCountry('BRA').GetName]"
+						text = "PD_am_court_state_name"
 					}
 				}
+				# His decision A (2026-11-23): after the crown the red eagle is Brandenburg, and the
+				# black eagle beside it carries the kingdom's name (PD_s1_prussia_court stands empty).
 				widget = {
-					size = { 195 18 }
+					size = { 105 18 }
+					visible = "[And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_state').GetCountry.Exists, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_crowned_state').IsSet)]"
 					text_single = {
 						parentanchor = center
 						align = center
 						fontsize = 13
 						default_format = "#header_titles"
-						text = "[Select_CString(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_order_country').GetCountry.IsValid, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_order_country').GetCountry.GetName, Localize('PD_am_order_fallen'))]"
+						text = "PD_am_court_mark"
 					}
 				}
-			}
-
-			# the strength: the score each side carries this month
-			hbox = {
-				spacing = 10
-				pd_am_info_banner = {
-					blockoverride "pd_am_banner_texture" {
-						texture = "gfx/interface/icons/situations/the_prussian_ambition/PD_am_banner_brandenburg.dds"
-					}
-					blockoverride "pd_am_banner_middle_size" {
-						size = { 157 41 }
-					}
-					blockoverride "pd_am_banner_tooltip" {
-						tooltip = "PD_am_balance_tt"
-					}
-					blockoverride "pd_am_banner_text" {
-						text = "PD_am_strength_bra"
-					}
-					blockoverride "pd_am_banner_leading" {
-						widget = { size = { 32 10 } }
-					}
-					blockoverride "pd_am_banner_trailing" {
-						widget = { size = { 6 10 } }
+				widget = {
+					size = { 105 18 }
+					visible = "[Not(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_state').GetCountry.Exists)]"
+					text_single = {
+						parentanchor = center
+						align = center
+						fontsize = 13
+						default_format = "#header_titles"
+						text = "PD_am_no_court"
 					}
 				}
-				pd_am_info_banner = {
-					blockoverride "pd_am_banner_texture" {
-						texture = "gfx/interface/icons/situations/the_prussian_ambition/PD_am_banner_order.dds"
-					}
-					blockoverride "pd_am_banner_middle_size" {
-						size = { 151 41 }
-					}
-					blockoverride "pd_am_banner_tooltip" {
-						tooltip = "PD_am_balance_tt"
-					}
-					blockoverride "pd_am_banner_text" {
-						text = "PD_am_strength_teu"
-					}
-					blockoverride "pd_am_banner_leading" {
-						widget = { size = { 8 10 } }
-					}
-					blockoverride "pd_am_banner_trailing" {
-						widget = { size = { 36 10 } }
+				widget = { size = { 190 18 } }
+				widget = {
+					size = { 105 18 }
+					visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_prussia_court').GetCountry.Exists]"
+					text_single = {
+						parentanchor = center
+						align = center
+						fontsize = 13
+						default_format = "#header_titles"
+						text = "PD_am_court_prussia_name"
 					}
 				}
-			}
-
-			# the eye: the country each side is working against, if any
-			hbox = {
-				spacing = 10
-				pd_am_info_banner = {
-					blockoverride "pd_am_banner_texture" {
-						texture = "gfx/interface/icons/situations/the_prussian_ambition/PD_am_banner_brandenburg.dds"
-					}
-					blockoverride "pd_am_banner_middle_size" {
-						size = { 157 41 }
-					}
-					blockoverride "pd_am_banner_tooltip" {
-						tooltip = "PD_am_target_tt"
-					}
-					blockoverride "pd_am_banner_text" {
-						text = "[Select_CString(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_conquest_target').GetValue, '(CFixedPoint)1'), SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_conquest_target_country').GetCountry.GetName, Localize('PD_am_target_none'))]"
-					}
-					blockoverride "pd_am_banner_leading" {
-						widget = { size = { 32 10 } }
-					}
-					blockoverride "pd_am_banner_trailing" {
-						widget = { size = { 6 10 } }
+				widget = {
+					size = { 105 18 }
+					visible = "[And(Not(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_prussia_court').GetCountry.Exists), Not(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_crowned_state').IsSet))]"
+					text_single = {
+						parentanchor = center
+						align = center
+						fontsize = 13
+						default_format = "#header_titles"
+						text = "PD_am_no_court"
 					}
 				}
-				pd_am_info_banner = {
-					blockoverride "pd_am_banner_texture" {
-						texture = "gfx/interface/icons/situations/the_prussian_ambition/PD_am_banner_order.dds"
-					}
-					blockoverride "pd_am_banner_middle_size" {
-						size = { 151 41 }
-					}
-					blockoverride "pd_am_banner_tooltip" {
-						tooltip = "PD_am_target_tt"
-					}
-					blockoverride "pd_am_banner_text" {
-						text = "[Select_CString(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_teu_conquest_target').GetValue, '(CFixedPoint)1'), SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_teu_conquest_target_country').GetCountry.GetName, Localize('PD_am_target_none'))]"
-					}
-					blockoverride "pd_am_banner_leading" {
-						widget = { size = { 8 10 } }
-					}
-					blockoverride "pd_am_banner_trailing" {
-						widget = { size = { 36 10 } }
+				# After the crown the second court is empty and the black eagle is the kingdom.
+				widget = {
+					size = { 105 18 }
+					visible = "[And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_state').GetCountry.Exists, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_crowned_state').IsSet)]"
+					text_single = {
+						parentanchor = center
+						align = center
+						fontsize = 13
+						default_format = "#header_titles"
+						text = "PD_am_court_state_name"
 					}
 				}
 			}
@@ -550,6 +473,9 @@ situation_panel = {
 	}
 
 	blockoverride "situation_panel_main_content" {
+
+		# THE PAINTED MAP (release step 9): the strip that unfolds it (in_game/gui/PD_map.gui, written by tools/gen_map.py).
+		pd_map_door = {}
 
 		# CARD 1: what the situation is.
 		situation_card_expandable = {
@@ -582,7 +508,7 @@ situation_panel = {
 			}
 		}
 
-		# CARD 2: Tannenberg, Thorn, and the conversion that settled it.
+		# CARD 2: the history the stage tells.
 		situation_card_expandable = {
 			blockoverride "header_button_onclick" {
 				onclick = "[LateralView.Vars.Toggle( 'prussia_history_toggled' )]"
@@ -613,7 +539,994 @@ situation_panel = {
 			}
 		}
 
-		# CARD 4: what a player can do, from each seat, and what the AI decides.
+		# CARD 3: the road - the fourteen beats, their state, their year and their ground.
+		situation_card_expandable = {
+			blockoverride "header_button_onclick" {
+				onclick = "[LateralView.Vars.Toggle( 'prussia_road_toggled' )]"
+			}
+			blockoverride "header_text" {
+				text = "PD_am_road_header"
+			}
+			blockoverride "header_icon" {
+				texture = "gfx/interface/icons/situations/the_prussian_ambition.dds"
+			}
+			blockoverride "header_content_rest" {
+				text_single = {
+					fontsize = 14
+					default_format = "#subtle_name"
+					raw_text = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_chapters_done').GetValue|0] / 4"
+					tooltip = "PD_am_chapter_meter_tt"
+				}
+			}
+			blockoverride "bottom_content" {
+				vbox = {
+					layoutpolicy_horizontal = expanding
+					margin = { 15 10 }
+					spacing = 8
+
+					text_multi = {
+						layoutpolicy_horizontal = expanding
+						max_width = 440
+						autoresize = yes
+						fontsize = 13
+						text = "PD_am_road_hint"
+						default_format = "#subtle_name"
+						tooltip = "PD_am_chapter_meter_tt"
+					}
+
+					hbox = {
+						layoutpolicy_horizontal = expanding
+						spacing = 6
+						tooltip = "PD_am_chapter_1_tt"
+						text_single = {
+							fontsize = 15
+							text = "PD_am_chapter_1"
+							default_format = "#T"
+						}
+						# the chapter is finished: vanilla's green check
+						icon = {
+							size = { 18 18 }
+							visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_chapter_1_done').IsSet]"
+							texture = "gfx/interface/icons/disasters/end_requirements_green.dds"
+						}
+						expand = {}
+					}
+					pd_am_road_row = {
+						blockoverride "pd_am_road_tooltip" { tooltip = "PD_am_beat_neumark_tt" }
+						blockoverride "pd_am_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_neumark').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_neumark').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_am_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_neumark').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_am_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_neumark').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_neumark').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_am_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_neumark').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_am_road_name" { text = "PD_am_beat_neumark" }
+						blockoverride "pd_am_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_neumark').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_neumark').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_neumark').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_neumark').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_neumark').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open
+							hbox = {
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_neumark').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_neumark').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_neumark_sale').IsSet)]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_neumark_sale').GetValue|0]"
+								}
+							}
+							# the year it happened: the chronicle, once it is done or settled
+							text_single = {
+								fontsize = 14
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_neumark').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_neumark').GetValue, '(CFixedPoint)3')), GetGlobalVariable('PD_chron_neumark_sale').IsSet)]"
+								raw_text = "[GetGlobalVariable('PD_chron_neumark_sale').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
+					}
+					pd_am_road_row = {
+						blockoverride "pd_am_road_tooltip" { tooltip = "PD_am_beat_pomerania_tt" }
+						blockoverride "pd_am_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_pomerania').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_pomerania').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_am_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_pomerania').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_am_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_pomerania').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_pomerania').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_am_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_pomerania').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_am_road_name" { text = "PD_am_beat_pomerania" }
+						blockoverride "pd_am_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_pomerania').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_pomerania').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_pomerania').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_pomerania').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_pomerania').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open
+							hbox = {
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_pomerania').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_pomerania').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_pyritz').IsSet)]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_pyritz').GetValue|0]"
+								}
+							}
+							# the year it happened: the chronicle, once it is done or settled
+							text_single = {
+								fontsize = 14
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_pomerania').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_pomerania').GetValue, '(CFixedPoint)3')), GetGlobalVariable('PD_chron_pyritz').IsSet)]"
+								raw_text = "[GetGlobalVariable('PD_chron_pyritz').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
+					}
+
+					hbox = {
+						layoutpolicy_horizontal = expanding
+						spacing = 6
+						tooltip = "PD_am_chapter_2_tt"
+						text_single = {
+							fontsize = 15
+							text = "PD_am_chapter_2"
+							default_format = "#T"
+						}
+						# the chapter is finished: vanilla's green check
+						icon = {
+							size = { 18 18 }
+							visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_chapter_2_done').IsSet]"
+							texture = "gfx/interface/icons/disasters/end_requirements_green.dds"
+						}
+						expand = {}
+					}
+					pd_am_road_row = {
+						blockoverride "pd_am_road_tooltip" { tooltip = "PD_am_beat_thorn_tt" }
+						blockoverride "pd_am_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_thorn').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_thorn').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_am_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_thorn').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_am_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_thorn').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_thorn').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_am_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_thorn').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_am_road_name" { text = "PD_am_beat_thorn" }
+						blockoverride "pd_am_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_thorn').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_thorn').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_thorn').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_thorn').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_thorn').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open
+							hbox = {
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_thorn').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_thorn').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_thorn').IsSet)]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_thorn').GetValue|0]"
+								}
+							}
+							# the year it happened: the chronicle, once it is done or settled
+							text_single = {
+								fontsize = 14
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_thorn').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_thorn').GetValue, '(CFixedPoint)3')), GetGlobalVariable('PD_chron_thorn').IsSet)]"
+								raw_text = "[GetGlobalVariable('PD_chron_thorn').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
+					}
+					pd_am_road_row = {
+						blockoverride "pd_am_road_tooltip" { tooltip = "PD_am_beat_homage_tt" }
+						blockoverride "pd_am_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_homage').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_homage').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_am_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_homage').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_am_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_homage').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_homage').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_am_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_homage').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_am_road_name" { text = "PD_am_beat_homage" }
+						blockoverride "pd_am_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_homage').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_homage').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_homage').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_homage').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_homage').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open
+							hbox = {
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_homage').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_homage').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_prussian_homage').IsSet)]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_prussian_homage').GetValue|0]"
+								}
+							}
+							# the year it happened: the chronicle, once it is done or settled
+							text_single = {
+								fontsize = 14
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_homage').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_homage').GetValue, '(CFixedPoint)3')), GetGlobalVariable('PD_chron_prussian_homage').IsSet)]"
+								raw_text = "[GetGlobalVariable('PD_chron_prussian_homage').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
+					}
+
+					hbox = {
+						layoutpolicy_horizontal = expanding
+						spacing = 6
+						tooltip = "PD_am_chapter_3_tt"
+						text_single = {
+							fontsize = 15
+							text = "PD_am_chapter_3"
+							default_format = "#T"
+						}
+						# the chapter is finished: vanilla's green check
+						icon = {
+							size = { 18 18 }
+							visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_chapter_3_done').IsSet]"
+							texture = "gfx/interface/icons/disasters/end_requirements_green.dds"
+						}
+						expand = {}
+					}
+					pd_am_road_row = {
+						blockoverride "pd_am_road_tooltip" { tooltip = "PD_am_beat_coenfeoffment_tt" }
+						blockoverride "pd_am_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_coenfeoffment').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_coenfeoffment').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_am_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_coenfeoffment').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_am_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_coenfeoffment').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_coenfeoffment').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_am_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_coenfeoffment').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_am_road_name" { text = "PD_am_beat_coenfeoffment" }
+						blockoverride "pd_am_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_coenfeoffment').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_coenfeoffment').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_coenfeoffment').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_coenfeoffment').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_coenfeoffment').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open
+							hbox = {
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_coenfeoffment').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_coenfeoffment').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_coenfeoffment').IsSet)]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_coenfeoffment').GetValue|0]"
+								}
+							}
+							# the year it happened: the chronicle, once it is done or settled
+							text_single = {
+								fontsize = 14
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_coenfeoffment').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_coenfeoffment').GetValue, '(CFixedPoint)3')), GetGlobalVariable('PD_chron_coenfeoffment').IsSet)]"
+								raw_text = "[GetGlobalVariable('PD_chron_coenfeoffment').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
+					}
+					pd_am_road_row = {
+						blockoverride "pd_am_road_tooltip" { tooltip = "PD_am_beat_marriage_tt" }
+						blockoverride "pd_am_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_marriage').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_marriage').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_am_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_marriage').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_am_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_marriage').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_marriage').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_am_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_marriage').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_am_road_name" { text = "PD_am_beat_marriage" }
+						blockoverride "pd_am_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_marriage').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_marriage').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_marriage').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_marriage').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_marriage').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open
+							hbox = {
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_marriage').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_marriage').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_prussian_marriage').IsSet)]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_prussian_marriage').GetValue|0]"
+								}
+							}
+							# the year it happened: the chronicle, once it is done or settled
+							text_single = {
+								fontsize = 14
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_marriage').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_marriage').GetValue, '(CFixedPoint)3')), GetGlobalVariable('PD_chron_prussian_marriage').IsSet)]"
+								raw_text = "[GetGlobalVariable('PD_chron_prussian_marriage').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
+					}
+					pd_am_road_row = {
+						blockoverride "pd_am_road_tooltip" { tooltip = "PD_am_beat_xanten_tt" }
+						blockoverride "pd_am_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_xanten').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_xanten').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_am_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_xanten').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_am_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_xanten').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_xanten').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_am_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_xanten').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_am_road_name" { text = "PD_am_beat_xanten" }
+						blockoverride "pd_am_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_xanten').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_xanten').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_xanten').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_xanten').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_xanten').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open
+							hbox = {
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_xanten').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_xanten').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_xanten').IsSet)]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_xanten').GetValue|0]"
+								}
+							}
+							# the year it happened: the chronicle, once it is done or settled
+							text_single = {
+								fontsize = 14
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_xanten').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_xanten').GetValue, '(CFixedPoint)3')), GetGlobalVariable('PD_chron_xanten').IsSet)]"
+								raw_text = "[GetGlobalVariable('PD_chron_xanten').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
+					}
+					pd_am_road_row = {
+						blockoverride "pd_am_road_tooltip" { tooltip = "PD_am_beat_union_tt" }
+						blockoverride "pd_am_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_union').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_union').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_am_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_union').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_am_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_union').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_union').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_am_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_union').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_am_road_name" { text = "PD_am_beat_union" }
+						blockoverride "pd_am_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_union').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_union').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_union').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_union').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_union').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open
+							hbox = {
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_union').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_union').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_prussian_inheritance').IsSet)]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_prussian_inheritance').GetValue|0]"
+								}
+							}
+							# the year it happened: the chronicle, once it is done or settled
+							text_single = {
+								fontsize = 14
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_union').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_union').GetValue, '(CFixedPoint)3')), GetGlobalVariable('PD_chron_prussian_inheritance').IsSet)]"
+								raw_text = "[GetGlobalVariable('PD_chron_prussian_inheritance').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
+					}
+
+					hbox = {
+						layoutpolicy_horizontal = expanding
+						spacing = 6
+						tooltip = "PD_am_chapter_4_tt"
+						text_single = {
+							fontsize = 15
+							text = "PD_am_chapter_4"
+							default_format = "#T"
+						}
+						# the chapter is finished: vanilla's green check
+						icon = {
+							size = { 18 18 }
+							visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s1_chapter_4_done').IsSet]"
+							texture = "gfx/interface/icons/disasters/end_requirements_green.dds"
+						}
+						expand = {}
+					}
+					pd_am_road_row = {
+						blockoverride "pd_am_road_tooltip" { tooltip = "PD_am_beat_westphalia_tt" }
+						blockoverride "pd_am_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_westphalia').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_westphalia').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_am_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_westphalia').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_am_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_westphalia').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_westphalia').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_am_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_westphalia').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_am_road_name" { text = "PD_am_beat_westphalia" }
+						blockoverride "pd_am_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_westphalia').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_westphalia').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_westphalia').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_westphalia').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_westphalia').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open
+							hbox = {
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_westphalia').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_westphalia').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_westphalia').IsSet)]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_westphalia').GetValue|0]"
+								}
+							}
+							# the year it happened: the chronicle, once it is done or settled
+							text_single = {
+								fontsize = 14
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_westphalia').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_westphalia').GetValue, '(CFixedPoint)3')), GetGlobalVariable('PD_chron_westphalia').IsSet)]"
+								raw_text = "[GetGlobalVariable('PD_chron_westphalia').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
+					}
+					pd_am_road_row = {
+						blockoverride "pd_am_road_tooltip" { tooltip = "PD_am_beat_wehlau_tt" }
+						blockoverride "pd_am_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_wehlau').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_wehlau').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_am_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_wehlau').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_am_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_wehlau').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_wehlau').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_am_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_wehlau').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_am_road_name" { text = "PD_am_beat_wehlau" }
+						blockoverride "pd_am_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_wehlau').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_wehlau').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_wehlau').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_wehlau').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_wehlau').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open
+							hbox = {
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_wehlau').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_wehlau').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_wehlau').IsSet)]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_wehlau').GetValue|0]"
+								}
+							}
+							# the year it happened: the chronicle, once it is done or settled
+							text_single = {
+								fontsize = 14
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_wehlau').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_wehlau').GetValue, '(CFixedPoint)3')), GetGlobalVariable('PD_chron_wehlau').IsSet)]"
+								raw_text = "[GetGlobalVariable('PD_chron_wehlau').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
+					}
+					pd_am_road_row = {
+						blockoverride "pd_am_road_tooltip" { tooltip = "PD_am_beat_saint_germain_tt" }
+						blockoverride "pd_am_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_saint_germain').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_saint_germain').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_am_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_saint_germain').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_am_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_saint_germain').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_saint_germain').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_am_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_saint_germain').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_am_road_name" { text = "PD_am_beat_saint_germain" }
+						blockoverride "pd_am_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_saint_germain').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_saint_germain').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_saint_germain').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_saint_germain').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_saint_germain').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open
+							hbox = {
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_saint_germain').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_saint_germain').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_saint_germain').IsSet)]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_saint_germain').GetValue|0]"
+								}
+							}
+							# the year it happened: the chronicle, once it is done or settled
+							text_single = {
+								fontsize = 14
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_saint_germain').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_saint_germain').GetValue, '(CFixedPoint)3')), GetGlobalVariable('PD_chron_saint_germain').IsSet)]"
+								raw_text = "[GetGlobalVariable('PD_chron_saint_germain').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
+					}
+					pd_am_road_row = {
+						blockoverride "pd_am_road_tooltip" { tooltip = "PD_am_beat_magdeburg_tt" }
+						blockoverride "pd_am_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_magdeburg').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_magdeburg').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_am_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_magdeburg').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_am_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_magdeburg').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_magdeburg').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_am_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_magdeburg').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_am_road_name" { text = "PD_am_beat_magdeburg" }
+						blockoverride "pd_am_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_magdeburg').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_magdeburg').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_magdeburg').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_magdeburg').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_magdeburg').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open
+							hbox = {
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_magdeburg').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_magdeburg').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_magdeburg').IsSet)]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_magdeburg').GetValue|0]"
+								}
+							}
+							# the year it happened: the chronicle, once it is done or settled
+							text_single = {
+								fontsize = 14
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_magdeburg').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_magdeburg').GetValue, '(CFixedPoint)3')), GetGlobalVariable('PD_chron_magdeburg').IsSet)]"
+								raw_text = "[GetGlobalVariable('PD_chron_magdeburg').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
+					}
+					pd_am_road_row = {
+						blockoverride "pd_am_road_tooltip" { tooltip = "PD_am_beat_crown_tt" }
+						blockoverride "pd_am_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_crown').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_crown').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_am_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_crown').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_am_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_crown').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_crown').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_am_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_crown').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_am_road_name" { text = "PD_am_beat_crown" }
+						blockoverride "pd_am_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_crown').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_crown').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_crown').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_crown').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_crown').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open
+							hbox = {
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_crown').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_crown').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_crown_in_prussia').IsSet)]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_crown_in_prussia').GetValue|0]"
+								}
+							}
+							# the year it happened: the chronicle, once it is done or settled
+							text_single = {
+								fontsize = 14
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_crown').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_crown').GetValue, '(CFixedPoint)3')), GetGlobalVariable('PD_chron_crown_in_prussia').IsSet)]"
+								raw_text = "[GetGlobalVariable('PD_chron_crown_in_prussia').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
+					}
+					pd_am_road_row = {
+						blockoverride "pd_am_road_tooltip" { tooltip = "PD_am_beat_stockholm_tt" }
+						blockoverride "pd_am_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_stockholm').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_stockholm').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_am_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_stockholm').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_am_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_stockholm').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_stockholm').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_am_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_stockholm').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_am_road_name" { text = "PD_am_beat_stockholm" }
+						blockoverride "pd_am_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_stockholm').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_stockholm').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_stockholm').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_stockholm').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_stockholm').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open
+							hbox = {
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_stockholm').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_stockholm').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_stockholm').IsSet)]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_stockholm').GetValue|0]"
+								}
+							}
+							# the year it happened: the chronicle, once it is done or settled
+							text_single = {
+								fontsize = 14
+								visible = "[And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_stockholm').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_stockholm').GetValue, '(CFixedPoint)3')), GetGlobalVariable('PD_chron_stockholm').IsSet)]"
+								raw_text = "[GetGlobalVariable('PD_chron_stockholm').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
+					}
+				}
+			}
+			blockoverride "bottom_content_onclick" {
+				visible = "[LateralView.Vars.Exists( 'prussia_road_toggled' )]"
+			}
+			blockoverride "icon_replace_visible_yes" {
+				visible = "[LateralView.Vars.Exists( 'prussia_road_toggled' )]"
+			}
+			blockoverride "icon_replace_visible_not" {
+				visible = "[Not(LateralView.Vars.Exists( 'prussia_road_toggled' ))]"
+			}
+		}
+
+		# CARD 4: what a player can do, and what the AI decides.
 		situation_card_expandable = {
 			blockoverride "header_button_onclick" {
 				onclick = "[LateralView.Vars.Toggle( 'prussia_levers_toggled' )]"

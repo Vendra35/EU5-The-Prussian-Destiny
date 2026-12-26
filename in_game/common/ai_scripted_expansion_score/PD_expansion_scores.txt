@@ -1,0 +1,41 @@
+﻿# THE PRUSSIAN DESTINY - the war planner's veto (6.0.0, THE PROTECTION's step 4, the state alive;
+# docs/M4-PLAN.md, "THE PROTECTION, STEP 4 - THE STATE ALIVE: THE EDIT LIST", A2; the author's D1).
+# With the settlements rule on, an AI court on no player's side does not PICK an AI Hohenzollern
+# state on no player's side as a war target while that state itself may declare no war - Stage 1's
+# lock span, then Stage 2's and Stage 3's own war locks (PD_ai_protagonist_story_locked,
+# scripted_triggers/PD_roles.txt): from the Ambition's opening to Blood and Iron's end. Before the
+# Ambition opens there is no veto (his D1): where the state may attack it may be attacked.
+# ONE EXCEPTION, his word of 2026-11-30 (the step's code review, M-2): for FIVE YEARS AFTER A
+# RAISE the raised state is spared in any year - PD_state_raise_again (PD_protection.txt) lays the
+# timed country variable PD_state_spared on it. The raise's truce binds its annexer alone, and
+# without this another AI court could annex the weak new state before the Ambition opens, to
+# see it raised again - each round a card to the players near, a call to a player ally, a cost
+# to a player Emperor.
+# It binds the AI's CHOICE of a target alone - never a script's war, a call to arms, a player, or
+# a court bound to a player (PD_s1_line_protected: an AI, no player above it or in its union).
+# The form is vanilla's (ai_scripted_expansion_score/readme.txt:1-8 - attacker_potential: root the
+# attacker; target_trigger: root the target; never_attack: "if this evaluates to true, the final
+# score will always be 0" - and iberia.txt:1-23, Castile sparing Christian Iberia with
+# never_attack = { always = yes }). A file name of PD's own: a file named like vanilla's replaces
+# vanilla's (KB override.same-path-replaces-whole-file).
+# The AI's obedience is the readme's word and vanilla's own use (KB
+# ai.scripted-expansion-score-adds-multiplies-or-vetoes-a-war-target, status vanilla): it is
+# REPORTED by the verification runs, never expected. A scripted trigger inside these blocks is
+# vanilla's own use too: iberia.txt:5 writes current_age_or_later = { age = ... } in its
+# attacker_potential (scripted_triggers/game_triggers.txt:106) - a parameterised one.
+PD_ai_courts_spare_the_state = {
+	attacker_potential = {
+		has_game_rule = PD_brandenburg_rise_auto_conquest_yes
+		PD_s1_line_protected = yes
+	}
+	target_trigger = {
+		OR = {
+			PD_ai_protagonist_story_locked = yes
+			has_variable = PD_state_spared
+		}
+		PD_s1_line_protected = yes
+	}
+	never_attack = {
+		always = yes
+	}
+}

@@ -23,13 +23,14 @@ PD_the_prussian_ascension_auto_conquest = {
 	}
 }
 
-# Phase 1: OP Askeri Buff Kuralı (Prussian Awakening)
+# The reforms and army rule (5.x: "OP Askeri Buff Kuralı", Prussian Awakening)
+# 6.0.0 (M4.8): two settings. The third, BRA_buff_enabled (Terminator), is
+# REMOVED and its key given no other meaning: a rule is saved by its key
+# (docs/HISTORICAL-AUDIT.md, Rule A). What a save that holds the removed
+# option does on load is not measured; 6.0.0 asks for a new campaign.
 BRA_prussian_buff_rule = {
 	default = BRA_buff_historical
 	BRA_buff_historical = {
-		flag = general_rule
-	}
-	BRA_buff_enabled = {
 		flag = general_rule
 	}
 	BRA_buff_disabled = {
@@ -54,7 +55,15 @@ PD_timeline_pacing_rule = {
 	PD_timeline_frontloaded = {
 		flag = general_rule
 	}
+	# The middle pace. Its key is kept from when it was called "strict
+	# historical": a game rule is saved by its key, so a save started on it
+	# keeps these dates (docs/HISTORICAL-AUDIT.md, Rule A).
 	PD_timeline_strict_historical = {
+		flag = general_rule
+	}
+	# The real dates (6.0.0). Every anchor of tools/date_table.py at its real
+	# date; 1864-71 lie past the game's end in 1836, reached by Continue Playing.
+	PD_timeline_real_dates = {
 		flag = general_rule
 	}
 }

@@ -1,49 +1,4 @@
-﻿### Army Balance
-PD_percent_of_army_balance = {
-	OR = {
-		AND = {
-			expected_army_size <= 12
-			regular_army_size < {
-				value = root.expected_army_size
-				multiply = 0.9
-			}
-		}
-		AND = {
-			expected_army_size > 12
-			expected_army_size <= 30
-			regular_army_size < {
-				value = root.expected_army_size
-				multiply = 0.75
-			}
-		}
-		AND = {
-			expected_army_size > 30
-			expected_army_size <= 50
-			regular_army_size < {
-				value = root.expected_army_size
-				multiply = 0.6
-			}
-		}
-		AND = {
-			expected_army_size > 50
-			expected_army_size <= 120
-			regular_army_size < {
-				value = root.expected_army_size
-				multiply = 0.45
-			}
-		}
-		AND = {
-			expected_army_size > 120
-			regular_army_size < {
-				value = root.expected_army_size
-				multiply = 0.3
-			}
-		}
-	}
-}
-
-
-# --- Map-mode tag guards ---------------------------------------
+﻿# --- Map-mode tag guards ---------------------------------------
 # map_color and secondary_map_color run for every location on every redraw,
 # so a reference to a tag that no longer exists throws once per location per
 # redraw (jomini_script_system.cpp:252). That is what filled the log the
@@ -88,152 +43,6 @@ PD_owner_allied_to = {
 	}
 }
 
-
-# Is this country a legal conquest target for the Ascension right now?
-# Called in the TARGET's scope, from two places that must never disagree:
-# the picker in the situation's on_monthly, and the fallback that decides
-# whether the already-stored target is still valid. Keeping one copy is the
-# point - see the note at the call site.
-#
-# Deliberately contains no `prev`: it is evaluated at different nesting
-# depths in the two call sites, and `prev` counts scope-changing hops.
-PD_ascension_valid_target = {
-	# Two ways in. Either one is enough - this is an OR, and the whole
-	# block is ONE of the trigger's two tests (the other is STEP TARGETS
-	# below). Both members are listed here so neither can be missed:
-	OR = {
-		# TIER 1 - the cautious calculation, and the ONLY way in for the
-		# first decade: the target's whole defensive network must be weaker
-		# than our offensive one. One line, no multiplier, always tested.
-		defensive_alliance_strength < c:PRU.offensive_alliance_strength
-		# TIER 2 - the gamble, after ten years with no way in. Prussia does
-		# NOT stop looking at the enemy's allies; it raises what it will
-		# accept from them, from 1:1 to 1.5:1. Frederick in December 1740
-		# attacked a stronger alliance, not an army he could not beat - so
-		# the second half still requires us to out-gun the enemy itself.
-		# Both halves must hold.
-		AND = {
-			PD_ascension_stall_gamble = yes
-			defensive_alliance_strength < {
-				value = c:PRU.offensive_alliance_strength
-				multiply = 1.5
-			}
-			relative_military_strength = {
-				target = c:PRU
-				value < 1.0
-			}
-		}
-	}
-	# STEP TARGETS
-	OR = {
-		# Step 1 - Silesia, and anyone squatting on our own homeland.
-		# Nothing else: the panel promises Silesia here and this is what
-		# makes that promise true.
-		#
-		# NOTE this branch does NOT test PD_phase2_diverted, so it stays live
-		# while the diversion is open. These four areas therefore never need
-		# repeating in the diverted branch below - the two are OR'd, and the
-		# eligible set while diverted is this list PLUS the western one.
-		AND = {
-			situation:the_prussian_ascension = {
-				var:PD_phase2_current_step = 1
-			}
-			any_owned_location = {
-				OR = {
-					this.area = area:silesia_area
-					this.area = area:brandenburg_area
-					this.area = area:pomerania_area
-					this.area = area:prussia_area
-				}
-			}
-		}
-		# Step 1, DIVERTED. Twenty years and Silesia is still shut even
-		# to the gamble, so Prussia turns west to build the strength it
-		# needs for it. PD_phase2_diverted is set in on_monthly and read
-		# by the panel, so the road card says this out loud instead of
-		# promising Silesia while the armies march the other way.
-		AND = {
-			situation:the_prussian_ascension = {
-				var:PD_phase2_current_step = 1
-				var:PD_phase2_diverted = 1
-			}
-			any_owned_location = {
-				OR = {
-					this.area = area:mecklenburg_area
-					this.area = area:lower_saxony_area
-					this.area = area:upper_saxony_area
-				}
-			}
-		}
-		# Eğer Aşama 2'deysek Saxony, Mecklenburg, Holstein ve Westphalia'yı gör
-		AND = {
-			situation:the_prussian_ascension = {
-				var:PD_phase2_current_step = 2
-			}
-			any_owned_location = {
-				OR = {
-					this.area = area:upper_saxony_area
-					this.area = area:lower_saxony_area
-					this.area = area:mecklenburg_area
-					this.area = area:holstein_area
-					this.area = area:westphalia_area
-					this.area = area:hesse_area
-					this.area = area:rhineland_area
-					this.area = area:brandenburg_area
-					this.area = area:pomerania_area
-					this.area = area:prussia_area
-				}
-			}
-		}
-	}
-}
-
-
-# the war-pacing rule, because the rest of this situation is: the war
-# cooldown is 12 months under BRA_buff_enabled and 60 without it. Flat
-# thresholds meant Terminator sat through TEN missed war windows before
-# gambling while Historical sat through two - and Terminator is the mode
-# that is supposed to be the impatient one.
-# Has the current step been blocked long enough for Prussia to gamble? Scaled to
-PD_ascension_stall_gamble = {
-	OR = {
-		AND = {
-			has_game_rule = BRA_buff_enabled
-			situation:the_prussian_ascension = {
-				var:PD_phase2_step_stall >= 36
-			}
-		}
-		AND = {
-			NOT = {
-				has_game_rule = BRA_buff_enabled
-			}
-			situation:the_prussian_ascension = {
-				var:PD_phase2_step_stall >= 120
-			}
-		}
-	}
-}
-
-# Blocked long enough to give up on the step's own lands and expand elsewhere first?
-PD_ascension_stall_divert = {
-	OR = {
-		AND = {
-			has_game_rule = BRA_buff_enabled
-			situation:the_prussian_ascension = {
-				var:PD_phase2_step_stall >= 72
-			}
-		}
-		AND = {
-			NOT = {
-				has_game_rule = BRA_buff_enabled
-			}
-			situation:the_prussian_ascension = {
-				var:PD_phase2_step_stall >= 240
-			}
-		}
-	}
-}
-
 # Ends when one side has won the argument, or when the crown that was arguing
 # has lost Bohemia altogether. Two counters rather than one so both answers are
 # real - see docs/BOHEMIA-DISASTER.md. Shape copied from vanilla's
@@ -267,27 +76,17 @@ PD_bohemian_estates_crisis_end_trigger = {
 }
 
 
-# The era the Bohemian crisis belongs to, measured rather than taken from
-# the almanac: the Ascension can begin at 1522.3.9 frontloaded and 1648.1.1
-# strict (PD_events.txt:1057,1066), and the auto-conquest failsafe closes
-# the era at 1632 / 1745 (the_prussian_ascension.txt:254,259).
+# The era the Bohemian crisis belongs to: the date table's window
+# (tools/date_table.py, bohemia_window_opens / _closes), one pair of dates
+# per pace. It opens with the Ascension (1522.3.9 fast, 1648.1.1 middle)
+# and, under the real dates, with Charles VI's death in 1740.
 #
 # One definition, two callers - the disaster and the historical event that
 # guarantees it. Two copies of a rule drift: Mongol Resurgence ended up with
 # comments saying 1.1 over code saying 0.7 exactly that way.
 PD_bohemian_era_window = {
-	OR = {
-		AND = {
-			has_game_rule = PD_timeline_frontloaded
-			current_date > 1522.3.9
-			current_date < 1640.1.1
-		}
-		AND = {
-			has_game_rule = PD_timeline_strict_historical
-			current_date > 1648.1.1
-			current_date < 1755.1.1
-		}
-	}
+	PD_reached_bohemia_window_opens = yes
+	PD_before_bohemia_window_closes = yes
 }
 
 # --- BLOOD AND IRON: THE RIVAL (docs/RIVAL-DESIGN.md) -------------------------
@@ -320,6 +119,22 @@ PD_is_bi_rival = {
 	}
 	trigger_else = {
 		tag = FRA
+	}
+}
+
+# A player stands against the German power in Blood and Iron (6.0.0, the
+# author's rule of 2026-11-02): the Rival is a player, or a player has fought
+# the German power in the Blood and Iron war (PD_bi_player_fought_germany, set
+# by the situation's on_monthly). The AI's nets then stand down and Germany
+# earns every beat by the rules a player Germany meets: the player is trying
+# to stop it. Any scope.
+PD_bi_a_player_opposes_germany = {
+	OR = {
+		has_global_variable = PD_bi_player_fought_germany
+		any_country = {
+			is_ai = no
+			PD_is_bi_rival = yes
+		}
 	}
 }
 
@@ -402,10 +217,720 @@ PD_bi_rival_candidate = {
 	# A cheap presence test first, so the holding count below walks only the
 	# few realms that have any German land at all.
 	OR = {
+		# presence: a pre-filter only - PD_bi_german_holdings below counts the land.
 		has_presence_in = scripted_geography:PD_geo_german_land
 		any_subject = {
+			# presence: a pre-filter only - PD_bi_german_holdings below counts the land.
 			has_presence_in = scripted_geography:PD_geo_german_land
 		}
 	}
 	PD_bi_german_holdings >= 3
+}
+
+# --- STAGE 2: THE ASCENSION'S BEATS (6.0.0, M3.3) ----------------------------
+# Situation scope unless said otherwise: the_prussian_ascension's on_monthly and
+# the beats' effects (scripted_effects/PD_ascension_beats.txt).
+
+# The Silesian beat's deadline: the Dresden row (25 December 1745) is reached
+# and the beat has had its window, 48 months from its opening, so a stage that
+# opens late still gives Prussia its war (PD_s2_silesia_window: months the
+# situation counts down, PD_ascension_count_down_windows - M3.12).
+PD_s2_silesia_deadline = {
+	PD_reached_silesia_settlement = yes
+	NOT = {
+		has_variable = PD_s2_silesia_window
+	}
+}
+
+# An AI Prussia's net (6.0.0, M3.12): the settlements rule on, and Prussia an
+# AI on no player's side - a player's vassal Prussia counts as the player
+# (CLAUDE.md). Every beat that gives Prussia land without its own war asks it
+# (the war beats' settlements below, the partitions' signatures in .234/.236,
+# Vienna's award), so a player Prussia earns its land by war, by price or by a
+# weaker holder's signature (CLAUDE.md "a net never gives a player land"; the
+# author, Run A, 2026-11-04). Any scope.
+PD_s2_ai_prussia_net = {
+	has_game_rule = PD_the_prussian_ascension_auto_conquest_yes
+	trigger_if = {
+		limit = {
+			country_exists = c:PRU
+		}
+		c:PRU = {
+			is_ai = yes
+			NOT = {
+				PD_s2_player_side = yes
+			}
+		}
+	}
+	trigger_else = {
+		always = no
+	}
+}
+
+# The war beats' settlement may act (situation scope; BEAT as in
+# PD_ascension_beats.txt): an AI Prussia's net, and no player against it - the
+# war's target was on no player's side, and no player or player's vassal
+# fought Prussia in the war (PD_s2_<BEAT>_player_fought). The author's rule
+# (2026-11-02): no net works against a player.
+PD_s2_war_net_applies = {
+	PD_s2_ai_prussia_net = yes
+	NOT = {
+		has_variable = PD_s2_$BEAT$_player_fought
+	}
+}
+
+# A player's side still fights Prussia in a war beat's war (situation scope; the Stage 2-3
+# audit's D11): that beat's war is running - PD_s2_<BEAT>_war_seen, set the month the war is
+# found or declared and removed at the beat's close - and a player, or a player's vassal, was
+# seen at war with Prussia in it or was its target (PD_s2_<BEAT>_player_fought). A later war
+# beat whose deadline comes with no war of its own then waits (PD_ascension_war_before_war):
+# its settlement would be imposed around that player - Prague, with him still at war over the
+# duchies - and PD_s2_war_net_applies reads only the later beat's own record.
+# Every war beat's before-war arm reads it, Silesia's too: "later" is the usual case, not a
+# test. M4.11: a partition's refusal war holds the deadline as well, when a player's side
+# stands against Prussia in it (PD_s2_partition_war_with_a_player, below).
+PD_s2_a_player_still_fights_prussia = {
+	OR = {
+		PD_s2_partition_war_with_a_player = { BEAT = partition_1772 CB = cb_PD_partition_1772 }
+		PD_s2_partition_war_with_a_player = { BEAT = partition_1793 CB = cb_PD_partition_1793 }
+		AND = {
+			has_variable = PD_s2_silesia_war_seen
+			has_variable = PD_s2_silesia_player_fought
+		}
+		AND = {
+			has_variable = PD_s2_danish_war_war_seen
+			has_variable = PD_s2_danish_war_player_fought
+		}
+		AND = {
+			has_variable = PD_s2_war_1866_war_seen
+			has_variable = PD_s2_war_1866_player_fought
+		}
+	}
+}
+
+# A partition's refusal war runs with a player's side against Prussia in it (situation scope;
+# 6.0.0, M4.11). Its beat is open (PD_beat_<BEAT> = 1, the partition tick's own gate: the beat
+# stays open while its war runs - PD_ascension_partition_tick, PD_ascension_beats.txt),
+# Prussia is in a war under the beat's casus belli, and a country on a player's side is one
+# of that war's DEFENDERS and at war with Prussia - Prussia alone holds the casus belli, so it
+# is always the attacker, and a country on its own side never holds the wait (M4.11's code
+# review, F4; is_at_war_with alone names no war). NOT every refuser is a player's: with no AI Prussia's net - the
+# settlements rule off, or Prussia a player's - an AI holder with the larger army refuses too
+# (.234 / .236), and such a war holds nothing: a player Prussia would keep the stage open with
+# a war of his own. Nor does a war under the casus belli after the beat closed (it lasts ten
+# years from the refusal and nothing removes it).
+# any_current_war with a casus belli read in it: triggers.log 1.4.9:952, vanilla
+# generic_actions/red_turban_rebellions.txt:284-287; any_defender in war scope:
+# triggers.log:959, vanilla country_interactions/hre.txt:2864; the argument inside the
+# link: the tick's own limit (casus_belli ?= casus_belli:$CB$), which found round 17's war.
+# The beat's variable is read behind has_variable in a trigger_if with its trigger_else.
+PD_s2_partition_war_with_a_player = {
+	trigger_if = {
+		limit = {
+			country_exists = c:PRU
+			has_variable = PD_beat_$BEAT$
+		}
+		var:PD_beat_$BEAT$ = 1
+		c:PRU = {
+			any_current_war = {
+				casus_belli ?= casus_belli:$CB$
+				any_defender = {
+					PD_s2_player_side = yes
+					is_at_war_with = c:PRU
+				}
+			}
+		}
+	}
+	trigger_else = {
+		always = no
+	}
+}
+
+# --- THE NETS OF STAGES 2 AND 3 WAIT FOR A PLAYER's PEACE (6.0.0, the large step C) ------------
+# The author's rule of 2026-12-02/03 ("a net does not act on a country a player's side is at war
+# with - it waits for that peace"), built for Stage 1 in the two nets steps, and his word of
+# 2026-12-04 for Stages 2 and 3, the seat and the line's raise: the same rule, and nothing lost
+# by it - only late (docs/M4-PLAN.md, the three blocks "THE LARGE STEP C - ..."; the read that
+# found the ten objects: the law book's research/2026-12-04/pd-m4-open-items-read-s23-opus.md,
+# R06). TWO SENTENCES:
+#   THE RECEIVER - while a player's side is at war with Prussia or the German power in a war that
+#     is not the beat's own, a net gives it nothing: the settlement waits whole
+#     (PD_s2_a_player_fights_outside, and Blood and Iron's PD_bi_receiver_held).
+#   A GIVER - the settlement runs on its day; a country it would take from that a player's side
+#     is at war with is passed over and WRITTEN IN THE OWED BOOK (PD_net_giver_held;
+#     scripted_effects/PD_owed.txt), and gives what it owed the month after that peace.
+# verify_pd.py's check "nets wait" reads these three bodies EXACTLY and every call by its form.
+
+# A player's side is at war with $WHO$ in a war that is NOT fought under $CB$ (any scope; WHO a
+# SAVED SCOPE, CB a casus belli's bare key). PD_s1_a_player_fights' body (PD_roles.txt) with one
+# line more: the beat's own war is left out - a player's side fighting Prussia IN that war is the
+# beat's own record (PD_s2_<BEAT>_player_fought, PD_bi_player_fought_germany: the net stands
+# down for good), never this wait. An unset scope reads NO. casus_belli ?= casus_belli:<key>
+# inside any_current_war, the argument in the link: PD_s2_partition_war_with_a_player above;
+# the NOT around it: PD_bi_member_candidate (PD_roles.txt).
+PD_s2_a_player_fights_outside = {
+	trigger_if = {
+		limit = {
+			exists = $WHO$
+		}
+		$WHO$ = {
+			any_current_war = {
+				NOT = {
+					casus_belli ?= casus_belli:$CB$
+				}
+				any_war_participant = {
+					PD_s2_player_side = yes
+					is_at_war_with = $WHO$
+				}
+			}
+		}
+	}
+	trigger_else = {
+		always = no
+	}
+}
+
+# A player's side is at war with $WHO$ in a war in which $TO$ does NOT stand (any scope; both
+# SAVED SCOPES - TO is the receiver). A war the receiver stands in is left out whole: a player
+# who fights the giver BESIDE the receiver is a helper and never passes it over (Run C of the M3
+# test: a played Mecklenburg held 1866 open), and one who fights the receiver is the receiver's
+# own question. is_in_war in war scope with a saved scope: PD_ascension_beats.txt
+# (PD_ascension_danish_war_allies, "is_in_war = scope:pd_sh_emperor"; triggers.log 1.4.9:7567).
+PD_net_a_player_fights_apart = {
+	trigger_if = {
+		limit = {
+			exists = $WHO$
+			exists = $TO$
+		}
+		$WHO$ = {
+			any_current_war = {
+				NOT = {
+					is_in_war = $TO$
+				}
+				any_war_participant = {
+					PD_s2_player_side = yes
+					is_at_war_with = $WHO$
+				}
+			}
+		}
+	}
+	trigger_else = {
+		always = no
+	}
+}
+
+# The walk's one question of the country it stands on (country scope; TO the receiver's saved
+# scope): a player's side is at war with THIS country or with its TOP OVERLORD, apart from the
+# receiver's wars. The overlord too, because a subject's wars and its overlord's differ (probe
+# round 20B, launch 3: Poland in no war while its new vassal fought the played Lithuania; vanilla
+# lets a military-order vassal declare, subject_types/vassal.txt:88) and a signature or a
+# settlement moves a realm. Two names: the second save must not overwrite the first. A temporary
+# scope saved in a scripted trigger's body, inside a scope block: vanilla
+# scripted_triggers/00_event_illustration_triggers.txt:15.
+PD_net_giver_held = {
+	save_temporary_scope_as = pd_net_asked
+	OR = {
+		PD_net_a_player_fights_apart = { WHO = scope:pd_net_asked TO = $TO$ }
+		# not a player offer: the war question of a giver's top overlord.
+		top_overlord_or_this ?= {
+			save_temporary_scope_as = pd_net_asked_top
+			PD_net_a_player_fights_apart = { WHO = scope:pd_net_asked_top TO = $TO$ }
+		}
+	}
+}
+
+# A country carries a mark of the owed book (country scope; scripted_effects/PD_owed.txt).
+PD_owed_carries = {
+	OR = {
+		has_variable = PD_owed_silesia
+		has_variable = PD_owed_danish_war
+		has_variable = PD_owed_partition_1772
+		has_variable = PD_owed_partition_1793
+		has_variable = PD_owed_prague_realm
+		has_variable = PD_owed_prague_state
+		has_variable = PD_owed_vienna
+		has_variable = PD_owed_frankfurt
+	}
+}
+
+# --- THE JOINS (6.0.0, the Stage 2-3 audit's D15) ---------------------------------------------
+# Probe round 15 (1.4.9): a scripted join_war_with is refused - no participant entry, no log
+# line - while the joiner is at war with a participant of the war, on either side; the war's own
+# question read YES before each of ten joins that held and NO before each of three refused, and
+# is_in_war after the join read the truth thirteen times of thirteen.
+# The engine would take this join (any scope; the three scopes exist): $JOINER$ may enter $WAR$
+# on the side $TARGET$ stands on. can_join_as_attacker / can_join_as_defender: triggers.log
+# 1.4.9:3052-3062, war scope; the side by is_an_attacker / is_a_defender (:6710, :6592) -
+# vanilla's pair, country_interactions/hre.txt:2855-2856, :2869-2870. NOT the whole of
+# vanilla's gate, which also asks NOT has_truce_with the other side's leader (:2857-2859) and
+# that the joiner's union holds no country of the other side (:2860-2866). MEASURED SINCE
+# (probe round 16, 2026-11-21): a truce with the other side's leader did not block a scripted
+# join - an AI joiner under the 1333 setup truce, and a player - so the trigger has no truce
+# clause; and the gate matched the engine for a PLAYER joiner clear, under a truce and at war
+# with the other side's leader, so the players' joining options stand on it
+# (PD_join_is_closed). Round 20B's launch 6 added a NO before a refusal of another cause -
+# vanilla's join rule for the 1337 crusade - which ignore_rules passed; PD's own joins write
+# no ignore_rules (the whole copy of vanilla's Landfriede carries vanilla's one) and enter no
+# war a vanilla join rule names.
+PD_can_join_beside = {
+	$WAR$ = {
+		trigger_if = {
+			limit = {
+				is_an_attacker = $TARGET$
+			}
+			can_join_as_attacker = $JOINER$
+		}
+		trigger_else_if = {
+			limit = {
+				is_a_defender = $TARGET$
+			}
+			can_join_as_defender = $JOINER$
+		}
+		trigger_else = {
+			always = no
+		}
+	}
+}
+
+# A join that is closed (any scope; $WAR$ and $TARGET$ may be unset): the war and the side's
+# country exist, $JOINER$ does not fight in the war yet, and the engine would refuse the join.
+# A player's card hides the joining option on it and its text says why (the author, 2026-11-21:
+# EU5 has no greyed option - events/readme.txt:88, :110-113). No when the war does not exist -
+# .303 is built before its war is declared - and when the country already fights in it.
+# A parameter forwarded as another trigger's argument: vanilla
+# scripted_triggers/country_triggers.txt:139 (KB).
+PD_join_is_closed = {
+	trigger_if = {
+		limit = {
+			exists = $WAR$
+			exists = $TARGET$
+		}
+		$WAR$ = {
+			NOT = {
+				is_in_war = $JOINER$
+			}
+		}
+		NOT = {
+			PD_can_join_beside = { WAR = $WAR$ JOINER = $JOINER$ TARGET = $TARGET$ }
+		}
+	}
+	trigger_else = {
+		always = no
+	}
+}
+
+# Prussia holds the whole of a footprint (GEO), its subjects' share counted as
+# its own. Any scope. any_location_in_scripted_geography: triggers.log,
+# scripted_geography scope.
+PD_s2_prussia_holds = {
+	trigger_if = {
+		limit = {
+			country_exists = c:PRU
+		}
+		scripted_geography:$GEO$ = {
+			NOT = {
+				any_location_in_scripted_geography = {
+					has_owner = yes
+					owner ?= {
+						NOT = {
+							tag = PRU
+						}
+						NOT = {
+							is_subject_or_below_of = c:PRU
+						}
+					}
+				}
+			}
+		}
+	}
+	trigger_else = {
+		always = no
+	}
+}
+
+# The war set's hooks for its footprint beats (PD_ascension_beats.txt): the
+# target still holds some of the footprint, itself or through a subject
+# (scope:pd_s2_war_target), and Prussia holds it all.
+PD_s2_war_target_holds = {
+	scripted_geography:$GEO$ = {
+		any_location_in_scripted_geography = {
+			owner ?= {
+				OR = {
+					this = scope:pd_s2_war_target
+					is_subject_or_below_of = scope:pd_s2_war_target
+				}
+			}
+		}
+	}
+}
+
+# The court fought holds none of the ground and Prussia holds some of it (any scope; scope:pd_s2_war_target saved before).
+PD_s2_war_target_beaten = {
+	trigger_if = {
+		limit = {
+			exists = scope:pd_s2_war_target
+			country_exists = c:PRU
+		}
+		c:PRU = {
+			any_owned_location = {
+				PD_in_footprint = { GEO = $GEO$ }
+			}
+		}
+		NOT = {
+			PD_s2_war_target_holds = { GEO = $GEO$ }
+		}
+	}
+	trigger_else = {
+		always = no
+	}
+}
+
+PD_s2_silesia_target_beaten = {
+	PD_s2_war_target_beaten = { GEO = PD_geo_silesia_1742 }
+}
+
+PD_s2_danish_war_target_beaten = {
+	PD_s2_war_target_beaten = { GEO = PD_geo_schleswig_holstein }
+}
+
+# 1866 is won by its treaty or its ground alone: the Diet's side holds land in it too.
+PD_s2_war_1866_target_beaten = {
+	always = no
+}
+
+# The terms of a war beat's settlement would move land today (any scope; scope:pd_s2_prussia saved): PD_ascension_war_cede_ai_held's
+# own limit, and no holder of the owed book.
+PD_s2_war_terms_move = {
+	any_country = {
+		PD_role_footprint_holder = { GEO = $GEO$ }
+		NOT = {
+			PD_s2_player_side = yes
+		}
+		NOT = {
+			this = scope:pd_s2_prussia
+		}
+		NOT = {
+			is_subject_or_below_of = scope:pd_s2_prussia
+		}
+		NOT = {
+			PD_net_giver_held = { TO = scope:pd_s2_prussia }
+		}
+	}
+}
+
+PD_s2_silesia_terms_move = {
+	PD_s2_war_terms_move = { GEO = PD_geo_silesia_1742 }
+}
+
+PD_s2_danish_war_terms_move = {
+	PD_s2_war_terms_move = { GEO = PD_geo_schleswig_holstein }
+}
+
+# 1866 writes its "tidied" the day it is won, so the tidy-up never comes to it.
+PD_s2_war_1866_terms_move = {
+	always = no
+}
+
+PD_s2_silesia_target_holds = {
+	PD_s2_war_target_holds = { GEO = PD_geo_silesia_1742 }
+}
+
+PD_s2_silesia_holds_all = {
+	PD_s2_prussia_holds = { GEO = PD_geo_silesia_1742 }
+}
+
+PD_s2_danish_war_target_holds = {
+	PD_s2_war_target_holds = { GEO = PD_geo_schleswig_holstein }
+}
+
+PD_s2_danish_war_holds_all = {
+	PD_s2_prussia_holds = { GEO = PD_geo_schleswig_holstein }
+}
+
+# 1866 is fought on an opponent, not over a footprint: the target stands while
+# it exists (the set checks that), and there is nothing to hold all of.
+PD_s2_war_1866_target_holds = {
+	always = yes
+}
+
+PD_s2_war_1866_holds_all = {
+	always = no
+}
+
+# The 1866 beat's deadline: the stage's end (ascension_ends, 30 June 1867, the
+# eve of the North German constitution) and its window, 10 months from the
+# opening - no longer than the real gap in any pace (12, 11 and 10 months).
+PD_s2_war_1866_deadline = {
+	PD_reached_ascension_ends = yes
+	NOT = {
+		has_variable = PD_s2_war_1866_window
+	}
+}
+
+# A state Prague takes the ground of 1866 from (country scope; 6.0.0, M4.13, F6 - the author's
+# decision of 2026-11-28: Prague takes history's ground, PD_geo_annex_1866, and "the historicity we
+# want includes the borders"): an AI on no player's side, not Prussia or its subject, not the
+# opponent or its subject (the opponent's realm pays by its own branch of
+# PD_ascension_prague_terms), holding a location of the ground. A PLAYER BELOW it does not spare it
+# (the author, 2026-11-28, deciding the M4.13 code review's finding 2): a state seated wholly inside
+# the ground is annexed whole, and an annexed overlord's subjects - a player among them - pass to
+# the annexer as its subjects with all their land (KB
+# subjects.annexing-an-overlord-hands-its-subjects-to-the-annexer); his screen's word the same day,
+# second-party: a country left with no land by a peace's cessions is gone from the game and its
+# vassals become the taker's vassals. The OPPONENT's realm does not end alike (probe round 19,
+# launch 2, arm P): Schleswig, a SUBJECT of the opponent Denmark, emptied by the script's
+# change_location_owner, left its vassal Eutin FREE two days later, not the taker's - the peace
+# screen's own cession and a script's are two things. Left so on the author's word of 2026-11-29
+# (M4.13b, G-a, asked again with the case named right): the opponent or a member of its realm
+# seated wholly inside the ground with a vassal of its own - a known rare leftover, told in
+# PD_peace_of_prague_tt. A player as such a state's vassal in 1866 is all but impossible.
+# The caller adds the mark where the war left one (PD_s2_1866_enemy:
+# every state PD_ascension_war_1866_sides SENT to the Diet's side, whether or not the engine took
+# its join - history's set, the Stage 2-3 audit's D5 - and every state found at war with Prussia in
+# the war); a settlement with no war takes it from every such holder (the second plan read's F3).
+# any_owned_location: triggers.log, country scope.
+PD_s2_prague_takes_from = {
+	PD_is_a_landed_state = yes
+	is_ai = yes
+	NOT = {
+		PD_s2_player_side = yes
+	}
+	NOT = {
+		tag = PRU
+	}
+	trigger_if = {
+		limit = {
+			country_exists = c:PRU
+		}
+		NOT = {
+			is_subject_or_below_of = c:PRU
+		}
+	}
+	trigger_if = {
+		limit = {
+			exists = scope:pd_prague_opponent
+		}
+		NOT = {
+			this = scope:pd_prague_opponent
+		}
+		NOT = {
+			is_subject_or_below_of = scope:pd_prague_opponent
+		}
+	}
+	any_owned_location = {
+		PD_in_footprint = { GEO = PD_geo_annex_1866 }
+	}
+}
+
+# The 1864 beat's deadline: the Gastein row (14 August 1865) is reached and the
+# beat has had its window, 15 months from its opening - no longer than the real
+# gap in any pace (18, 17 and 15 months), so an on-time stage settles at
+# Gastein and a late one still gets its war.
+PD_s2_danish_war_deadline = {
+	PD_reached_gastein = yes
+	NOT = {
+		has_variable = PD_s2_danish_war_window
+	}
+}
+
+# A holder Vienna's award reaches (country scope): it owns a location of the
+# 1815 west itself, it is neither Prussia nor below it, and no great power
+# stands over it - a great power keeps its part (decision 4; is_great_power:
+# triggers.log, country scope; top_overlord_or_this ?=: vanilla
+# scripted_triggers/situation_triggers.txt:63).
+PD_s2_vienna_holder = {
+	PD_role_footprint_holder = { GEO = PD_geo_vienna_west }
+	NOT = {
+		tag = PRU
+	}
+	trigger_if = {
+		limit = {
+			country_exists = c:PRU
+		}
+		NOT = {
+			is_subject_or_below_of = c:PRU
+		}
+	}
+	# not a player offer: the great-power test of the holder's top.
+	NOT = {
+		top_overlord_or_this ?= {
+			is_great_power = yes
+		}
+	}
+	# A player's AI vassal is no holder the award reaches: it keeps its land
+	# (M3.5d). A player itself gets the card.
+	OR = {
+		is_ai = no
+		NOT = {
+			PD_s2_player_side = yes
+		}
+	}
+}
+
+# A holder the Congress ASKS (.240; country scope): not one the net awards, and one with land of the west beside its capital - the
+# price and the cession leave the capital out.
+PD_s2_vienna_asked = {
+	PD_s2_vienna_holder = yes
+	NOT = {
+		AND = {
+			is_ai = yes
+			PD_s2_ai_prussia_net = yes
+		}
+	}
+	any_owned_location = {
+		PD_in_footprint = { GEO = PD_geo_vienna_west }
+		NOT = {
+			is_capital = yes
+		}
+	}
+}
+
+# A member the German Confederation takes in on its founding (country scope):
+# a German state (PD_roles.txt) independent or the subject of another German
+# state - a German-cultured land held for a foreign crown stays out. overlord:
+# event_targets.log, country to country.
+PD_s2_confederation_candidate = {
+	PD_role_german_state = yes
+	OR = {
+		is_subject = no
+		overlord ?= {
+			PD_role_german_state = yes
+		}
+	}
+}
+
+# The power seated at Vienna (country scope; M3.12): the Confederation's
+# presidial power of 1815-1866 was the Emperor of Austria, whose capital lies
+# outside 1871's German land, so PD_role_german_state never reaches it (Run A,
+# 2026-11-04: with no Emperor of 1806, the fallback seated Cologne and sent
+# 1866 against Upper Bavaria). A German-cultured real state with its capital
+# at Vienna (capital ?= location:X: vanilla auto_modifiers/rome.txt:4;
+# location:vienna: definitions.txt:492; vanilla's Austrians, danube_bavarian,
+# are of the German group: cultures/german.txt:843).
+PD_s2_vienna_power = {
+	country_type = location
+	capital ?= location:vienna
+	culture ?= {
+		has_culture_group = culture_group:german_group
+	}
+	NOT = {
+		tag = PRU
+	}
+}
+
+# A member that may take the Confederation's empty seat (country scope;
+# M3.12): an AI on no player's side - a player is asked (.241), never seated
+# by a net - other than Prussia. is_member_of_international_organization:
+# PD_s2_zollverein_invitee's own form, guarded.
+PD_s2_confederation_seat_candidate = {
+	country_type = location
+	is_ai = yes
+	NOT = {
+		PD_s2_player_side = yes
+	}
+	NOT = {
+		tag = PRU
+	}
+	# 6.0.0 (the code step after probe launch D, its code review's S2): a member of the Hansa sits in the
+	# Confederation since that step, never in its chair - seated, it would be the Emperor role and 1866's first pick.
+	NOT = {
+		is_subject_type = hanseatic_member
+	}
+	trigger_if = {
+		limit = {
+			exists = international_organization:PD_german_confederation
+		}
+		is_member_of_international_organization = international_organization:PD_german_confederation
+	}
+	trigger_else = {
+		always = no
+	}
+}
+
+# A player, or a player's vassal (country scope): the country, its overlord or
+# its top overlord is a player (overlord, top_overlord_or_this:
+# event_targets.log). The author's rule (2026-11-03): a player's vassal counts
+# as the player, so no net, settlement, award or automatic membership touches
+# it - is_ai alone asks who runs the country itself, and a player's vassal is
+# AI-run. A chain with a player in its middle, below an AI top and above an AI
+# direct overlord, is not asked. Every transfer of the mod's script carries a
+# player-safe note naming its guard (verify_pd.py check 29).
+PD_s2_player_side = {
+	OR = {
+		is_ai = no
+		overlord ?= {
+			is_ai = no
+		}
+		# not a player offer: the player-side test itself.
+		top_overlord_or_this ?= {
+			is_ai = no
+		}
+	}
+}
+
+# A state the Zollverein invites (country scope): a German state independent
+# or under a German overlord (PD_s2_confederation_candidate), not Prussia, not
+# the Emperor's house - Austria was kept out of it (decision 2) - and not yet
+# a member. Whether a player's vassal is asked is the invitation's question
+# (PD_ascension_zollverein_invite).
+PD_s2_zollverein_invitee = {
+	PD_s2_confederation_candidate = yes
+	NOT = {
+		tag = PRU
+	}
+	NOT = {
+		PD_role_emperor = yes
+	}
+	trigger_if = {
+		limit = {
+			exists = international_organization:PD_zollverein
+		}
+		NOT = {
+			is_member_of_international_organization = international_organization:PD_zollverein
+		}
+	}
+}
+
+# A state the North German Confederation takes in on its founding (country
+# scope; M3.9): independent and seated in the North German ground
+# (PD_role_ngc_state), neither a German protagonist nor the Emperor role. A
+# player's vassal is a subject and stays with its player (M3.5d). Whether it
+# is at war is the caller's question (at_war: the door waits for its peace).
+# 6.0.0 (after probe launch D; his word of 2026-12-08): a member of the Hansa
+# (hanseatic_member; the Hansa is a building country) counts as free here -
+# Hamburg, Luebeck and Bremen, the 1337 board's only members, joined the
+# Confederation of 1867, and vanilla never ends the tie. Its callers cut the tie
+# first (PD_leave_the_hansa, PD_scripted_effects.txt) and make the member only
+# where the cut held. is_subject_type: triggers.log 1.4.9:8362; vanilla
+# on_action/_hardcoded.txt:5595.
+PD_s2_ngc_member_candidate = {
+	PD_role_ngc_state = yes
+	OR = {
+		is_subject = no
+		is_subject_type = hanseatic_member
+	}
+	NOT = {
+		PD_is_german_protagonist = yes
+	}
+	NOT = {
+		PD_role_emperor = yes
+	}
+}
+
+# --- THE PROVINCIAL CHAMBERS' SITE (2026-11-08) --------------------------------
+# A seat may carry a chamber (PD_chambers.txt, the Kleve government in
+# PD_on_actions.txt) only where no other proximity source stands: the sources
+# on ONE location add up to at most 100 (KB
+# prices.one-locations-proximity-sources-add-up), so a chamber's 50 beside a
+# local governor's 80 or a former capital's 80 would make the seat a second
+# capital, which vanilla never allows its own sources. Vanilla's three
+# questions, as its local governor asks them (location scope;
+# building_types/capital_buildings.txt:970-972; triggers.log is_capital,
+# is_historical_capital, has_proximity_source_building: location). A seat
+# that fails them has a source of 80 or 100 already, never less than the
+# chamber's 50.
+PD_chamber_site_free = {
+	is_capital = no
+	is_historical_capital = no
+	has_proximity_source_building = no
 }

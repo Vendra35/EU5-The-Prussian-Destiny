@@ -1,402 +1,112 @@
-﻿PD_berlin_iron_capital = {
-	game_data = {
-		category = location
-	}
-	local_defensive = 1
-	local_war_score_efficiency = 1
-	local_levy_size_modifier = 1
-	local_garrison_growth = 1
-	local_manpower_modifier = 1
-	local_monthly_development_modifier = 1
-	local_devastation_recovery = -0.001
-	local_pop_join_rebel_threshold = -0.05
-	local_crown_estate_power = 2
-	local_pop_promotion_speed_modifier = 5
-	local_population_growth = 0.005
-}
-
-prussian_destiny_modifier = {
-	game_data = {
-		category = country
-	}
-	land_morale_modifier = 0.2
-	discipline = 0.2
-	global_manpower_modifier = 2
-	global_levy_size_modifier = 2
-	global_integration_speed_modifier = 1
-	subject_loyalty = 25
-	levy_combat_efficiency_modifier = 2
-	levy_recovery_modifier = 2
-	army_tradition_from_battle = 2
-	army_maintenance_efficiency = 0.95
-	monthly_legitimacy = 2
-	stability_investment = 0.5
-	antagonism_received_modifier = -0.9
-	annexation_speed_base = 4
-	monthly_rebel_growth = -0.005
-	character_mil_child_education = 0.75
-	expected_army_size = 8
-}
-
-# Imperial Outcast
-prussian_destiny_modifier_1 = {
-	game_data = {
-		category = country
-	}
-	# antagonism_tolerance = 100
-	carefulness_modifier = -0.15
-	aggressiveness_modifier = 1
-	diplomatic_reputation = -4
-	reasons_to_elect = -500
-	blocks_country_formation = yes
-	# No allowed_alliance here: the alliance lock lives in PD_alliance_addon.txt
-	# (tools/gen_alliance_addon.py), where it binds only an AI Brandenburg.
-}
-
-# Imperial Outcast For Situation 2
-PD_imperial_outcast_situation_2 = {
-	game_data = {
-		category = country
-	}
-	carefulness_modifier = -0.15
-	aggressiveness_modifier = 1
-	diplomatic_reputation = -2
-	reasons_to_elect = -1000
-	blocks_country_formation = yes
-	blocked_from_conversion = yes
-}
-
-# fulfilled prussian destiny modifier.
-prussian_destiny_modifier_2 = {
-	game_data = {
-		category = country
-	}
-	land_morale_modifier = 0.1
-	discipline = 0.1
-	global_manpower_modifier = 0.25
-	global_levy_size_modifier = 0.25
-	global_integration_speed_modifier = 1
-	subject_loyalty = 25
-	annexation_speed_modifier = 1
-	levy_recovery_modifier = 0.25
-	monthly_rebel_growth = -0.001
-	character_mil_child_education = 0.75
-	expected_army_size_modifier = 2
-	reasons_to_elect = -500
-}
-
-# 1500 Yılı Zaman Aşımı Cezası (AI için)
-prussian_ambition_penalty_ai = {
-	game_data = {
-		category = country
-	}
-	diplomatic_reputation = -5
-	diplomatic_capacity_modifier = -0.25
-	monthly_diplomats = -0.15
-	antagonism_received_modifier = 0.25
-}
-
-# 1500 Yılı Zaman Aşımı Cezası (Oyuncu için)
-prussian_ambition_penalty_player = {
-	game_data = {
-		category = country
-	}
-	monthly_prestige = -0.5
-	monthly_diplomats = -0.15
-	antagonism_received_modifier = 0.15
-}
-
-# Game Ruledaki Prussian Awakening Buff'ı açık değilse(BRA_buff_disabled) Situation Bitirme Buffı Ver (20 Yıllık)
-prussian_ambition_balanced_reward = {
-	game_data = {
-		category = country
-	}
-	land_morale_modifier = 0.05
-	global_manpower_modifier = 0.2
-	global_monthly_prosperity = 0.1
-	global_devastation_recovery = 0.1
-	monthly_prestige = 0.1
-	antagonism_received_modifier = -0.15
-}
-
-# Preparing for Conquest Buff'ı (AI için Situation başladığında verilir, AI'nın hemen saldırmasını engellemek için)
-PD_brandenburg_preparing_for_conquest = {
-	game_data = {
-		category = country
-	}
-	levy_recovery_modifier = 2
-	blocked_from_declaring_war = yes
-}
-
-# Preparing for Ascension Buff'ı (AI için Situation 2 başladığında verilir savaş hazırlığı)
+﻿# Stage 2's war lock for an AI Prussia (the_prussian_ascension.txt on_start, under is_ai; laid
+# again by PD_state_story_locks_again, PD_protection.txt; removed from every wearer at the stage's
+# end). 6.0.0, M5 step 2 (his word of 2026-12-09, B7 and Q2): the levy recovery is vanilla's own
+# war_declared_on_us value (static_modifiers/country.txt:846, +33%) - it was +200%, twice vanilla's
+# largest - and the AI's -1000 Reasons to Elect moved here from PD_prussian_question, so that a
+# player's Prussia keeps vanilla's chance at the imperial crown and an AI's does not (an AI state
+# carries -500 in Stage 1 by PD_hohenzollern_keeps_the_peace below, -1000 in Stage 2, a player
+# none). reasons_to_elect: the candidate's own term in the Emperor's election
+# (international_organizations_l_english.yml:443 HRE_ELECTION_REASON_TO_ELECT).
 PD_prussia_preparing_for_ascension = {
 	game_data = {
 		category = country
 	}
-	levy_recovery_modifier = 2
-	army_maintenance_efficiency = 0.25
+	levy_recovery_modifier = 0.33
 	blocked_from_declaring_war = yes
+	reasons_to_elect = -1000
 }
 
-# 2.Situaton başladığında prusyaya gelen 2. buff
-PD_brandenburg_ascension_campaign = {
-	game_data = {
-		category = country
-	}
-	antagonism_received_modifier = -0.95
-	# antagonism_tolerance = 100
-	aggressiveness_modifier = 1
-	global_integration_speed_modifier = 2
-	bias_for_militarist_policies = 100
-	blocks_country_formation = yes
-	blocked_from_conversion = yes
-}
-
-# (2.Situaton)NGF Situation için HRE imparatorunun Prusyaya olan kaygısı modifierı
+# The Emperor's alarm at 1740 (pd_brandenburg.213, eight years). M5 step 2 (B8): Monthly
+# Prestige -0.1, vanilla's mild penalty (script_values/default_values.txt) - it was -0.5,
+# vanilla's ultimate one.
 PD_brandenburg_imperial_anxiety = {
 	game_data = {
 		category = country
 	}
 	diplomatic_reputation = -2
 	improve_relation_impact = -0.25
-	monthly_prestige = -0.5
+	monthly_prestige = -0.1
 }
 
-# 2.Situaton Prusya Zollverein anlaşmaları sayesinde gümrük vergisiz trade yapabiliyor.
-PD_brandenburg_zollverein_ambition = {
-	game_data = {
-		category = country
-	}
-	trade_income = 0.15
-	global_trades_per_burgher = 1
-	subject_loyalty = 100
-	annexation_speed_base = 2
-	diplomatic_capacity = 4
-	cultures_capacity = 2
-	diplomatic_capacity_modifier = 1
-	stability_investment = 0.25
-	tax_income_efficiency = 0.1
-	monthly_prestige = 0.05
-	global_max_bureaucracy_slots = 2
-	allow_bureaucracy = yes
-}
-
-# (2.Situaton)NGF Situation sonunda savaşta HRE imparatoru kaybederse peace treaty ile ona gidecek modifier.
-PD_brandenburg_hre_dismantled = {
-	game_data = {
-		category = country
-	}
-	diplomatic_reputation = -5
-	improve_relation_impact = -0.25
-	diplomatic_capacity_modifier = -0.5
-	monthly_diplomats = -0.15
-	monthly_prestige = -0.25
-	subject_loyalty = -25
-}
-
-# 2. situaton başlayınca Prussian Militarism(ilk situatondan kalan modifier) gidip yerine bu geliyor situaton başlarken yardımcı olması için.
-PD_brandenburg_military_supremacy = {
-	game_data = {
-		category = country
-	}
-	land_morale_modifier = 0.2
-	discipline = 0.05
-	global_manpower_modifier = 0.5
-	global_levy_size_modifier = 0.5
-	levy_combat_efficiency_modifier = 1
-	army_maintenance_efficiency = 0.5
-	army_tradition_from_battle = 1
-	siege_ability = 0.25
-	monthly_rebel_growth = -0.0025
-	character_mil_child_education = 0.75
-	expected_army_size = 10
-}
-
-# (2.Situaton)NGF Situation sonunda Prusya başarılı olup HRE'yi dağıtır ve kazanırsa alacağı modifier kalıcı!.
+# The Federal Constitution: Prussia's at Stage 2's victory, for good, under the Historical
+# setting (PD_scripted_effects.txt). M5 step 2 (B2, his word "tarihsel yapalım"): the
+# constitution of 1867 that 1871 took over - conscription over the whole federation (Arts. 57,
+# 61: Manpower), the Presidium (Prestige), the Indemnity's peace with the liberals (a little
+# rebel growth), the peace army at one per cent of the people (Art. 60: Expected Army Size),
+# the Federal Chancellery (bureaucracy slots), the federation's many peoples (Cultures
+# Capacity). Gone: the menace's -2 reputation, the military education, the AI's Manpower
+# Importance (125 times vanilla's largest) and Allow Bureaucracy (every country has it from
+# vanilla's country_base_values, auto_modifiers/country.txt:78). The key is kept - a save holds
+# its modifier by key.
 PD_the_new_german_order = {
 	game_data = {
 		category = country
 	}
 	global_manpower_modifier = 0.1
 	monthly_prestige = 0.1
-	diplomatic_reputation = -2
-	character_mil_child_education = 0.75
-	monthly_rebel_growth = -0.0025
-	expected_army_size_modifier = 1
-	manpower_importance_modifier = 25
-	global_max_bureaucracy_slots = 3
-	cultures_capacity = 5
-	allow_bureaucracy = yes
+	monthly_rebel_growth = -0.0005
+	expected_army_size_modifier = 0.25
+	global_max_bureaucracy_slots = 2
+	cultures_capacity = 3
 }
 
-# Prusya ilk situatonı bitirince uyuyan dev modifierı alıyor (Only AI)
-PD_the_sleeping_giant = {
-	game_data = {
-		category = country
-	}
-	tax_income_efficiency = 0.1
-	global_estate_max_tax = 0.1
-	global_estate_target_satisfaction = 0.1
-	global_pop_promotion_speed_modifier = 1
-	global_monthly_development = 0.002
-	global_production_efficiency = 0.2
-	global_monthly_prosperity = 0.002
-	global_population_growth = 0.01
-	manpower_importance_modifier = 50
-	blocks_country_formation = yes
-	blocked_from_declaring_war = yes
-}
-
-# Fransa Blood and Iron'ı kazandığında (50 yıl)
+# The Rival's victory over Germany, twenty years (the Rival's treaty, PD_peace_treaties.txt). M5
+# step 2 (B9): vanilla's crusade_victor shape - decaying, at its prestige and manpower
+# (static_modifiers/country.txt, crusade_victor) - with the reputation of a defender.
 PD_defender_of_the_rhine = {
 	game_data = {
 		category = country
+		decaying = yes
 	}
-	monthly_prestige = 0.25
-	global_manpower_modifier = 0.25
-	land_morale_modifier = 0.15
+	monthly_prestige = 0.1
+	global_manpower_modifier = 0.1
 	diplomatic_reputation = 2
-	tax_income_efficiency = 0.1
 }
 
-# 3. Phase: Blood and Iron savaşı başladığında Kuzey Almanlara gidecek geçici savaş buffı
-PD_prussian_general_staff_buff = {
-	game_data = {
-		category = country
-	}
-	land_morale_modifier = 0.1
-	discipline = 0.1
-	global_manpower_modifier = 0.5
-	siege_ability = 0.2
-	land_morale_recovery = 0.2
-	artillery_bonus_vs_fort = 1
-	diplomatic_capacity = 20
-}
-
-# NGC Fransa'ya ya da HRE imparatoruna kaybettiğinde ağır debuff (50 yıl)
+# Germany's defeat by the Rival, twenty years (the same treaty). M5 step 2 (B9): on vanilla's
+# ladder - Monthly Prestige -0.25 (severe), Diplomatic Reputation -2 (mild), the army's morale
+# and discipline -5% - and decaying; it was -2 prestige, twice vanilla's radical penalty.
 PD_shattered_german_ambition = {
 	game_data = {
 		category = country
+		decaying = yes
 	}
-	monthly_prestige = -2
-	land_morale_modifier = -0.1
-	discipline = -0.1
-	global_manpower_modifier = -0.25
-	monthly_rebel_growth = 0.0025
-	diplomatic_reputation = -5
+	monthly_prestige = -0.25
+	diplomatic_reputation = -2
+	land_morale_modifier = -0.05
+	discipline = -0.05
 }
 
-# Phase 2'den Phase 3'ün sonuna kadar Geçişi Bekleme Kilidi (Savaş Açmayı Engeller)
+# Stage 3's war lock for an AI German power, from Stage 2's victory to Blood and Iron's end
+# (PD_scripted_effects.txt; removed by Blood and Iron's on_ended). M5 step 2 (B7): the levy
+# recovery at war_declared_on_us's +33%, as Stage 2's lock above (it was +100%).
 PD_preparing_for_blood_and_iron = {
 	game_data = {
 		category = country
 	}
-	levy_recovery_modifier = 1
+	levy_recovery_modifier = 0.33
 	blocked_from_declaring_war = yes
-}
-
-# İmparator Phase 2 (Brothers' War) Hegemonya Savaşını kazandığında (50 yıl)
-PD_emperor_restoration_of_order = {
-	game_data = {
-		category = country
-	}
-	monthly_prestige = 0.5
-	global_manpower_modifier = 0.25
-	land_morale_modifier = 0.1
-	diplomatic_reputation = 5
-	tax_income_efficiency = 0.1
-	monthly_rebel_growth = -0.001
-	reasons_to_elect = -500
 }
 
 # =================================================================
 # HISTORICAL / GROUNDED MODE MODIFIERS (BRA_buff_historical)
 # =================================================================
-# Historical Phase 1 Buff
-prussian_historical_modifier = {
-	game_data = {
-		category = country
-	}
-	land_morale_modifier = 0.1
-	discipline = 0.1
-	global_manpower_modifier = 0.25
-	global_levy_size_modifier = 0.5
-	levy_combat_efficiency_modifier = 0.5
-	army_tradition_from_battle = 1
-	army_maintenance_efficiency = 0.5
-	global_integration_speed_modifier = 0.5
-	monthly_legitimacy = 0.5
-	stability_investment = 0.25
-	monthly_rebel_growth = -0.005
-	expected_army_size = 2
-}
 
-# Historical Phase 1 Permanent Reward # fulfilled prussian destiny modifier.
-prussian_historical_modifier_2 = {
-	game_data = {
-		category = country
-	}
-	global_manpower_modifier = 0.1
-	global_integration_speed_modifier = 0.5
-	subject_loyalty = 25
-	global_defensive = 0.5
-	fort_maintenance_efficiency = 0.25
-	global_hostile_attrition = 0.5
-	monthly_legitimacy = 0.5
-	stability_investment = 0.25
-	monthly_rebel_growth = -0.0025
-	character_mil_child_education = 0.75
-	reasons_to_elect = -500
-}
-
-# Historical Phase 2 Awakening Buff
-PD_brandenburg_ascension_campaign_historical = {
-	game_data = {
-		category = country
-	}
-	# global_levy_size_modifier = 0.25
-	antagonism_received_modifier = -0.5
-	global_integration_speed_modifier = 2
-	bias_for_militarist_policies = 100
-	# antagonism_tolerance = 100
-	aggressiveness_modifier = 1
-	reasons_to_elect = -1000
-	blocks_country_formation = yes
-	blocked_from_conversion = yes
-}
-
-# Historical Phase 2 Situation Military Supremacy
-PD_brandenburg_military_supremacy_historical = {
-	game_data = {
-		category = country
-	}
-	land_morale_modifier = 0.05
-	discipline = 0.05
-	siege_ability = 0.1
-	global_manpower_modifier = 0.25
-	global_levy_size_modifier = 0.5
-	levy_combat_efficiency_modifier = 0.5
-	# army_maintenance_efficiency = 0.25
-	army_tradition_from_battle = 1
-	monthly_rebel_growth = -0.0025
-	character_mil_child_education = 0.75
-	expected_army_size_modifier = 1
-}
-
-# Historical Phase 3 General Staff Buff
+# The Prussian General Staff: the German power at the Ems card (pd_brandenburg.304, ten or
+# fifteen years, the Historical setting), removed by Blood and Iron's on_ended. M5 step 2 (B4):
+# Moltke's staff, the railway mobilisation and the steel breech-loaders - morale, discipline,
+# siege and the guns against forts; the +25% Manpower went (the conscription law's, which the
+# Federal Constitution already carries).
 PD_prussian_general_staff_buff_historical = {
 	game_data = {
 		category = country
 	}
 	land_morale_modifier = 0.05
 	discipline = 0.05
-	global_manpower_modifier = 0.25
 	siege_ability = 0.1
 	land_morale_recovery = 0.05
 	artillery_bonus_vs_fort = 1
-	diplomatic_capacity = 20
 }
-
 
 # The standing cost of the charters the Bohemian crown confirmed to get its
 # estates out of the room. One definition per depth, all permanent, and the
@@ -443,7 +153,6 @@ PD_boh_confirmed_privileges_4 = {
 	global_levy_size_modifier = -0.12
 }
 
-
 # The two ways out of the Bohemian Estates Crisis. Fifty years each, not
 # permanent - the crisis is survived, not undone, and the permanent mark it
 # leaves is PD_boh_confirmed_privileges above.
@@ -481,6 +190,27 @@ PD_bi_southern_courtship = {
 	improve_relation_impact = 0.25
 }
 
+# Bavaria's reserved rights (6.0.0, M2.4): the strongest southern Federal Member
+# keeps its own army in peace, its railways and posts, its envoys. Permanent.
+# loyalty_to_overlord is the subject_modifier key PD_federal_member already
+# carries (measured in the probe's loyalty breakdown).
+PD_bi_reserved_rights = {
+	game_data = {
+		category = country
+	}
+	loyalty_to_overlord = 15
+}
+
+# The Rival's war on its own terms (6.0.0, M2.3): it demanded guarantees and
+# chose the moment of the war. Three years; land_morale_modifier is this file's
+# own key (PD_fredericks_drill below).
+PD_bi_war_on_our_terms = {
+	game_data = {
+		category = country
+	}
+	land_morale_modifier = 0.1
+}
+
 # The Rival's frontier fortified, ten years.
 PD_bi_frontier_fortified = {
 	game_data = {
@@ -490,4 +220,346 @@ PD_bi_frontier_fortified = {
 	# not a fort limit - +1 read as nothing on the panel (5.1 test)
 	global_defensive = 0.25
 	global_levy_size_modifier = 0.1
+}
+
+# --- 6.0.0 (M4.8): Stage 1 on its history -------------------------------------
+# The rule BRA_prussian_buff_rule keeps two settings, Historical and Disabled:
+# Terminator left the mod with this step, and with it fifteen 5.x modifiers of
+# this file. Under Historical, Stage 1 has PD_defence_of_the_mark for the locked
+# AI alone (below, M5 step 2: a static modifier the AI aids' pulse grants and
+# removes) and the two below for any Hohenzollern state, a player's too. PD makes no modifier of a
+# reform vanilla already gives a Brandenburg as an advance
+# (advances/country_bra.txt: the Dispositio Achillea, the Kammergericht, the
+# Privy Council, the Edict of Potsdam). Both last from their row to Stage 2's
+# date: pd_brandenburg.299 lifts them, on_pd_stage1_modifiers_backstop_pulse
+# (PD_on_actions.txt) from anyone it does not reach.
+#
+# On the westphalia row (PD_ambition_great_elector_reforms): the standing army
+# the Elector Frederick William kept from 1644, the Recess of 1653, the excise -
+# the army half of 5.x's opening modifier, with discipline, morale and
+# maintenance at half its values. The one army reform vanilla gives no
+# Brandenburg: its army advances ask has_or_had_tag = PRU. M5 step 2 (B3): at
+# vanilla's scale - Manpower +15% (vanilla's own cantonment_system,
+# advances/country_pru.txt), Army Tradition from Battles +50%, Speed of
+# Integration +25% (the statics' largest); the flat expected_army_size 5.x
+# carried, which no vanilla static modifier writes (KB
+# situations.a-flat-expected-army-size-on-a-country-modifier-is-unattested-in-vanilla), went.
+PD_great_electors_army = {
+	game_data = {
+		category = country
+	}
+	global_manpower_modifier = 0.15
+	discipline = 0.05
+	land_morale_modifier = 0.05
+	army_maintenance_efficiency = 0.25
+	army_tradition_from_battle = 0.5
+	global_integration_speed_modifier = 0.25
+}
+
+# At the crown (PD_ambition_crown_effect): the royal title. 0.1 is
+# PD_the_new_german_order's magnitude: vanilla's Wehlau modifier, which the story
+# grants for 25 years, gives 0.25 already, and on the fast and middle paces the
+# crown comes inside those years. M5 step 2 (Q2, his word of 2026-12-09): the
+# election veto 5.x's reward carried (-500) went - a player's crowned state keeps
+# vanilla's chance, and an AI's carries the Stage 1 lock's -500
+# (PD_hohenzollern_keeps_the_peace, below) over the same span.
+PD_king_in_prussia = {
+	game_data = {
+		category = country
+	}
+	monthly_prestige = 0.1
+}
+
+# --- 6.0.0 (M3.11): Stage 2 on its history ------------------------------------
+# The lock, for both BRA_buff settings (Historical and Disabled; Terminator
+# left the mod in M4.8): no other formation - Stage 2's story is read by the
+# tag PRU, and a Prussia that formed Germany by vanilla's decision mid-stage
+# would end its own story with no card saying so. Granted by the opening (.299),
+# removed with the stage (the_prussian_ascension.txt on_ended). M5 step 2 (his
+# word of 2026-12-09, Q2 and B1): the -1000 Reasons to Elect is the AI's alone
+# now (PD_prussia_preparing_for_ascension); Blocked from Conversion went - it
+# held no history (Brandenburg's own conversion of 1539 is history) and it also
+# shielded Prussia from a forced conversion (vanilla's force_convert treaty,
+# enforce_religious_unity, the rebels' demand), told to him; the AI's
+# Aggressiveness +100% went - an AI-only weight on a country the war lock
+# already keeps from declaring.
+PD_prussian_question = {
+	game_data = {
+		category = country
+	}
+	blocks_country_formation = yes
+}
+
+# 6.0.0 (the Stage 2-3 audit's D10): the formation's lock between Stage 2's end and Blood and
+# Iron's. PD_prussian_question goes with Stage 2, and until the audit nothing closed vanilla's
+# GER_f after it (00_formable_countries.txt:1863-1886: required_locations_fraction = 0.6, rule =
+# plausible, no allow): a Confederation that took the tag GER before Blood and Iron opened never
+# opened it - its can_start asks for PRU or NGC - and an AI kept the war lock for good. Germany
+# is founded by the proclamation alone (.306's scripted form_country passes the block, as .205's
+# passes Stage 2's). Granted by PD_ascension_ngc_founding where Stage 3 is armed, to a player and
+# an AI alike; removed from every wearer by Blood and Iron's on_ended.
+PD_the_german_question = {
+	game_data = {
+		category = country
+	}
+	blocks_country_formation = yes
+}
+
+# Wilhelm I's own (character scope; tools/gen_electors.py, row 18): vanilla's bra_waldemar_on_the_throne's life
+# expectancy, so that a king seated at sixty-three may live to his Empire. A player's Wilhelm wears it too.
+PD_wilhelm_the_old_king = {
+	game_data = {
+		category = character
+	}
+	character_life_expectancy = 40
+}
+
+# The Hohenzollern who reigns in an AI state on no player's side (character scope; the author, 2026-12-23): laid
+# for a year and laid again every month by on_pd_elector_chain_pulse (PD_on_actions.txt), so it runs out by itself
+# where a player takes the state, at the Empire and at the story's end. is_immortal: modifiers.log:1490, a type of
+# the base game (00_modifier_types.txt:10959) no vanilla modifier carries; the 1066 mod's men wore it to their
+# scripted deaths. It stops no sickness, so the life expectancy stands beside it.
+PD_elector_a_long_reign = {
+	game_data = {
+		category = character
+	}
+	is_immortal = yes
+	character_life_expectancy = 40
+}
+
+# Historical setting, at the opening: the General Directory (1723), named "The
+# Soldier King's Administration" since M5 step 2 (B5) - the player's cabinet action
+# carries the name "General Directory". Speed of Integration +25% (the statics'
+# largest; it was +50%); Allow Bureaucracy went (every country has it from vanilla's
+# country_base_values, auto_modifiers/country.txt:78). The key is kept.
+PD_general_directory = {
+	game_data = {
+		category = country
+	}
+	global_max_bureaucracy_slots = 2
+	global_integration_speed_modifier = 0.25
+	stability_investment = 0.1
+}
+
+# Historical setting, at the opening: the Canton System (1733). M5 step 2 (B5):
+# Manpower +15%, vanilla's own cantonment_system value (advances/country_pru.txt),
+# which stacks with it where the advance stands. It and the drill below END at the
+# kruemper row (1808 on the real pace: the cantons gave way to the Kruemper system
+# and universal service) - on_pd_frederician_army_end_pulse (PD_on_actions.txt)
+# takes both from every wearer past it, and .299 grants them only before it.
+PD_canton_system = {
+	game_data = {
+		category = country
+	}
+	global_manpower_modifier = 0.15
+}
+
+# Historical setting, at the opening: the Prussian drill, to the kruemper row (above).
+PD_fredericks_drill = {
+	game_data = {
+		category = country
+	}
+	discipline = 0.05
+	land_morale_modifier = 0.05
+}
+
+# Historical setting, on the customs_law row: the Customs Law of 1818.
+PD_prussian_customs_law = {
+	game_data = {
+		category = country
+	}
+	trade_income = 0.1
+	tax_income_efficiency = 0.05
+}
+
+# Historical setting, on the danish_war row: the needle gun and the railways. M5
+# step 2 (B5): Army Morale Recovery Speed +5%, vanilla's largest (it was +10%).
+PD_needle_gun_and_railways = {
+	game_data = {
+		category = country
+	}
+	discipline = 0.05
+	land_morale_recovery = 0.05
+}
+
+# Every setting, on the federal_execution row until Prague:
+# the Diet's vote of 14 June 1866 (the outcast's history, M3.11).
+PD_federal_execution = {
+	game_data = {
+		category = country
+	}
+	diplomatic_reputation = -2
+}
+
+# --- 6.0.0 (M5 step 2): the AI's three aids, visible ----------------------------
+# Until M5 step 2 these three were auto modifiers (in_game/common/auto_modifiers/
+# PD_auto_modifiers.txt, deleted): nothing granted, nothing stranded - but an auto
+# modifier is no entry of the country's own modifier list (KB
+# gui.an-auto-modifier-shows-in-active-modifiers-and-the-stats-tooltip), and he asked
+# that what the AI is given be seen. So each is a static modifier under the SAME key,
+# granted for good by on_pd_ai_aids_pulse (PD_on_actions.txt) in the month its
+# condition holds and removed in the month it fails, from every wearer - the
+# condition is each auto block's potential_trigger, copied whole (his word of
+# 2026-12-09, the form (b): no end date shown, the removal the grant's own
+# condition). verify_pd.py's check "ai aids" reads the pulse listed, each limit
+# exactly and every grant and removal counted, and refuses an auto modifier file
+# beside them (an auto twin of the same values would apply them twice).
+#
+# The German protagonist's AI keeps its land (6.0.0, M3.16). Vanilla's AI
+# releases part of its OWN land as new subjects once it holds more provinces
+# than its cabinet integrates (loading_screen/common/defines/00_defines.txt,
+# AI_MAX_PROVINCES_TO_INTEGRATE_PER_CABINET_MEMBER; the cabinet is the
+# government_size modifier, base 2: auto_modifiers/country.txt:76). Run D of the
+# M3 test: the AI Prussia, two seats against 44 provinces, carved eleven subjects
+# out of its own integrated land in four years - Wolgast with Stralsund, Grimmen,
+# Rugen and Wolgast on 1636.7.7 - land whose control CEILING was near zero: the AI
+# sheds what it cannot govern, and history's map is undone (the ceiling is the
+# provincial chambers' business, PD_chambers.txt). blocked_from_creating_subjects
+# (modifiers.log, country; "forbids the country to create new subjects or release
+# cores as a subject country": modifier_types_l_english.yml; vanilla's use:
+# disasters/castilian_civil_war.txt:50) on the AI Hohenzollern state on no player's
+# side, through PD_land_keeping_protagonist (PD_roles.txt): Brandenburg from the
+# Ambition's opening, or from the first day while the settlements rule is on (THE
+# PROTECTION's step 3), the Prussia, the Confederation and Germany it became always;
+# never the duke. A player keeps every vanilla choice. The other path,
+# give_province_to_subject, is locked in
+# country_interactions/PD_give_province_to_subject.txt. MEASURED as the auto form
+# (the M3.16 probe, 2026-11-05): no subject from the protagonist's land in two
+# years; a SCRIPT make_subject_of still works under it (KB
+# subjects.an-ai-past-its-cabinet-releases-its-own-land-and-a-modifier-forbids-it).
+PD_protagonist_keeps_its_land = {
+	game_data = {
+		category = country
+	}
+	blocked_from_creating_subjects = yes
+}
+
+# Stage 1's war lock (6.0.0, M4.3; the author's decision 4): an AI Hohenzollern
+# state on no player's side declares no war of its own from Stage 1's opening until
+# Stage 2's lock (PD_prussia_preparing_for_ascension) takes over - the stage gains
+# its land by treaty and inheritance, and an AI free to fight takes and loses land
+# at random. blocked_from_declaring_war binds the country's own declarations only;
+# a script's declaration passes it (KB wars.blocked-from-declaring-war-is-a-country-modifier).
+# M4.9 (the author's D13): no imperial crown either for the AI - reasons_to_elect is
+# the candidate's own term in the Emperor's election
+# (international_organizations_l_english.yml:443 HRE_ELECTION_REASON_TO_ELECT); a
+# player keeps vanilla's chance.
+PD_hohenzollern_keeps_the_peace = {
+	game_data = {
+		category = country
+	}
+	blocked_from_declaring_war = yes
+	reasons_to_elect = -500
+}
+
+# The Defence of the Mark (6.0.0, M4.8; the rule BRA_prussian_buff_rule under its
+# Historical setting): the AI state the lock above keeps from every war of its own,
+# and the story from every ally, holds its land with stronger levies. An AI's aid,
+# not history - the Mark's levies were weak and the land laid waste in the Thirty
+# Years' War - and its text says so. The lock's test, so it is on no player's state
+# and no player's vassal, and it leaves the month a player takes the state or its
+# overlord; PD_before_ascension_opens ends it on Stage 2's date at the latest. A
+# player Brandenburg gets none of it (M4.8, D3). M5 step 2 (B6): Levy Combat
+# Efficiency +33% (vanilla's statics' largest; it was +50%), Stability Investment
+# +0.1 (vanilla's largest; it was +0.25).
+PD_defence_of_the_mark = {
+	game_data = {
+		category = country
+	}
+	global_levy_size_modifier = 0.5
+	levy_combat_efficiency_modifier = 0.33
+	monthly_legitimacy = 0.5
+	stability_investment = 0.1
+	monthly_rebel_growth = -0.005
+}
+
+# The Citizen's First Duty (2026-12-25; his word: no risings against an AI Prussia while the stages
+# run). WHY: the long run r6-real counted six civil wars against it from 1752 to 1866, Berlin lost in
+# three - the last on the day of the war of 1866 - where history split Prussia by none; and a
+# revolution that WON would part the story between two countries. -0.05 is vanilla's own figure for
+# a country that is to have no rebels ("WAD": static_modifiers/character.txt:2036, country.txt:8663,
+# rtr_red_turban_rebellions). An AI's aid and visible as such; on_pd_ai_aids_pulse grants and takes
+# it by PD_state_civil_peace (PD_roles.txt), and lays the block on vanilla's revolution beside it.
+PD_the_civil_peace = {
+	game_data = {
+		category = country
+	}
+	monthly_rebel_growth = -0.05
+}
+
+# The provincial chambers (6.0.0, M3.17): a historical seat of Prussia's
+# provincial administration held by the German protagonist is a proximity
+# source, under the name of its era. 50 is vanilla's own value for this
+# state's secondary seat, PRU_secondary_capital_tangermunde
+# (static_modifiers/location.txt:1991-1997, the same shape). Between locations
+# a source does not stack with the capital's proximity
+# (modifier_types_l_english.yml:2631); inside one location the sources add up
+# to at most 100, so a chamber is laid only on a free site
+# (PD_chamber_site_free: no capital, former capital or source building).
+# local_proximity_source: modifiers.log:724, Location. Granted and removed by
+# in_game/common/scripted_effects/PD_chambers.txt (tools/gen_chambers.py).
+PD_chamber_kammer = {
+	game_data = {
+		category = location
+	}
+	local_proximity_source = 50
+}
+PD_chamber_oberpraesidium = {
+	game_data = {
+		category = location
+	}
+	local_proximity_source = 50
+}
+PD_chamber_regierung = {
+	game_data = {
+		category = location
+	}
+	local_proximity_source = 50
+}
+PD_chamber_landdrostei = {
+	game_data = {
+		category = location
+	}
+	local_proximity_source = 50
+}
+PD_chamber_bezirk = {
+	game_data = {
+		category = location
+	}
+	local_proximity_source = 50
+}
+# The Elector's government at Kleve, Stage 1 from Xanten (6.0.0, M4.5, decision 7).
+PD_chamber_kleve_government = {
+	game_data = {
+		category = location
+	}
+	local_proximity_source = 50
+}
+
+# Stage 1's governments (6.0.0, M4.6, decision 13): the seats of the Elector's
+# provincial governments before 1723, laid for an AI Hohenzollern state from
+# each beat's chronicle (on_pd_stage1_governments_pulse); Tangermuende's 50.
+PD_chamber_pomerania_government = {
+	game_data = {
+		category = location
+	}
+	local_proximity_source = 50
+}
+PD_chamber_minden_government = {
+	game_data = {
+		category = location
+	}
+	local_proximity_source = 50
+}
+PD_chamber_magdeburg_government = {
+	game_data = {
+		category = location
+	}
+	local_proximity_source = 50
+}
+PD_chamber_prussia_government = {
+	game_data = {
+		category = location
+	}
+	local_proximity_source = 50
 }

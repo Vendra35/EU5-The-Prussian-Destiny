@@ -1,192 +1,15 @@
 ﻿namespace = pd_brandenburg_dhe
-pd_brandenburg_dhe.1 = {
-	type = country_event
-	outcome = neutral
-	illustration_tags = {
-		10 = regular
-		10 = interior
-	}
-	title = pd_brandenburg_dhe.1.title
-	historical_info = pd_brandenburg_dhe.1.historical_info
-	desc = pd_brandenburg_dhe.1.desc
-	#image = "gfx/interface/illustrations/situation/placeholder.dds"
-	fire_only_once = yes
-	dynamic_historical_event = {
-		tag = BRA
-		tag = PRU
-		from = 1380.1.1
-		to = 1500.1.1
-		monthly_chance = 100
-	}
-	trigger = {
-		owns = location:brandenburg
-		is_ai = yes
-		has_global_variable = prussian_ambition_active
-	}
-	immediate = {
-	}
-	option = {
-		name = pd_brandenburg_dhe.1.a
-		if = {
-			limit = {
-				NOT = {
-					has_advance = landsknechte
-				}
-			}
-			custom_tooltip = {
-				text = pd_brandenburg_dhe.1.a.tt1
-				research_advance = advance_type:landsknechte
-			}
-		}
-		custom_tooltip = pd_brandenburg_dhe.1.a.tt2
-		custom_tooltip = {
-			text = pd_brandenburg_dhe.1.a.tt3
-			location:brandenburg = {
-				while = {
-					count = 5
-					construct_building = {
-						building_type = building_type:armory
-						cost_multiplier = 0
-						cost_multiplier_reason = "PD_brandenburg_dhe_free_buildings"
-						instant = yes
-					}
-					construct_building = {
-						building_type = building_type:gun_smith
-						cost_multiplier = 0
-						cost_multiplier_reason = "PD_brandenburg_dhe_free_buildings"
-						instant = yes
-					}
-				}
-				while = {
-					count = 2
-					create_sub_unit_with_owner = {
-						type = a_landsknechte
-						owner = c:BRA
-					}
-				}
-				every_pop = {
-					limit = {
-						culture != culture:brandenburgish
-					}
-					split_pop = {
-						fraction = 0.9
-						culture = culture:brandenburgish
-					}
-				}
-			}
-		}
-		custom_tooltip = pd_brandenburg_dhe.1.a.tt4
-	}
-}
-
-pd_brandenburg_dhe.2 = {
-	type = country_event
-	outcome = neutral
-	illustration_tags = {
-		10 = regular
-		10 = exterior
-	}
-	title = pd_brandenburg_dhe.2.title
-	historical_info = pd_brandenburg_dhe.2.historical_info
-	desc = pd_brandenburg_dhe.2.desc
-	#image = "gfx/interface/illustrations/situation/placeholder.dds"
-	fire_only_once = yes
-	dynamic_historical_event = {
-		tag = BRA
-		tag = PRU
-		from = 1365.1.1
-		to = 1500.1.1
-		monthly_chance = 100
-	}
-	trigger = {
-		owns = location:berlin
-		is_ai = yes
-		has_global_variable = prussian_ambition_active
-	}
-	immediate = {
-	}
-	option = {
-		name = pd_brandenburg_dhe.2.a
-		add_accepted_culture = culture:markish
-		add_accepted_culture = culture:eastern_pomeranian
-		add_accepted_culture = culture:prussian
-		if = {
-			limit = {
-				NOT = {
-					has_advance = unlock_men_at_arms_advance
-				}
-			}
-			custom_tooltip = {
-				text = pd_brandenburg_dhe.2.a.tt1
-				research_advance = advance_type:unlock_men_at_arms_advance
-			}
-		}
-		custom_tooltip = pd_brandenburg_dhe.2.a.tt2
-		custom_tooltip = {
-			text = pd_brandenburg_dhe.2.a.tt3
-			location:berlin = {
-				# --- YENİ EKLENTİ 2: KASABAYI ŞEHRE (CITY) ÇEVİR) ---
-				change_location_rank = location_rank:city
-				while = {
-					count = 5
-					construct_building = {
-						building_type = building_type:armory
-						cost_multiplier = 0
-						cost_multiplier_reason = "PD_brandenburg_dhe_free_buildings"
-						instant = yes
-					}
-					construct_building = {
-						building_type = building_type:gun_smith
-						cost_multiplier = 0
-						cost_multiplier_reason = "PD_brandenburg_dhe_free_buildings"
-						instant = yes
-					}
-				}
-				# YENİ EKLENTİ: BAŞKENTE BEDAVA KALE (BASTION) DİK!
-				construct_building = {
-					building_type = building_type:castle
-					cost_multiplier = 0
-					cost_multiplier_reason = "PD_brandenburg_dhe_free_buildings"
-					instant = yes
-				}
-				while = {
-					count = 2
-					create_sub_unit_with_owner = {
-						type = a_men_at_arms
-						owner = c:BRA
-					}
-				}
-				every_pop = {
-					limit = {
-						culture != culture:brandenburgish
-					}
-					split_pop = {
-						fraction = 0.9
-						culture = culture:brandenburgish
-					}
-				}
-			}
-		}
-		if = {
-			limit = {
-				location:berlin = {
-					is_market_center = no
-					owner = c:BRA
-				}
-			}
-			# --- VANİLYA FORMATINDA HATASIZ MARKET KODU --- BRA için.
-			create_market = {
-				builder = root
-				location = location:berlin
-				instant = yes
-				price = price:create_market
-			}
-		}
-		custom_tooltip = pd_brandenburg_dhe.2.a.tt4
-	}
-}
-
-# Devletin dinini lutheran yapma eventi 2. situaton başlamadan tetiklenemez (has_global_variable = prussian_ascension_active)
+# --- dhe.3: the Reformation in Brandenburg (6.0.0, M3.11) ---
+# On 1 November 1539 Joachim II took communion in both kinds at Spandau. On
+# its own row (tools/date_table.py brandenburg_reformation: 1539 in every pace,
+# for vanilla's Reformation runs on the real calendar), once Lutheranism is
+# enabled (religion:lutheran = { is_religion_enabled = yes }: vanilla
+# decisions/flavor_decisions_fra.txt:295), for a Catholic Brandenburg or
+# Prussia. An AI on no player's side turns in immediate; a player is asked, the
+# elector chain's shape. The Mark's pops follow (PD_brandenburg_reformation_effect);
+# no other land - Silesia and the Rhineland stayed Catholic. Replaces 5.1.1's
+# 'The Awakening of the State' (an AI crutch: forced faith and culture,
+# buildings, troops; Run A's revolt).
 pd_brandenburg_dhe.3 = {
 	type = country_event
 	outcome = neutral
@@ -197,958 +20,194 @@ pd_brandenburg_dhe.3 = {
 	title = pd_brandenburg_dhe.3.title
 	historical_info = pd_brandenburg_dhe.3.historical_info
 	desc = pd_brandenburg_dhe.3.desc
-	#image = "gfx/interface/illustrations/situation/placeholder.dds"
 	fire_only_once = yes
 	dynamic_historical_event = {
 		tag = BRA
 		tag = PRU
-		from = 1500.1.1
-		to = 1750.1.1
+		from = 1535.1.1
+		to = 1600.1.1
 		monthly_chance = 100
 	}
 	trigger = {
-		owns = location:berlin
-		is_ai = yes
-		has_global_variable = prussian_ascension_active
+		# 6.0.0 M4.5 (0): the Hohenzollern state only - since M4.4 the tag PRU is first
+		# the Polish-vassal duke Krakow forms, which this event would otherwise reach.
+		PD_role_hohenzollern_state = yes
+		OR = {
+			tag = BRA
+			tag = PRU
+		}
+		PD_reached_brandenburg_reformation = yes
+		religion = religion:catholic
+		religion:lutheran = {
+			is_religion_enabled = yes
+		}
 	}
 	immediate = {
+		event_illustration_estate_effect = { foreground = estate_type:clergy_estate background = estate_type:clergy_estate }
+		if = {
+			limit = {
+				is_ai = yes
+				NOT = {
+					PD_s2_player_side = yes
+				}
+			}
+			PD_brandenburg_reformation_effect = yes
+		}
 	}
 	option = {
 		name = pd_brandenburg_dhe.3.a
-		# --- DEVLETİ ZORLA LUTHERAN YAP ---
-		# Bu sayede AI eğer İmparator ise anında HRE tahtından kovulacak!
-		if = {
-			limit = {
-				NOT = {
-					religion = religion:lutheran
-				}
-			}
-			change_religion = religion:lutheran
-		}
-		# --- DEVLETİN ANA KÜLTÜRÜNÜ PRUSYA YAP VE YOKSA BRANDENBURG KÜLTÜRÜNÜ EKLE ---
-		change_culture = culture:prussian
-		if = {
-			limit = {
-				NOT = {
-					has_primary_or_accepted_culture = culture:brandenburgish
-				}
-			}
-			add_accepted_culture = culture:brandenburgish
+		historical_option = yes
+		ai_chance = {
+			factor = 100
 		}
 		if = {
 			limit = {
-				NOT = {
-					has_advance = unlock_pikemen_advance
-				}
+				religion = religion:catholic
 			}
-			custom_tooltip = {
-				text = pd_brandenburg_dhe.3.a.tt1
-				research_advance = advance_type:unlock_pikemen_advance
-			}
+			PD_brandenburg_reformation_effect = yes
 		}
-		custom_tooltip = pd_brandenburg_dhe.3.a.tt2
-		custom_tooltip = {
-			text = pd_brandenburg_dhe.3.a.tt3
-			location:berlin = {
-				while = {
-					count = 5
-					construct_building = {
-						building_type = building_type:armory
-						cost_multiplier = 0
-						cost_multiplier_reason = "PD_brandenburg_dhe_free_buildings"
-						instant = yes
-					}
-					construct_building = {
-						building_type = building_type:gun_smith
-						cost_multiplier = 0
-						cost_multiplier_reason = "PD_brandenburg_dhe_free_buildings"
-						instant = yes
-					}
-				}
-				while = {
-					count = 8
-					create_sub_unit_with_owner = {
-						type = a_pikemen
-						owner = c:PRU
-					}
-				}
-				every_pop = {
-					limit = {
-						religion != religion:lutheran
-					}
-					split_pop = {
-						fraction = 0.9
-						religion = religion:lutheran
-					}
-				}
-			}
+	}
+	option = {
+		name = pd_brandenburg_dhe.3.b
+		ai_chance = {
+			factor = 0
 		}
-		custom_tooltip = pd_brandenburg_dhe.3.a.tt4
 	}
 }
 
-# Brandenburg için 1512 veya 1618 yılları arasında 2. situation başlamadan prusya formlama DHE eventi.
-# NOT: Vanilla form_country yolu kasıtlı olarak kapatılmadı, ama pratikte
-# risksiz — PRU_f, "Military Order" reformuna sahip olmamayı şart koşuyor
-# ve TEU bu reformu ancak DHE zincirinin sekülerleşme sürecinden geçerek
-# kaybediyor. O yüzden situation açıkken üçüncü bir gücün (ya da TEU'nun
-# reform hâlâ üstündeyken) PRU_f'i vanilla yoldan formlaması mümkün değil.
-pd_brandenburg_dhe.4 = {
+# --- dhe.6 removed in 6.0.0 M4.6 (decision 8 of M4.5): the Prussians become an
+# accepted people in the crown's absorption (PD_ambition_crown_absorb), when the
+# duchy's ground is the state's; on the real pace this event's window (to 1700)
+# had closed before the absorption (1701), so it never fired.
+
+# --- dhe.7-.11 and dhe.13 removed in 6.0.0 M4.7: the elector chain - every
+# Hohenzollern ruler from Frederick I (1415) to Wilhelm I (1861) on his own
+# date-table row - is generated by tools/gen_electors.py (the pulse and its
+# effects in scripted_effects/PD_elector_chain.txt, the player's cards
+# pd_elector.1-.18 in events/situations/PD_elector_chain_events.txt).
+# docs/ELECTOR-CHAIN.md tells the shape.
+
+# --- dhe.12: the Crown at Koenigsberg (6.0.0, M3.12) ---
+# On 18 January 1701 the Elector crowned himself King in Prussia at
+# Koenigsberg, outside the Empire, the Emperor's consent bought by the Crown
+# Treaty of 1700. Vanilla's AI raises its own rank once the rank's allow
+# holds, but inside a standing Empire the duchy allow holds a member below
+# duchy (common/country_ranks/00_default.txt:120-125; KB
+# setup.rank-is-never-automatic, measured in Run A), so a Prussia whose Empire
+# stands would keep the county rank for good. On its row an AI on no player's
+# side is crowned in immediate; a player is offered the crown at vanilla's own
+# price for a kingdom (price:rank_kingdom_upgrade, prices/04_government.txt:6;
+# can_pay_price: vanilla laws/christian_tenets.txt:9; pay_price:
+# effects.log:8180) - a crown is not given to a player free (CLAUDE.md), and
+# inside the Empire vanilla's own upgrade is shut to its members (hre.txt:133,
+# block_from_change_to_kingdom_rank under the default rank rule), so the card,
+# which comes once, waits for the month a player can pay it. The ratchet: set_country_rank_effect
+# (vanilla scripted_effects/country_effects.txt:1485, as formable_countries
+# PRU_f gives the rank); country_rank_level: triggers.log:3531;
+# location:konigsberg: map_data/definitions.txt:1380. The elector chain
+# (pd_elector.12, tools/gen_electors.py) seats Frederick III on his own row;
+# this card is the crown, on the date table, whoever reigns.
+pd_brandenburg_dhe.12 = {
+	# news: none - a rank, not land: the crown itself is told by .142 to every player of the world, once a campaign, on every road by which the state comes to the name while the crown's beat is pending or open (PD_ambition_crown_told; the plan's step 5); a Prussia formed after that beat closed learns its rank from this card alone.
 	type = country_event
-	outcome = neutral
+	outcome = positive
 	illustration_tags = {
 		10 = happy
 		10 = interior
 	}
-	title = pd_brandenburg_dhe.4.title
-	historical_info = pd_brandenburg_dhe.4.historical_info
-	desc = pd_brandenburg_dhe.4.desc
-	#image = "gfx/interface/illustrations/situation/placeholder.dds"
-	fire_only_once = yes
-	dynamic_historical_event = {
-		tag = BRA
-		from = 1490.1.1
-		to = 1700.1.1
-		monthly_chance = 100
-	}
-	trigger = {
-		tag = BRA
-		at_war = no
-		# Softlock Failsafe: Ya vassalın olacak, ya da tamamen yutmuş olacaksın.
-		OR = {
-			# Orijinal İhtimal: Tötonlar yaşıyor ve vassalım
-			AND = {
-				country_exists = c:TEU
-				c:TEU = {
-					is_subject_of = ROOT
-				}
-			}
-			# Fallback İhtimal: Tötonlar yok ve toprakları bende
-			AND = {
-				OR = {
-					# Töton tamamen haritadan silindiyse
-					NOT = {
-						country_exists = c:TEU
-					}
-					# VEYA Prusya, Brandenburg ve Pomeranya'nın HİÇBİRİNDE toprağı kalmadıysa
-					NOT = {
-						c:TEU = {
-							OR = {
-								has_presence_in = area:prussia_area
-								has_presence_in = area:brandenburg_area
-								has_presence_in = area:pomerania_area
-							}
-						}
-					}
-				}
-				c:BRA = {
-					OR = {
-						# Ya Danzig Ya da Königsberg Brandenburg'un elinde olmalı!
-						owns = location:konigsberg
-						owns = location:gdansk
-					}
-				}
-			}
-		}
-		# Dinamik Tarih Kontrolü
-		OR = {
-			# Frontloaded: 1512 sonrası tetiklenir
-			AND = {
-				has_game_rule = PD_timeline_frontloaded
-				current_date > 1512.1.1
-			}
-			# Strict Historical: 1618 sonrası tetiklenir
-			AND = {
-				has_game_rule = PD_timeline_strict_historical
-				current_date > 1618.1.1
-			}
-		}
-	}
-	immediate = {
-	}
-	option = {
-		name = pd_brandenburg_dhe.4.a
-		# Hata önleyici: Sadece Tötonlar hala yaşıyorsa VE o 3 bölgeden birinde varlığı varsa annexle
-		# 1) TEU hâlâ yaşıyor ve ROOT'un vassalıysa → mevcut annex bloğu aynen kalıyor
-		if = {
-			limit = {
-				country_exists = c:TEU
-				c:TEU = {
-					is_subject_of = ROOT
-					OR = {
-						has_presence_in = area:prussia_area
-						has_presence_in = area:brandenburg_area
-						has_presence_in = area:pomerania_area
-					}
-				}
-			}
-			# The Prussian bishoprics (Ermland, Culm, Pomesania, Samland) follow the Order
-			# into Prussia, as the secularisation of 1525 took them: the Order's subjects
-			# with land in the Prussia area are marked, transfer = yes makes them ROOT's
-			# own with the annexation, and the marked ones are annexed in turn (the shape
-			# the Ascension's victory uses on every_subject). Until 5.0.0 they came down
-			# as vassals and the Confederation still held ERM, CHL and PMS at 1633.
-			c:TEU = {
-				every_subject = {
-					limit = {
-						has_presence_in = area:prussia_area
-					}
-					set_variable = PD_prussian_bishopric
-				}
-			}
-			ROOT = {
-				annex_country = {
-					country = c:TEU
-					reason = Diplomatic
-					transfer = yes
-				}
-				every_subject = {
-					limit = {
-						has_variable = PD_prussian_bishopric
-					}
-					ROOT = {
-						annex_country = {
-							country = prev
-							reason = Diplomatic
-							transfer = yes
-						}
-					}
-				}
-			}
-		}
-		# 2) YENİ: PRU zaten varsa VE birinin (kim olursa olsun) vassalıysa
-		# → tepedeki gerçek overlord'u bul, o kendi vassalını yutsun.
-		# Mongol modundaki idiomla aynı: top_overlord_or_this, overlordu yoksa
-		# kendisini döndürür — o yüzden "bağımsız mı" kontrolünü buradan yapıyoruz.
-		if = {
-			limit = {
-				country_exists = c:PRU
-				NOT = {
-					c:PRU = {
-						# bağımsızsa top_overlord = kendisi
-						top_overlord_or_this ?= c:PRU
-					}
-				}
-			}
-			c:PRU = {
-				top_overlord_or_this = {
-					save_temporary_scope_as = pru_true_overlord
-				}
-			}
-			scope:pru_true_overlord = {
-				annex_country = {
-					country = c:PRU
-					reason = Diplomatic
-					transfer = yes
-				}
-			}
-		}
-		# 3) Artık PRU yok (hiç yoktu, ya da az önce overlord'u tarafından yutuldu) → forma.
-		if = {
-			limit = {
-				NOT = {
-					country_exists = c:PRU
-				}
-			}
-			form_country = formable_country:PRU_f
-		}
-	}
-}
-
-# Teuton için 1512 veya 1618 yılları arasında 2. situation başlamadan prusya formlama DHE eventi.
-# NOT: Vanilla form_country yolu kasıtlı olarak kapatılmadı, ama pratikte
-# risksiz — PRU_f, "Military Order" reformuna sahip olmamayı şart koşuyor
-# ve TEU bu reformu ancak DHE zincirinin sekülerleşme sürecinden geçerek
-# kaybediyor. O yüzden situation açıkken üçüncü bir gücün (ya da TEU'nun
-# reform hâlâ üstündeyken) PRU_f'i vanilla yoldan formlaması mümkün değil.
-pd_brandenburg_dhe.5 = {
-	type = country_event
-	outcome = neutral
-	illustration_tags = {
-		10 = regular
-		10 = interior
-	}
-	title = pd_brandenburg_dhe.5.title
-	historical_info = pd_brandenburg_dhe.5.historical_info
-	desc = pd_brandenburg_dhe.5.desc
-	#image = "gfx/interface/illustrations/situation/placeholder.dds"
-	fire_only_once = yes
-	dynamic_historical_event = {
-		tag = TEU
-		from = 1490.1.1
-		to = 1700.1.1
-		monthly_chance = 100
-	}
-	trigger = {
-		tag = TEU
-		at_war = no
-		# Softlock Failsafe: Ya vassalın olacak, ya da o bölgelerden tamamen kazınmış olacak.
-		# 1) BRA hâlâ yaşıyor ve ROOT'un vassalıysa → mevcut annex bloğu aynen kalıyor
-		OR = {
-			# Orijinal İhtimal: Brandenburg yaşıyor ve vassalım
-			AND = {
-				country_exists = c:BRA
-				c:BRA = {
-					is_subject_of = ROOT
-				}
-			}
-			# Fallback İhtimal: Brandenburg yok VEYA kilit bölgelerden tamamen atıldı
-			AND = {
-				OR = {
-					NOT = {
-						country_exists = c:BRA
-					}
-					NOT = {
-						c:BRA = {
-							OR = {
-								has_presence_in = area:prussia_area
-								has_presence_in = area:brandenburg_area
-								has_presence_in = area:pomerania_area
-							}
-						}
-					}
-				}
-			}
-		}
-		# Dinamik Tarih Kontrolü
-		OR = {
-			# Frontloaded: 1512 sonrası tetiklenir
-			AND = {
-				has_game_rule = PD_timeline_frontloaded
-				current_date > 1512.1.1
-			}
-			# Strict Historical: 1618 sonrası tetiklenir
-			AND = {
-				has_game_rule = PD_timeline_strict_historical
-				current_date > 1618.1.1
-			}
-		}
-	}
-	immediate = {
-	}
-	option = {
-		name = pd_brandenburg_dhe.5.a
-		# Hata önleyici: Brandenburg yaşıyorsa, BİZİM VASALIMIZSA VE o 3 bölgeden birinde varlığı varsa annexle
-		if = {
-			limit = {
-				country_exists = c:BRA
-				c:BRA = {
-					is_subject_of = ROOT
-					OR = {
-						has_presence_in = area:prussia_area
-						has_presence_in = area:brandenburg_area
-						has_presence_in = area:pomerania_area
-					}
-				}
-			}
-			ROOT = {
-				annex_country = {
-					country = c:BRA
-					reason = Diplomatic
-					transfer = yes
-				}
-			}
-		}
-		# 2) YENİ: PRU zaten varsa VE birinin (kim olursa olsun) vassalıysa
-		# → tepedeki gerçek overlord'u bul, o kendi vassalını yutsun.
-		# Mongol modundaki idiomla aynı: top_overlord_or_this, overlordu yoksa
-		# kendisini döndürür — o yüzden "bağımsız mı" kontrolünü buradan yapıyoruz.
-		if = {
-			limit = {
-				country_exists = c:PRU
-				NOT = {
-					c:PRU = {
-						# bağımsızsa top_overlord = kendisi
-						top_overlord_or_this ?= c:PRU
-					}
-				}
-			}
-			c:PRU = {
-				top_overlord_or_this = {
-					save_temporary_scope_as = pru_true_overlord
-				}
-			}
-			scope:pru_true_overlord = {
-				annex_country = {
-					country = c:PRU
-					reason = Diplomatic
-					transfer = yes
-				}
-			}
-		}
-		# 3) Artık PRU yok (hiç yoktu, ya da az önce overlord'u tarafından yutuldu) → forma.
-		if = {
-			limit = {
-				NOT = {
-					country_exists = c:PRU
-				}
-			}
-			form_country = formable_country:PRU_f
-		}
-	}
-}
-
-# Kültürü prusya yapma ve topraktaki insanları zorla asimile etme eventi. Sadece AI Brandenburg için geçerli olacak ve 1512 veya 1618(Time Pacing Game Rule'una göre) yılları arasında 2. situation başlamadan önce tetiklenecek.
-pd_brandenburg_dhe.6 = {
-	type = country_event
-	outcome = neutral
-	illustration_tags = {
-		10 = armed
-		10 = exterior
-	}
-	title = pd_brandenburg_dhe.6.title
-	historical_info = pd_brandenburg_dhe.6.historical_info
-	desc = pd_brandenburg_dhe.6.desc
-	#image = "gfx/interface/illustrations/situation/placeholder.dds"
-	fire_only_once = yes
-	dynamic_historical_event = {
-		tag = PRU
-		from = 1490.1.1
-		to = 1700.1.1
-		monthly_chance = 100
-	}
-	trigger = {
-		tag = PRU
-		country_exists = c:PRU
-		owns = location:berlin
-		at_war = no
-		is_ai = yes
-		# Dinamik Tarih Kontrolü
-		OR = {
-			# Frontloaded: 1512 sonrası tetiklenir
-			AND = {
-				has_game_rule = PD_timeline_frontloaded
-				current_date > 1512.2.2
-			}
-			# Strict Historical: 1618 sonrası tetiklenir
-			AND = {
-				has_game_rule = PD_timeline_strict_historical
-				current_date > 1618.2.2
-			}
-		}
-	}
-	immediate = {
-	}
-	option = {
-		name = pd_brandenburg_dhe.6.a
-		# --- 1. KASHUBIAN KÜLTÜRÜNÜ SİLME ---
-		if = {
-			limit = {
-				has_primary_or_accepted_or_tolerated_culture = culture:kashubian
-			}
-			remove_tolerated_culture = culture:kashubian
-			remove_accepted_culture = culture:kashubian
-		}
-		# --- 2. PRUTHENIAN KÜLTÜRÜNÜ SİLME ---
-		if = {
-			limit = {
-				has_primary_or_accepted_or_tolerated_culture = culture:pruthenian
-			}
-			remove_tolerated_culture = culture:pruthenian
-			remove_accepted_culture = culture:pruthenian
-		}
-		# --- DEVLETİN ANA KÜLTÜRÜNÜ PRUSYA YAP VE YOKSA BRANDENBURG KÜLTÜRÜNÜ EKLE ---
-		change_culture = culture:prussian
-		if = {
-			limit = {
-				NOT = {
-					has_primary_or_accepted_culture = culture:brandenburgish
-				}
-			}
-			add_accepted_culture = culture:brandenburgish
-		}
-		if = {
-			limit = {
-				NOT = {
-					has_advance = unlock_pikemen_advance
-				}
-			}
-			custom_tooltip = {
-				text = pd_brandenburg_dhe.6.a.tt1
-				research_advance = advance_type:unlock_pikemen_advance
-			}
-		}
-		custom_tooltip = pd_brandenburg_dhe.6.a.tt2
-		custom_tooltip = {
-			text = pd_brandenburg_dhe.6.a.tt3
-			location:berlin = {
-				while = {
-					count = 5
-					construct_building = {
-						building_type = building_type:armory
-						cost_multiplier = 0
-						cost_multiplier_reason = "PD_brandenburg_dhe_free_buildings"
-						instant = yes
-					}
-					construct_building = {
-						building_type = building_type:gun_smith
-						cost_multiplier = 0
-						cost_multiplier_reason = "PD_brandenburg_dhe_free_buildings"
-						instant = yes
-					}
-				}
-				while = {
-					count = 2
-					create_sub_unit_with_owner = {
-						type = a_pikemen
-						owner = c:PRU
-					}
-				}
-			}
-			# --- 2. BÜTÜN ÜLKEYE (TÜM TOPRAKLARA) YAPILACAK DEV ASİMİLASYON ---
-			every_owned_location = {
-				every_pop = {
-					limit = {
-						# Prusyalı OLMAYAN herkesi hedef al!
-						NOT = {
-							culture = culture:prussian
-						}
-					}
-					# Yakaladığın o popülasyonun %90'ını anında Prusyalı yap
-					split_pop = {
-						fraction = 0.9
-						culture = culture:prussian
-					}
-				}
-			}
-		}
-		custom_tooltip = pd_brandenburg_dhe.6.a.tt4
-	}
-}
-
-# --- dhe.7: Joachim I Nestor (1499-1535) ---
-pd_brandenburg_dhe.7 = {
-	type = country_event
-	outcome = neutral
-	illustration_tags = {
-		10 = regular
-		10 = interior
-	}
-	title = pd_brandenburg_dhe.7.title
-	historical_info = pd_brandenburg_dhe.7.historical_info
-	desc = pd_brandenburg_dhe.7.desc
+	title = pd_brandenburg_dhe.12.title
+	historical_info = pd_brandenburg_dhe.12.historical_info
+	desc = pd_brandenburg_dhe.12.desc
 	fire_only_once = yes
 	dynamic_historical_event = {
 		tag = PRU
 		tag = NGC
-		from = 1499.1.1
-		to = 1535.1.1
+		from = 1515.1.1
+		to = 1871.1.1
 		monthly_chance = 100
 	}
 	trigger = {
+		# 6.0.0 M4.5 (0): the Hohenzollern state only - since M4.4 the tag PRU is first
+		# the Polish-vassal duke Krakow forms, which this event would otherwise reach.
+		PD_role_hohenzollern_state = yes
 		OR = {
 			tag = PRU
 			tag = NGC
 		}
+		# 6.0.0 M4.6: a year after the crown (crown_recognised), so vanilla's
+		# Krontraktat - king_in_prussia.2, answered in 30 days - comes first.
+		PD_reached_crown_recognised = yes
+		owns = location:konigsberg
+		country_rank_level < 3
+		# The option that takes the crown is hidden from one who cannot pay, and the card comes once: it waits.
 		OR = {
-			country_exists = c:PRU
-			country_exists = c:NGC
+			is_ai = yes
+			can_pay_price = price:rank_kingdom_upgrade
 		}
-		at_war = no
 	}
 	immediate = {
-		hidden_effect = {
-			create_character = {
-				estate = estate_type:nobles_estate
-				first_name = Joachim
-				age = 22
-				culture = root.culture
-				religion = root.religion
-				dynasty = dynasty:hohenzollern_dynasty
-				adm = {
-					55
-					100
+		event_illustration_estate_effect = { foreground = estate_type:nobles_estate background = estate_type:nobles_estate }
+		# 6.0.0 M4.6: no AI crown when the Emperor is on a player's side - that
+		# player answered vanilla's king_in_prussia.2 himself, and a refusal stands.
+		if = {
+			limit = {
+				is_ai = yes
+				NOT = {
+					PD_s2_player_side = yes
 				}
-				dip = {
-					60
-					100
+				NOT = {
+					any_country = {
+						PD_role_emperor = yes
+						PD_s2_player_side = yes
+					}
 				}
-				mil = {
-					45
-					100
-				}
-				save_scope_as = pd_prussian_ruler
-				create_in_limbo = yes
 			}
-			# AI: seated before the card opens, exactly as before. A human is asked below.
-			if = {
-				limit = { is_ai = yes }
-				set_new_ruler = scope:pd_prussian_ruler
+			set_country_rank_effect = {
+				rank = country_rank:rank_kingdom
 			}
 		}
 	}
+	# Crowned. An AI the immediate has crowned only takes the prestige; a
+	# player, or a player's AI vassal, pays vanilla's price for the kingdom.
 	option = {
-		name = pd_brandenburg_dhe.7.a
+		name = pd_brandenburg_dhe.12.a
+		trigger = {
+			OR = {
+				country_rank_level >= 3
+				can_pay_price = price:rank_kingdom_upgrade
+			}
+			# An AI does not buy the crown a played Emperor refused it (decision 4 of M4.6: his refusal stands).
+			OR = {
+				is_ai = no
+				country_rank_level >= 3
+				NOT = {
+					any_country = {
+						PD_role_emperor = yes
+						PD_s2_player_side = yes
+					}
+				}
+			}
+		}
+		historical_option = yes
 		ai_chance = {
 			factor = 100
 		}
-		# Human: accept the historical elector. The AI already seated him in immediate.
 		if = {
-			limit = { is_ai = no }
-			set_new_ruler = scope:pd_prussian_ruler
+			limit = {
+				country_rank_level < 3
+			}
+			pay_price = price:rank_kingdom_upgrade
+			set_country_rank_effect = {
+				rank = country_rank:rank_kingdom
+			}
 		}
 		add_prestige = prestige_severe_bonus
 	}
+	# Declined: the Elector keeps his hat; nothing is lost.
 	option = {
-		name = pd_brandenburg_dhe.7.b
+		name = pd_brandenburg_dhe.12.b
 		ai_chance = {
 			factor = 0
-		}
-		# Decline: the reigning house keeps the throne; the limbo character is removed so no orphan is left.
-		add_prestige = prestige_weak_bonus
-		add_legitimacy = legitimacy_weak_bonus
-		hidden_effect = {
-			kill_character_silently = scope:pd_prussian_ruler
-		}
-	}
-}
-
-# --- dhe.8: Joachim II Hektor (1535-1571) — Protestanlığa geçiş ---
-pd_brandenburg_dhe.8 = {
-	type = country_event
-	outcome = neutral
-	illustration_tags = {
-		10 = regular
-		10 = interior
-	}
-	title = pd_brandenburg_dhe.8.title
-	historical_info = pd_brandenburg_dhe.8.historical_info
-	desc = pd_brandenburg_dhe.8.desc
-	fire_only_once = yes
-	dynamic_historical_event = {
-		tag = PRU
-		tag = NGC
-		from = 1535.1.1
-		to = 1571.1.1
-		monthly_chance = 100
-	}
-	trigger = {
-		OR = {
-			tag = PRU
-			tag = NGC
-		}
-		OR = {
-			country_exists = c:PRU
-			country_exists = c:NGC
-		}
-		at_war = no
-	}
-	immediate = {
-		hidden_effect = {
-			create_character = {
-				estate = estate_type:nobles_estate
-				first_name = Joachim
-				age = 33
-				culture = root.culture
-				religion = root.religion
-				dynasty = dynasty:hohenzollern_dynasty
-				adm = {
-					50
-					100
-				}
-				dip = {
-					65
-					100
-				}
-				mil = {
-					55
-					100
-				}
-				save_scope_as = pd_prussian_ruler
-				create_in_limbo = yes
-			}
-			# AI: seated before the card opens, exactly as before. A human is asked below.
-			if = {
-				limit = { is_ai = yes }
-				set_new_ruler = scope:pd_prussian_ruler
-			}
-		}
-	}
-	option = {
-		name = pd_brandenburg_dhe.8.a
-		ai_chance = {
-			factor = 100
-		}
-		# Human: accept the historical elector. The AI already seated him in immediate.
-		if = {
-			limit = { is_ai = no }
-			set_new_ruler = scope:pd_prussian_ruler
-		}
-		add_prestige = prestige_severe_bonus
-	}
-	option = {
-		name = pd_brandenburg_dhe.8.b
-		ai_chance = {
-			factor = 0
-		}
-		# Decline: the reigning house keeps the throne; the limbo character is removed so no orphan is left.
-		add_prestige = prestige_weak_bonus
-		add_legitimacy = legitimacy_weak_bonus
-		hidden_effect = {
-			kill_character_silently = scope:pd_prussian_ruler
-		}
-	}
-}
-
-# --- dhe.9: Johann Sigismund (1608-1619) — Ducal Prusya + Cleves mirası ---
-pd_brandenburg_dhe.9 = {
-	type = country_event
-	outcome = neutral
-	illustration_tags = {
-		10 = regular
-		10 = interior
-	}
-	title = pd_brandenburg_dhe.9.title
-	historical_info = pd_brandenburg_dhe.9.historical_info
-	desc = pd_brandenburg_dhe.9.desc
-	fire_only_once = yes
-	dynamic_historical_event = {
-		tag = PRU
-		tag = NGC
-		from = 1608.1.1
-		to = 1619.1.1
-		monthly_chance = 100
-	}
-	trigger = {
-		OR = {
-			tag = PRU
-			tag = NGC
-		}
-		OR = {
-			country_exists = c:PRU
-			country_exists = c:NGC
-		}
-		at_war = no
-	}
-	immediate = {
-		hidden_effect = {
-			create_character = {
-				estate = estate_type:nobles_estate
-				first_name = Johann
-				last_name = Sigismund
-				age = 30
-				culture = root.culture
-				religion = root.religion
-				dynasty = dynasty:hohenzollern_dynasty
-				adm = {
-					55
-					100
-				}
-				dip = {
-					60
-					100
-				}
-				mil = {
-					55
-					100
-				}
-				save_scope_as = pd_prussian_ruler
-				create_in_limbo = yes
-			}
-			# AI: seated before the card opens, exactly as before. A human is asked below.
-			if = {
-				limit = { is_ai = yes }
-				set_new_ruler = scope:pd_prussian_ruler
-			}
-		}
-	}
-	option = {
-		name = pd_brandenburg_dhe.9.a
-		ai_chance = {
-			factor = 100
-		}
-		# Human: accept the historical elector. The AI already seated him in immediate.
-		if = {
-			limit = { is_ai = no }
-			set_new_ruler = scope:pd_prussian_ruler
-		}
-		add_prestige = prestige_severe_bonus
-	}
-	option = {
-		name = pd_brandenburg_dhe.9.b
-		ai_chance = {
-			factor = 0
-		}
-		# Decline: the reigning house keeps the throne; the limbo character is removed so no orphan is left.
-		add_prestige = prestige_weak_bonus
-		add_legitimacy = legitimacy_weak_bonus
-		hidden_effect = {
-			kill_character_silently = scope:pd_prussian_ruler
-		}
-	}
-}
-
-# --- dhe.10: Friedrich Wilhelm "The Great Elector" (1640-1688) ---
-pd_brandenburg_dhe.10 = {
-	type = country_event
-	outcome = neutral
-	illustration_tags = {
-		10 = regular
-		10 = interior
-	}
-	title = pd_brandenburg_dhe.10.title
-	historical_info = pd_brandenburg_dhe.10.historical_info
-	desc = pd_brandenburg_dhe.10.desc
-	fire_only_once = yes
-	dynamic_historical_event = {
-		tag = PRU
-		tag = NGC
-		from = 1640.1.1
-		to = 1688.1.1
-		monthly_chance = 100
-	}
-	trigger = {
-		OR = {
-			tag = PRU
-			tag = NGC
-		}
-		OR = {
-			country_exists = c:PRU
-			country_exists = c:NGC
-		}
-		at_war = no
-	}
-	immediate = {
-		hidden_effect = {
-			create_character = {
-				estate = estate_type:nobles_estate
-				first_name = Friedrich
-				last_name = Wilhelm
-				age = 20
-				culture = root.culture
-				religion = root.religion
-				dynasty = dynasty:hohenzollern_dynasty
-				adm = {
-					75
-					100
-				}
-				dip = {
-					65
-					100
-				}
-				mil = {
-					80
-					100
-				}
-				save_scope_as = pd_prussian_ruler
-				create_in_limbo = yes
-			}
-			# AI: seated before the card opens, exactly as before. A human is asked below.
-			if = {
-				limit = { is_ai = yes }
-				set_new_ruler = scope:pd_prussian_ruler
-			}
-		}
-	}
-	option = {
-		name = pd_brandenburg_dhe.10.a
-		ai_chance = {
-			factor = 100
-		}
-		# Human: accept the historical elector. The AI already seated him in immediate.
-		if = {
-			limit = { is_ai = no }
-			set_new_ruler = scope:pd_prussian_ruler
-		}
-		add_prestige = prestige_severe_bonus
-	}
-	option = {
-		name = pd_brandenburg_dhe.10.b
-		ai_chance = {
-			factor = 0
-		}
-		# Decline: the reigning house keeps the throne; the limbo character is removed so no orphan is left.
-		add_prestige = prestige_weak_bonus
-		add_legitimacy = legitimacy_weak_bonus
-		hidden_effect = {
-			kill_character_silently = scope:pd_prussian_ruler
-		}
-	}
-}
-
-# --- dhe.11: Friedrich I — Prusya'da Kral olan ilk isim (1701 sonrası, açık uçlu) ---
-pd_brandenburg_dhe.11 = {
-	type = country_event
-	outcome = neutral
-	illustration_tags = {
-		10 = happy
-		10 = interior
-	}
-	title = pd_brandenburg_dhe.11.title
-	historical_info = pd_brandenburg_dhe.11.historical_info
-	desc = pd_brandenburg_dhe.11.desc
-	fire_only_once = yes
-	dynamic_historical_event = {
-		tag = PRU
-		tag = NGC
-		from = 1701.1.1
-		to = 1900.1.1
-		monthly_chance = 100
-	}
-	trigger = {
-		OR = {
-			tag = PRU
-			tag = NGC
-		}
-		OR = {
-			country_exists = c:PRU
-			country_exists = c:NGC
-		}
-		at_war = no
-	}
-	immediate = {
-		hidden_effect = {
-			create_character = {
-				estate = estate_type:nobles_estate
-				first_name = Friedrich
-				age = 44
-				culture = root.culture
-				religion = root.religion
-				dynasty = dynasty:hohenzollern_dynasty
-				adm = {
-					60
-					100
-				}
-				dip = {
-					70
-					100
-				}
-				mil = {
-					50
-					100
-				}
-				save_scope_as = pd_prussian_ruler
-				create_in_limbo = yes
-			}
-			# AI: seated before the card opens, exactly as before. A human is asked below.
-			if = {
-				limit = { is_ai = yes }
-				set_new_ruler = scope:pd_prussian_ruler
-			}
-		}
-	}
-	option = {
-		name = pd_brandenburg_dhe.11.a
-		ai_chance = {
-			factor = 100
-		}
-		# Human: accept the historical elector. The AI already seated him in immediate.
-		if = {
-			limit = { is_ai = no }
-			set_new_ruler = scope:pd_prussian_ruler
-		}
-		add_prestige = prestige_severe_bonus
-	}
-	option = {
-		name = pd_brandenburg_dhe.11.b
-		ai_chance = {
-			factor = 0
-		}
-		# Decline: the reigning house keeps the throne; the limbo character is removed so no orphan is left.
-		add_prestige = prestige_weak_bonus
-		add_legitimacy = legitimacy_weak_bonus
-		hidden_effect = {
-			kill_character_silently = scope:pd_prussian_ruler
 		}
 	}
 }

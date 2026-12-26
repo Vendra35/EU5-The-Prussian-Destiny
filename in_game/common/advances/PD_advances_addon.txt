@@ -5,12 +5,10 @@ TRY_INJECT:barracks_advance = {
 	}
 }
 
-# Armory (Cephanelik) açan teknolojiye AI önceliği enjekte ediyoruz
-TRY_INJECT:armory_advance = {
-	ai_weight = {
-		add = 1000
-	}
-}
+# armory_advance: no inject since 6.0.0 (M4.12). Vanilla carries its own ai_weight there
+# (add = 2000, advances/1_building_unlocks.txt:732); what a second block does on an advance is
+# unmeasured, and if it replaces vanilla's as a second accept block did (probe round 18), ours
+# (add = 1000) halved it. barracks_advance above has vanilla's 100; the five below have none.
 
 TRY_INJECT:unlock_men_at_arms_advance = {
 	ai_weight = {

@@ -1,0 +1,18 @@
+﻿# The Prussian Destiny 6.0.0 (release step 6): the German Empire that Blood and Iron proclaims flies black-white-red -
+# PD's own NGC coat (main_menu/common/coat_of_arms/coat_of_arms/ngc_flag.txt), the Confederation's flag of 1867 that
+# became the Empire's in 1871. ONE entry laid into vanilla's GER list (00_flag_definitions.txt, the list GER) in the form
+# probe ep1 measured (KB gui.change-country-flag-re-picks-a-flag-list-a-met-entry-condition-did-not-within-eight-days):
+# priority 200, above every entry of vanilla's GER list (its highest, the revolutionary republic's, is 100); the trigger the
+# mark pd_brandenburg.306.a lays on the country it proclaims - so a Germany formed any other way keeps vanilla's flags -
+# and a monarchy: a Reich that turns republic draws vanilla's again when its list is next picked - the day is not
+# measured (vanilla's form, 00_flag_definitions.txt:239; the republic of 1919 flew black-red-gold). The check "reich flag" (tools/verify_pd.py) holds this file whole.
+INJECT:GER = {
+	flag_definition = {
+		coa = NGC
+		priority = 200
+		trigger = {
+			scope:actor ?= { has_variable = PD_reich_flag }
+			coa_def_monarchy_trigger = yes
+		}
+	}
+}

@@ -1,260 +1,22 @@
-﻿# PD_prussian_ambition_take_regions = {
-# 	cost = 20	# %20 savaþ skoru
-# 	potential = {
-# 		scope:war = {
-# 			is_no_cb_war = no
-# 			casus_belli ?= casus_belli:cb_PD_prussian_ambition
-# 		}
-# 	}
-# 	allow = {
-# 		scope:winner = {
-# 			is_war_leader_of = scope:war
-# 			OR = {
-# 				tag = BRA
-# 				tag = PRU
-# 			}
-# 		}
-# 		# Barýþýn masaya gelebilmesi için kaybedenin bu bölgelerde EN AZ 1 topraðý olmalý
-# 		scope:loser = {
-# 			any_owned_location = {
-# 				OR = {
-# 					this.area = area:brandenburg_area
-# 					this.area = area:pomerania_area
-# 					this.area = area:prussia_area
-# 				}
-# 			}
-# 		}
-# 	}
-# 	effect = {
-# 		custom_tooltip = {
-# 			text = PD_prussian_ambition_take_regions_tt
-# 			area:brandenburg_area = {
-# 				every_location_in_area = {
-# 					limit = {
-# 						owner = scope:loser
-# 					}
-# 					change_location_owner = scope:winner
-# 				}
-# 			}
-# 			area:pomerania_area = {
-# 				every_location_in_area = {
-# 					limit = {
-# 						owner = scope:loser
-# 					}
-# 					change_location_owner = scope:winner
-# 				}
-# 			}
-# 			area:prussia_area = {
-# 				every_location_in_area = {
-# 					limit = {
-# 						owner = scope:loser
-# 					}
-# 					change_location_owner = scope:winner
-# 				}
-# 			}
-# 		}
-# 	}
-# 	# AI bu antlaþmayý seçmek ZORUNDA:
-# 	ai_desire = {
-# 		value = 500000000
-# 	}
-# }
-PD_prussian_ascension_take_regions = {
-	cost = 20	# %20 savaþ skoru
-	potential = {
-		scope:war = {
-			is_no_cb_war = no
-			casus_belli ?= casus_belli:cb_PD_prussian_ascension
-		}
-	}
-	allow = {
-		scope:winner = {
-			is_war_leader_of = scope:war
-			OR = {
-				tag = BRA
-				tag = PRU
-			}
-		}
-		# Barýþýn masaya gelebilmesi için kaybedenin bu bölgelerde EN AZ 1 topraðý olmalý
-		scope:loser = {
-			any_owned_location = {
-				OR = {
-					this.area = area:silesia_area
-					this.area = area:lower_saxony_area
-					this.area = area:upper_saxony_area
-					this.area = area:mecklenburg_area
-					this.area = area:holstein_area
-					this.area = area:westphalia_area
-					this.area = area:hesse_area
-					this.area = area:rhineland_area
-				}
-			}
-		}
-	}
-	effect = {
-		# Ekranda sadece senin yazdýðýn o jilet gibi "Topraklar bize geçecek" yazýsý görünecek
-		custom_tooltip = {
-			text = PD_prussian_ascension_take_regions_tt
-		}
-		# Oyun arka planda topraklarý verirken iþlemleri gizleyecek ve deniz/boþ topraklarý atlayacak
-		hidden_effect = {
-			area:silesia_area = {
-				every_location_in_area = {
-					limit = {
-						has_owner = yes						# <-- ÇÖZÜM: Önce "Buranýn bir sahibi var mý?" diye sor (Deniz çökmesini engeller)
-						owner ?= scope:loser						# <-- ÇÖZÜM: Jomini güvenli eþleþmesi
-					}
-					change_location_owner = scope:winner
-				}
-			}
-			area:lower_saxony_area = {
-				every_location_in_area = {
-					limit = {
-						has_owner = yes
-						owner ?= scope:loser
-					}
-					change_location_owner = scope:winner
-				}
-			}
-			area:upper_saxony_area = {
-				every_location_in_area = {
-					limit = {
-						has_owner = yes
-						owner ?= scope:loser
-					}
-					change_location_owner = scope:winner
-				}
-			}
-			area:mecklenburg_area = {
-				every_location_in_area = {
-					limit = {
-						has_owner = yes
-						owner ?= scope:loser
-					}
-					change_location_owner = scope:winner
-				}
-			}
-			area:holstein_area = {
-				every_location_in_area = {
-					limit = {
-						has_owner = yes
-						owner ?= scope:loser
-					}
-					change_location_owner = scope:winner
-				}
-			}
-			area:westphalia_area = {
-				every_location_in_area = {
-					limit = {
-						has_owner = yes
-						owner ?= scope:loser
-					}
-					change_location_owner = scope:winner
-				}
-			}
-			area:hesse_area = {
-				every_location_in_area = {
-					limit = {
-						has_owner = yes
-						owner ?= scope:loser
-					}
-					change_location_owner = scope:winner
-				}
-			}
-			area:rhineland_area = {
-				every_location_in_area = {
-					limit = {
-						has_owner = yes
-						owner ?= scope:loser
-					}
-					change_location_owner = scope:winner
-				}
-			}
-		}
-	}
-	ai_desire = {
-		value = 500000000
-	}
-}
-
-PD_hegemony_demand_submission = {
-	cost = 20
-	potential = {
-		scope:war = {
-			is_no_cb_war = no
-			casus_belli ?= casus_belli:cb_PD_hegemony
-		}
-	}
-	allow = {
-		scope:winner = {
-			is_war_leader_of = scope:war
-			OR = {
-				tag = BRA
-				tag = PRU
-			}
-		}
-		# SADECE Kutsal Roma Ýmparatoruna karþý kullanýlabilir
-		scope:loser = {
-			# ÇÖZÜM BURADA: Artýk "Ýlla þu anki imparator mu?" diye sormuyoruz.
-			# Hegemony CB'si ile açýlmýþ bu savaþýn düþman lideri olmasý imzayý atmasý için yeterli!
-			is_war_leader_of = scope:war
-		}
-	}
-	effect = {
-		custom_tooltip = {
-			text = PD_hegemony_demand_submission_tt
-		}
-		# 1. KUTSAL ROMA ÝMPARATORLUÐU DAÐITILIYOR
-		# Kazanan sýfatýyla organizasyonu tamamen yok ediyoruz.
-		# Prusya prestij kazanýyor ve NGF EVENTÝNÝ TETÝKLEYECEK VARÝABLE 1 YAPILIYOR!
-		scope:winner = {
-			# GÜVENLÝK SÝGORTASI: Savaþ sýrasýnda bir þekilde HRE çoktan yýkýlmýþsa oyun çökmesin!
-			if = {
-				limit = {
-					exists = international_organization:hre
-				}
-				destroy_international_organization = {
-					target = international_organization:hre
-				}
-			}
-			add_prestige = 100
-			set_variable = {
-				name = PD_hegemony_victory
-				value = 1
-			}
-		}
-		# Ýmparatorun gururu ayaklar altýna alýnýyor
-		scope:loser = {
-			add_prestige = -100
-			add_country_modifier = {
-				modifier = PD_brandenburg_hre_dismantled
-				years = -1
-				mode = replace
-			}
-		}
-	}
-	ai_desire = {
-		value = 500000000
-	}
-}
-
-# BLOOD AND IRON BARIS ANTLASMASI (PEACE TREATY) - ALMAN IMPARATORLUGU
+﻿# BLOOD AND IRON BARIS ANTLASMASI (PEACE TREATY) - ALMAN IMPARATORLUGU
 PD_blood_and_iron_proclaim_germany = {
+	# news: a peace treaty - the peace screen tells both sides; .316 to the winner.
 	cost = 25	# Savas skoru 25 yeterli
 	potential = {
 		scope:war = {
 			is_no_cb_war = no
 			casus_belli ?= casus_belli:cb_PD_blood_and_iron
 		}
+		# Listed for Berlin's side alone, as the Rival's twin below is for the Rival's (2026-12-23).
+		scope:winner = {
+			PD_is_german_protagonist = yes
+		}
 	}
 	allow = {
 		scope:winner = {
 			is_war_leader_of = scope:war
 			# DİNAMİK ETİKET İZNİ
-			OR = {
-				tag = NGC
-				tag = PRU
-			}
+			PD_is_german_protagonist = yes
 		}
 		scope:loser = {
 			is_war_leader_of = scope:war
@@ -266,29 +28,31 @@ PD_blood_and_iron_proclaim_germany = {
 			text = PD_blood_and_iron_proclaim_germany_tt
 		}
 		# The Rival cedes every German-land location it and its subjects hold
-		# (RIVAL-DESIGN D2: the list the war goal and the land grab read too).
-		hidden_effect = {
-			scripted_geography:PD_geo_german_land = {
-				every_location_in_scripted_geography = {
-					limit = {
-						has_owner = yes
-						owner ?= {
-							OR = {
-								this = scope:loser
-								is_subject_of = scope:loser
-							}
-						}
-					}
-					change_location_owner = scope:winner
+		# (RIVAL-DESIGN D2: the list the war goal and the land grab read too). Since the
+		# Stage 2-3 audit (D1): its subjects at any depth, as the other four treaties read
+		# them, inside scope:loser ?= like theirs - the preview, with the scope unbound,
+		# walks into nothing - and never a played country's capital
+		# (PD_treaty_takes_footprint, PD_scripted_effects.txt).
+		scope:loser ?= {
+			hidden_effect = {
+				save_scope_as = pd_treaty_loser
+				clear_saved_scope = pd_treaty_winner
+				scope:winner ?= {
+					save_scope_as = pd_treaty_winner
 				}
+				PD_treaty_takes_footprint = { GEO = PD_geo_german_land }
 			}
 		}
-		# Event tetikle (Alman Imparatorlugunun Kurulusu)
+		# 6.0.0 (M2.5): this is the Treaty of Frankfurt (10 May 1871). The event
+		# it fires takes the indemnity from the Rival and, if Versailles has not
+		# come first, proclaims the Empire at the peace (.316 -> .306). The
+		# treaty stays open against a Rival holding no German land: it still ends
+		# the war and takes the indemnity, so the AI always has its peace.
 		# ?= resolves to nothing while the treaty is only previewed, so the hover
-		# no longer walks into the event with nothing bound (measured 2026-09-19:
-		# 558 lines in one hover of the Empire treaty). Signed, it fires as before.
+		# does not walk into the event with nothing bound (measured 2026-09-19:
+		# 558 lines in one hover of the Empire treaty). Signed, it fires.
 		scope:winner ?= {
-			trigger_event_non_silently = pd_brandenburg.306
+			trigger_event_non_silently = pd_brandenburg.316
 		}
 	}
 	ai_desire = {
@@ -304,6 +68,12 @@ PD_france_shatter_prussian_menace = {
 			is_no_cb_war = no
 			casus_belli ?= casus_belli:cb_PD_blood_and_iron
 		}
+		# The Rival's treaty is listed for the Rival only: the M2 test found it
+		# on Germany's list (F4). Vanilla tests the winner in potential
+		# (peace_treaties/abandon_piracy.txt:16).
+		scope:winner = {
+			PD_is_bi_rival = yes
+		}
 	}
 	allow = {
 		scope:winner = {
@@ -313,10 +83,7 @@ PD_france_shatter_prussian_menace = {
 		scope:loser = {
 			is_war_leader_of = scope:war
 			# DİNAMİK ETİKET İZNİ
-			OR = {
-				tag = NGC
-				tag = PRU
-			}
+			PD_is_german_protagonist = yes
 		}
 		# Sadece oyuncu bu savaşa müdahilse (Fransa oyuncuysa veya oyuncu Fransa'ya yardım ediyorsa) kullanılabilsin. 
 		# Böylece 1v1 AI savaşlarında Fransa şans eseri kazansa da tarihi saptıramaz.
@@ -335,14 +102,14 @@ PD_france_shatter_prussian_menace = {
 				remove_country_modifier = PD_the_new_german_order
 				add_country_modifier = {
 					modifier = PD_shattered_german_ambition
-					years = 50
+					years = 20
 					mode = replace
 				}
 			}
 			scope:winner = {
 				add_country_modifier = {
 					modifier = PD_defender_of_the_rhine
-					years = 50
+					years = 20
 					mode = replace
 				}
 			}
@@ -360,62 +127,943 @@ PD_france_shatter_prussian_menace = {
 	}
 }
 
-# PRUSYANIN HEGEMONYA SAVASINI (PHASE 2) IMPARATOR KAZANIRSA EKLENECEK BARIS ANTLASMASI 
-PD_emperor_crush_prussian_hegemony = {
-	cost = 50
+# STAGE 2 (6.0.0, M3.3): THE PEACE OF BRESLAU (11 June 1742). Prussia's treaty
+# in the Silesian war: the loser and its subjects cede Silesia's 1742 footprint.
+# Bound through the stage's own casus belli and both signatories (KB
+# situations.a-situation-treaty-binds-through-its-own-casus-belli-or-through-nothing);
+# the winner in potential: this file's Rival treaty (vanilla
+# peace_treaties/abandon_piracy.txt:16). The transfer runs inside scope:loser ?=
+# and the event fires through scope:winner ?=, so the preview, with both
+# unbound, walks into nothing (CLAUDE.md).
+PD_peace_of_breslau = {
+	# news: a peace treaty - the peace screen tells both sides; .231 to Prussia.
+	cost = 25
 	potential = {
 		scope:war = {
 			is_no_cb_war = no
-			casus_belli ?= casus_belli:cb_PD_hegemony
+			casus_belli ?= casus_belli:cb_PD_silesia
+		}
+		scope:winner = {
+			tag = PRU
 		}
 	}
 	allow = {
+		scope:winner = {
+			is_war_leader_of = scope:war
+		}
 		scope:loser = {
 			is_war_leader_of = scope:war
 			OR = {
-				tag = PRU
-				tag = BRA
+				PD_role_footprint_holder = { GEO = PD_geo_silesia_1742 }
+				any_subject_or_below = {
+					PD_role_footprint_holder = { GEO = PD_geo_silesia_1742 }
+				}
 			}
-		}
-		# Sadece oyuncu kazanırsa veya savaşta oyuncu varsa kullanılabilsin
-		any_country = {
-			is_ai = no
-			is_at_war_with = scope:loser
 		}
 	}
 	effect = {
 		custom_tooltip = {
-			text = PD_emperor_crush_prussian_hegemony_tt
+			text = PD_peace_of_breslau_tt
 		}
-		hidden_effect = {
-			scope:loser = {
-				add_stability = -50
-				add_country_modifier = {
-					modifier = PD_shattered_german_ambition
-					years = 50
-					mode = replace
+		scope:loser ?= {
+			hidden_effect = {
+				# The land: PD_treaty_takes_footprint (PD_scripted_effects.txt; the Stage 2-3
+				# audit's D1) - the loser's and its subjects', but a played country's capital.
+				save_scope_as = pd_treaty_loser
+				clear_saved_scope = pd_treaty_winner
+				scope:winner ?= {
+					save_scope_as = pd_treaty_winner
 				}
-				# Situation'Ä± bitir (Fail durumu)
-				# trigger_event vs de eklenebilir veya situation end fail
-			}
-			scope:winner = {
-				add_prestige = 50
-				add_country_modifier = {
-					modifier = PD_emperor_restoration_of_order
-					years = 50
-					mode = replace
-				}
+				PD_treaty_takes_footprint = { GEO = PD_geo_silesia_1742 }
 			}
 		}
-		# Event tetikle (Imparatorun Zaferi)
-		# ?= resolves to nothing while the treaty is only previewed, so the hover
-		# no longer walks into the event with nothing bound (measured 2026-09-19:
-		# 558 lines in one hover of the Empire treaty). Signed, it fires as before.
 		scope:winner ?= {
-			trigger_event_non_silently = pd_brandenburg.220
+			trigger_event_non_silently = pd_brandenburg.231
+		}
+	}
+	ai_desire = {
+		value = 500000000
+	}
+}
+
+# STAGE 2 (6.0.0, M3.4): THE FIRST PARTITION BY FORCE. Prussia's treaty in a
+# refusal's war: the loser and its subjects cede the footprint. Bound through
+# its own casus belli and both signatories; the transfer runs inside
+# scope:loser ?= so the preview walks nothing unbound. No event: the beat's
+# tick sees the ground change hands.
+PD_partition_by_force_1772 = {
+	# news: a peace treaty - the peace screen tells both sides; the beat's close sends .257.
+	cost = 25
+	potential = {
+		scope:war = {
+			is_no_cb_war = no
+			casus_belli ?= casus_belli:cb_PD_partition_1772
+		}
+		scope:winner = {
+			tag = PRU
+		}
+	}
+	allow = {
+		scope:winner = {
+			is_war_leader_of = scope:war
 		}
 		scope:loser = {
-			trigger_event_non_silently = pd_brandenburg.221
+			is_war_leader_of = scope:war
+			PD_s2_holds_ground = { GEO = PD_geo_partition_1772 }
+		}
+	}
+	effect = {
+		custom_tooltip = {
+			text = PD_partition_by_force_1772_tt
+		}
+		scope:loser ?= {
+			hidden_effect = {
+				# The land: PD_treaty_takes_footprint (PD_scripted_effects.txt; the Stage 2-3
+				# audit's D1) - the loser's and its subjects', but a played country's capital.
+				save_scope_as = pd_treaty_loser
+				clear_saved_scope = pd_treaty_winner
+				scope:winner ?= {
+					save_scope_as = pd_treaty_winner
+				}
+				PD_treaty_takes_footprint = { GEO = PD_geo_partition_1772 }
+				# Question B (M4.10, Step C6; the author, 2026-11-21): the beaten side is
+				# marked, and the beat's close no longer counts as ground still to win the
+				# capital this treaty leaves a played refuser. The loser, and below.
+				# PD_ascension_partition_cleanup takes the mark.
+				set_variable = {
+					name = PD_s2_partition_1772_beaten
+					value = 1
+				}
+				# The fix of the script review's F2: every country at or below the loser that was asked -
+				# what the beat's close reads (_refused or _offered) - and not only the war's original
+				# defender: a second refuser under the loser kept the beat open over a capital no
+				# treaty can take. every_subject_or_below: PD_ambition_beats.txt, the land cede.
+				every_subject_or_below = {
+					limit = {
+						OR = {
+							has_variable = PD_s2_partition_1772_refused
+							has_variable = PD_s2_partition_1772_offered
+						}
+					}
+					set_variable = {
+						name = PD_s2_partition_1772_beaten
+						value = 1
+					}
+				}
+			}
+		}
+	}
+	ai_desire = {
+		value = 500000000
+	}
+}
+
+# STAGE 2 (6.0.0, M3.4): THE SECOND PARTITION BY FORCE. Prussia's treaty in a
+# refusal's war: the loser and its subjects cede the footprint. Bound through
+# its own casus belli and both signatories; the transfer runs inside
+# scope:loser ?= so the preview walks nothing unbound. No event: the beat's
+# tick sees the ground change hands.
+PD_partition_by_force_1793 = {
+	# news: a peace treaty - the peace screen tells both sides; the beat's close sends .258.
+	cost = 25
+	potential = {
+		scope:war = {
+			is_no_cb_war = no
+			casus_belli ?= casus_belli:cb_PD_partition_1793
+		}
+		scope:winner = {
+			tag = PRU
+		}
+	}
+	allow = {
+		scope:winner = {
+			is_war_leader_of = scope:war
+		}
+		scope:loser = {
+			is_war_leader_of = scope:war
+			PD_s2_holds_ground = { GEO = PD_geo_partition_1793 }
+		}
+	}
+	effect = {
+		custom_tooltip = {
+			text = PD_partition_by_force_1793_tt
+		}
+		scope:loser ?= {
+			hidden_effect = {
+				# The land: PD_treaty_takes_footprint (PD_scripted_effects.txt; the Stage 2-3
+				# audit's D1) - the loser's and its subjects', but a played country's capital.
+				save_scope_as = pd_treaty_loser
+				clear_saved_scope = pd_treaty_winner
+				scope:winner ?= {
+					save_scope_as = pd_treaty_winner
+				}
+				PD_treaty_takes_footprint = { GEO = PD_geo_partition_1793 }
+				# Question B (M4.10, Step C6; the author, 2026-11-21): the beaten side is
+				# marked, and the beat's close no longer counts as ground still to win the
+				# capital this treaty leaves a played refuser. The loser, and below.
+				# PD_ascension_partition_cleanup takes the mark.
+				set_variable = {
+					name = PD_s2_partition_1793_beaten
+					value = 1
+				}
+				# The fix of the script review's F2: every country at or below the loser that was asked -
+				# what the beat's close reads (_refused or _offered) - and not only the war's original
+				# defender: a second refuser under the loser kept the beat open over a capital no
+				# treaty can take. every_subject_or_below: PD_ambition_beats.txt, the land cede.
+				every_subject_or_below = {
+					limit = {
+						OR = {
+							has_variable = PD_s2_partition_1793_refused
+							has_variable = PD_s2_partition_1793_offered
+						}
+					}
+					set_variable = {
+						name = PD_s2_partition_1793_beaten
+						value = 1
+					}
+				}
+			}
+		}
+	}
+	ai_desire = {
+		value = 500000000
+	}
+}
+
+# STAGE 2 (6.0.0, M3.7): THE PEACE OF VIENNA (30 October 1864). Prussia's treaty
+# in the war over the duchies: the loser and its subjects cede Schleswig,
+# Holstein and Lauenburg, all three to Prussia (decision 7). Breslau's shape:
+# bound through its own casus belli and both signatories; the transfer inside
+# scope:loser ?=, the event through scope:winner ?=, so the preview walks into
+# nothing.
+PD_peace_of_vienna_1864 = {
+	# news: a peace treaty - the peace screen tells both sides; .247 to Prussia.
+	cost = 25
+	potential = {
+		scope:war = {
+			is_no_cb_war = no
+			casus_belli ?= casus_belli:cb_PD_schleswig_holstein
+		}
+		scope:winner = {
+			tag = PRU
+		}
+	}
+	allow = {
+		scope:winner = {
+			is_war_leader_of = scope:war
+		}
+		scope:loser = {
+			is_war_leader_of = scope:war
+			PD_s2_holds_ground = { GEO = PD_geo_schleswig_holstein }
+		}
+	}
+	effect = {
+		custom_tooltip = {
+			text = PD_peace_of_vienna_1864_tt
+		}
+		scope:loser ?= {
+			hidden_effect = {
+				# The land: PD_treaty_takes_footprint (PD_scripted_effects.txt; the Stage 2-3
+				# audit's D1) - the loser's and its subjects', but a played country's capital.
+				save_scope_as = pd_treaty_loser
+				clear_saved_scope = pd_treaty_winner
+				scope:winner ?= {
+					save_scope_as = pd_treaty_winner
+				}
+				PD_treaty_takes_footprint = { GEO = PD_geo_schleswig_holstein }
+			}
+		}
+		scope:winner ?= {
+			trigger_event_non_silently = pd_brandenburg.247
+		}
+	}
+	ai_desire = {
+		value = 500000000
+	}
+}
+
+# STAGE 2 (6.0.0, M3.8): THE PEACE OF PRAGUE (23 August 1866). Prussia's treaty
+# in the war of 1866: the terms of PD_ascension_prague_terms (the opponent out
+# of Germany and a quarter year's income; since M4.13 history's ground of 1866,
+# PD_geo_annex_1866, taken from the opponent's realm and the Diet's side - the war
+# goal's ground, PD_war_goal_war_1866 - and the rest left as it stands; the
+# Confederation dissolved). Its allow names no ground (CLAUDE.md: the tooltip, the
+# allow and the effect name the same areas). Bound through its own casus belli and
+# both signatories; the terms run inside scope:loser ?= and the event fires through
+# scope:winner ?=, so the preview walks into nothing.
+PD_peace_of_prague = {
+	cost = 25
+	potential = {
+		scope:war = {
+			is_no_cb_war = no
+			casus_belli ?= casus_belli:cb_PD_war_1866
+		}
+		scope:winner = {
+			tag = PRU
+		}
+	}
+	allow = {
+		scope:winner = {
+			is_war_leader_of = scope:war
+		}
+		scope:loser = {
+			is_war_leader_of = scope:war
+		}
+	}
+	effect = {
+		custom_tooltip = {
+			text = PD_peace_of_prague_tt
+		}
+		scope:loser ?= {
+			hidden_effect = {
+				save_scope_as = pd_prague_opponent
+				scope:winner = {
+					save_scope_as = pd_prague_prussia
+				}
+				PD_ascension_prague_terms = yes
+			}
+		}
+		scope:winner ?= {
+			trigger_event_non_silently = pd_brandenburg.252
+		}
+	}
+	ai_desire = {
+		value = 500000000
+	}
+}
+
+# STAGE 1 (6.0.0, M4.3): THE NEUMARK BY FORCE. The Hohenzollern state's treaty
+# in a refusal's war: the loser and its subjects cede the footprint. Bound
+# through its own casus belli and both signatories; the transfer runs inside
+# scope:loser ?= so the preview walks nothing unbound (CLAUDE.md), and the
+# winner is marked inside scope:winner ?= for the beat's news.
+PD_neumark_by_force = {
+	# player-safe: only the loser of the refusal's war, which refused to sell (pd_brandenburg.122.b), by the peace it signs. Its subjects' land only as PD_s1_answered_for allows - an AI with no other player above it - and a refuser's under it, which the war was declared on (M4.9).
+	# news: a peace treaty - the peace screen tells both sides; the beat's close sends .121.
+	cost = 25
+	potential = {
+		scope:war = {
+			is_no_cb_war = no
+			casus_belli ?= casus_belli:cb_PD_neumark
+		}
+		scope:winner = {
+			PD_role_hohenzollern_state = yes
+		}
+	}
+	allow = {
+		# One line on the peace screen (M4.9's fix step, P1): the drawn tree ran four screens and its
+		# any_ iterator logged 18,034 lines in 87 seconds (round 13). Vanilla wraps a treaty's
+		# trigger in custom_tooltip "#To avoid error log spam"
+		# (peace_treaties/nanbokuchou_force_imperial_abdication.txt:67).
+		custom_tooltip = {
+			text = PD_neumark_by_force_allow_tt
+			scope:winner = {
+				is_war_leader_of = scope:war
+			}
+			scope:loser = {
+				is_war_leader_of = scope:war
+				OR = {
+					PD_s1_holds_ground_it_answers_for = { GEO = PD_geo_neumark_1455 HZ = scope:winner SELLER = scope:loser }
+					# The refuser: the war's original defender - "In cases where the war is started against
+					# a subject country, defender_leader would return the overlord while
+					# original_defender_leader would return the subject country" (event_targets.log
+					# 1.4.9:441; vanilla peace_treaties/hegemon_demands.txt:10) - the loser itself or
+					# below it, never another flagged country (M4.9's fix step P1, the fixes' review F1).
+					# Its ground or its AI subjects' - what PD_ambition_land_take_by_force takes.
+					scope:war ?= {
+						original_defender_leader ?= {
+							has_variable = PD_s1_neumark_refused
+							OR = {
+								this = scope:loser
+								is_subject_or_below_of = scope:loser
+							}
+							save_temporary_scope_as = pd_s1_allow_refuser
+							# read behind its exists (fix A's review, F3: a tooltip walk may draw the
+							# block's lines without saving)
+							trigger_if = {
+								limit = {
+									exists = scope:pd_s1_allow_refuser
+								}
+								PD_s1_holds_ground_it_answers_for = { GEO = PD_geo_neumark_1455 HZ = scope:winner SELLER = scope:pd_s1_allow_refuser }
+							}
+							trigger_else = {
+								always = no
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	effect = {
+		custom_tooltip = {
+			text = PD_neumark_by_force_tt
+		}
+		scope:loser ?= {
+			hidden_effect = {
+				# The refuser: the war's original defender, the loser itself or below it (M4.9's fix step
+				# P1; event_targets.log 1.4.9:441). The land: PD_ambition_land_take_by_force
+				# (PD_ambition_beats.txt), which the beat's settlement calls too (P6).
+				save_scope_as = pd_s1_bf_loser
+				scope:winner ?= {
+					save_scope_as = pd_s1_bf_winner
+				}
+				clear_saved_scope = pd_s1_bf_refuser
+				scope:war ?= {
+					original_defender_leader ?= {
+						if = {
+							limit = {
+								has_variable = PD_s1_neumark_refused
+								OR = {
+									this = scope:pd_s1_bf_loser
+									is_subject_or_below_of = scope:pd_s1_bf_loser
+								}
+							}
+							save_scope_as = pd_s1_bf_refuser
+						}
+					}
+				}
+				PD_ambition_land_take_by_force = { GEO = PD_geo_neumark_1455 }
+			}
+		}
+		scope:winner ?= {
+			hidden_effect = {
+				set_variable = {
+					name = PD_s1_neumark_by_force
+					value = 1
+				}
+			}
+		}
+	}
+	ai_desire = {
+		value = 500000000
+	}
+}
+
+# STAGE 1 (6.0.0, M4.5): THE JUELICH CLAIM BY FORCE. The Hohenzollern state's
+# treaty in a refusal's war: the loser and its subjects cede the Xanten
+# footprint. PD_neumark_by_force's form: the transfer inside scope:loser ?= so the
+# preview walks nothing unbound, the winner marked inside scope:winner ?=.
+PD_xanten_by_force = {
+	# player-safe: only the loser of the refusal's war, which refused Xanten's terms (pd_brandenburg.135.b), by the peace it signs. Its subjects' land only as PD_s1_answered_for allows - an AI with no other player above it - and a refuser's under it, which the war was declared on (M4.9).
+	# news: a peace treaty - the peace screen tells both sides; the beat's close sends .134.
+	cost = 25
+	potential = {
+		scope:war = {
+			is_no_cb_war = no
+			casus_belli ?= casus_belli:cb_PD_xanten
+		}
+		scope:winner = {
+			PD_role_hohenzollern_state = yes
+		}
+	}
+	allow = {
+		# One line on the peace screen (M4.9's fix step, P1): the drawn tree ran four screens and its
+		# any_ iterator logged 18,034 lines in 87 seconds (round 13). Vanilla wraps a treaty's
+		# trigger in custom_tooltip "#To avoid error log spam"
+		# (peace_treaties/nanbokuchou_force_imperial_abdication.txt:67).
+		custom_tooltip = {
+			text = PD_xanten_by_force_allow_tt
+			scope:winner = {
+				is_war_leader_of = scope:war
+			}
+			scope:loser = {
+				is_war_leader_of = scope:war
+				OR = {
+					PD_s1_holds_ground_it_answers_for = { GEO = PD_geo_xanten_1614 HZ = scope:winner SELLER = scope:loser }
+					# The refuser: the war's original defender - "In cases where the war is started against
+					# a subject country, defender_leader would return the overlord while
+					# original_defender_leader would return the subject country" (event_targets.log
+					# 1.4.9:441; vanilla peace_treaties/hegemon_demands.txt:10) - the loser itself or
+					# below it, never another flagged country (M4.9's fix step P1, the fixes' review F1).
+					# Its ground or its AI subjects' - what PD_ambition_land_take_by_force takes.
+					scope:war ?= {
+						original_defender_leader ?= {
+							has_variable = PD_s1_xanten_refused
+							OR = {
+								this = scope:loser
+								is_subject_or_below_of = scope:loser
+							}
+							save_temporary_scope_as = pd_s1_allow_refuser
+							# read behind its exists (fix A's review, F3: a tooltip walk may draw the
+							# block's lines without saving)
+							trigger_if = {
+								limit = {
+									exists = scope:pd_s1_allow_refuser
+								}
+								PD_s1_holds_ground_it_answers_for = { GEO = PD_geo_xanten_1614 HZ = scope:winner SELLER = scope:pd_s1_allow_refuser }
+							}
+							trigger_else = {
+								always = no
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	effect = {
+		custom_tooltip = {
+			text = PD_xanten_by_force_tt
+		}
+		scope:loser ?= {
+			hidden_effect = {
+				# The refuser: the war's original defender, the loser itself or below it (M4.9's fix step
+				# P1; event_targets.log 1.4.9:441). The land: PD_ambition_land_take_by_force
+				# (PD_ambition_beats.txt), which the beat's settlement calls too (P6).
+				save_scope_as = pd_s1_bf_loser
+				scope:winner ?= {
+					save_scope_as = pd_s1_bf_winner
+				}
+				clear_saved_scope = pd_s1_bf_refuser
+				scope:war ?= {
+					original_defender_leader ?= {
+						if = {
+							limit = {
+								has_variable = PD_s1_xanten_refused
+								OR = {
+									this = scope:pd_s1_bf_loser
+									is_subject_or_below_of = scope:pd_s1_bf_loser
+								}
+							}
+							save_scope_as = pd_s1_bf_refuser
+						}
+					}
+				}
+				PD_ambition_land_take_by_force = { GEO = PD_geo_xanten_1614 }
+			}
+		}
+		scope:winner ?= {
+			hidden_effect = {
+				set_variable = {
+					name = PD_s1_xanten_by_force
+					value = 1
+				}
+			}
+		}
+	}
+	ai_desire = {
+		value = 500000000
+	}
+}
+
+# STAGE 1 (6.0.0, M4.6): THE PEACE OF STOCKHOLM BY FORCE. The Hohenzollern state's treaty
+# in a refusal's war: the loser and its subjects cede the footprint
+# (PD_xanten_by_force's form).
+PD_stockholm_by_force = {
+	# player-safe: only the loser of the refusal's war, which refused the beat's terms (pd_brandenburg.154.b), by the peace it signs. Its subjects' land only as PD_s1_answered_for allows - an AI with no other player above it - and a refuser's under it, which the war was declared on (M4.9).
+	# news: a peace treaty - the peace screen tells both sides; the beat's close sends .153.
+	cost = 25
+	potential = {
+		scope:war = {
+			is_no_cb_war = no
+			casus_belli ?= casus_belli:cb_PD_stockholm
+		}
+		scope:winner = {
+			PD_role_hohenzollern_state = yes
+		}
+	}
+	allow = {
+		# One line on the peace screen (M4.9's fix step, P1): the drawn tree ran four screens and its
+		# any_ iterator logged 18,034 lines in 87 seconds (round 13). Vanilla wraps a treaty's
+		# trigger in custom_tooltip "#To avoid error log spam"
+		# (peace_treaties/nanbokuchou_force_imperial_abdication.txt:67).
+		custom_tooltip = {
+			text = PD_stockholm_by_force_allow_tt
+			scope:winner = {
+				is_war_leader_of = scope:war
+			}
+			scope:loser = {
+				is_war_leader_of = scope:war
+				OR = {
+					PD_s1_holds_ground_it_answers_for = { GEO = PD_geo_stockholm_1720 HZ = scope:winner SELLER = scope:loser }
+					# The refuser: the war's original defender - "In cases where the war is started against
+					# a subject country, defender_leader would return the overlord while
+					# original_defender_leader would return the subject country" (event_targets.log
+					# 1.4.9:441; vanilla peace_treaties/hegemon_demands.txt:10) - the loser itself or
+					# below it, never another flagged country (M4.9's fix step P1, the fixes' review F1).
+					# Its ground or its AI subjects' - what PD_ambition_land_take_by_force takes.
+					scope:war ?= {
+						original_defender_leader ?= {
+							has_variable = PD_s1_stockholm_refused
+							OR = {
+								this = scope:loser
+								is_subject_or_below_of = scope:loser
+							}
+							save_temporary_scope_as = pd_s1_allow_refuser
+							# read behind its exists (fix A's review, F3: a tooltip walk may draw the
+							# block's lines without saving)
+							trigger_if = {
+								limit = {
+									exists = scope:pd_s1_allow_refuser
+								}
+								PD_s1_holds_ground_it_answers_for = { GEO = PD_geo_stockholm_1720 HZ = scope:winner SELLER = scope:pd_s1_allow_refuser }
+							}
+							trigger_else = {
+								always = no
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	effect = {
+		custom_tooltip = {
+			text = PD_stockholm_by_force_tt
+		}
+		scope:loser ?= {
+			hidden_effect = {
+				# The refuser: the war's original defender, the loser itself or below it (M4.9's fix step
+				# P1; event_targets.log 1.4.9:441). The land: PD_ambition_land_take_by_force
+				# (PD_ambition_beats.txt), which the beat's settlement calls too (P6).
+				save_scope_as = pd_s1_bf_loser
+				scope:winner ?= {
+					save_scope_as = pd_s1_bf_winner
+				}
+				clear_saved_scope = pd_s1_bf_refuser
+				scope:war ?= {
+					original_defender_leader ?= {
+						if = {
+							limit = {
+								has_variable = PD_s1_stockholm_refused
+								OR = {
+									this = scope:pd_s1_bf_loser
+									is_subject_or_below_of = scope:pd_s1_bf_loser
+								}
+							}
+							save_scope_as = pd_s1_bf_refuser
+						}
+					}
+				}
+				PD_ambition_land_take_by_force = { GEO = PD_geo_stockholm_1720 }
+			}
+		}
+		scope:winner ?= {
+			hidden_effect = {
+				set_variable = {
+					name = PD_s1_stockholm_by_force
+					value = 1
+				}
+			}
+		}
+	}
+	ai_desire = {
+		value = 500000000
+	}
+}
+
+# STAGE 1 (6.0.0, M4.6): THE PEACE OF WESTPHALIA BY FORCE. The Hohenzollern state's treaty
+# in a refusal's war: the loser and its subjects cede the footprint
+# (PD_xanten_by_force's form).
+PD_westphalia_by_force = {
+	# player-safe: only the loser of the refusal's war, which refused the beat's terms (pd_brandenburg.145.b), by the peace it signs. Its subjects' land only as PD_s1_answered_for allows - an AI with no other player above it - and a refuser's under it, which the war was declared on (M4.9).
+	# news: a peace treaty - the peace screen tells both sides; the beat's close sends .144.
+	cost = 25
+	potential = {
+		scope:war = {
+			is_no_cb_war = no
+			casus_belli ?= casus_belli:cb_PD_westphalia
+		}
+		scope:winner = {
+			PD_role_hohenzollern_state = yes
+		}
+	}
+	allow = {
+		# One line on the peace screen (M4.9's fix step, P1): the drawn tree ran four screens and its
+		# any_ iterator logged 18,034 lines in 87 seconds (round 13). Vanilla wraps a treaty's
+		# trigger in custom_tooltip "#To avoid error log spam"
+		# (peace_treaties/nanbokuchou_force_imperial_abdication.txt:67).
+		custom_tooltip = {
+			text = PD_westphalia_by_force_allow_tt
+			scope:winner = {
+				is_war_leader_of = scope:war
+			}
+			scope:loser = {
+				is_war_leader_of = scope:war
+				OR = {
+					PD_s1_holds_ground_it_answers_for = { GEO = PD_geo_westphalia_1648 HZ = scope:winner SELLER = scope:loser }
+					# The refuser: the war's original defender - "In cases where the war is started against
+					# a subject country, defender_leader would return the overlord while
+					# original_defender_leader would return the subject country" (event_targets.log
+					# 1.4.9:441; vanilla peace_treaties/hegemon_demands.txt:10) - the loser itself or
+					# below it, never another flagged country (M4.9's fix step P1, the fixes' review F1).
+					# Its ground or its AI subjects' - what PD_ambition_land_take_by_force takes.
+					scope:war ?= {
+						original_defender_leader ?= {
+							has_variable = PD_s1_westphalia_refused
+							OR = {
+								this = scope:loser
+								is_subject_or_below_of = scope:loser
+							}
+							save_temporary_scope_as = pd_s1_allow_refuser
+							# read behind its exists (fix A's review, F3: a tooltip walk may draw the
+							# block's lines without saving)
+							trigger_if = {
+								limit = {
+									exists = scope:pd_s1_allow_refuser
+								}
+								PD_s1_holds_ground_it_answers_for = { GEO = PD_geo_westphalia_1648 HZ = scope:winner SELLER = scope:pd_s1_allow_refuser }
+							}
+							trigger_else = {
+								always = no
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	effect = {
+		custom_tooltip = {
+			text = PD_westphalia_by_force_tt
+		}
+		scope:loser ?= {
+			hidden_effect = {
+				# The refuser: the war's original defender, the loser itself or below it (M4.9's fix step
+				# P1; event_targets.log 1.4.9:441). The land: PD_ambition_land_take_by_force
+				# (PD_ambition_beats.txt), which the beat's settlement calls too (P6).
+				save_scope_as = pd_s1_bf_loser
+				scope:winner ?= {
+					save_scope_as = pd_s1_bf_winner
+				}
+				clear_saved_scope = pd_s1_bf_refuser
+				scope:war ?= {
+					original_defender_leader ?= {
+						if = {
+							limit = {
+								has_variable = PD_s1_westphalia_refused
+								OR = {
+									this = scope:pd_s1_bf_loser
+									is_subject_or_below_of = scope:pd_s1_bf_loser
+								}
+							}
+							save_scope_as = pd_s1_bf_refuser
+						}
+					}
+				}
+				PD_ambition_land_take_by_force = { GEO = PD_geo_westphalia_1648 }
+			}
+		}
+		scope:winner ?= {
+			hidden_effect = {
+				set_variable = {
+					name = PD_s1_westphalia_by_force
+					value = 1
+				}
+			}
+		}
+	}
+	ai_desire = {
+		value = 500000000
+	}
+}
+
+# STAGE 1 (6.0.0, M4.6): THE PEACE OF SAINT-GERMAIN BY FORCE. The Hohenzollern state's treaty
+# in a refusal's war: the loser and its subjects cede the footprint
+# (PD_xanten_by_force's form).
+PD_saint_germain_by_force = {
+	# player-safe: only the loser of the refusal's war, which refused the beat's terms (pd_brandenburg.148.b), by the peace it signs. Its subjects' land only as PD_s1_answered_for allows - an AI with no other player above it - and a refuser's under it, which the war was declared on (M4.9).
+	# news: a peace treaty - the peace screen tells both sides; the beat's close sends .147.
+	cost = 25
+	potential = {
+		scope:war = {
+			is_no_cb_war = no
+			casus_belli ?= casus_belli:cb_PD_saint_germain
+		}
+		scope:winner = {
+			PD_role_hohenzollern_state = yes
+		}
+	}
+	allow = {
+		# One line on the peace screen (M4.9's fix step, P1): the drawn tree ran four screens and its
+		# any_ iterator logged 18,034 lines in 87 seconds (round 13). Vanilla wraps a treaty's
+		# trigger in custom_tooltip "#To avoid error log spam"
+		# (peace_treaties/nanbokuchou_force_imperial_abdication.txt:67).
+		custom_tooltip = {
+			text = PD_saint_germain_by_force_allow_tt
+			scope:winner = {
+				is_war_leader_of = scope:war
+			}
+			scope:loser = {
+				is_war_leader_of = scope:war
+				OR = {
+					PD_s1_holds_ground_it_answers_for = { GEO = PD_geo_saint_germain_1679 HZ = scope:winner SELLER = scope:loser }
+					# The refuser: the war's original defender - "In cases where the war is started against
+					# a subject country, defender_leader would return the overlord while
+					# original_defender_leader would return the subject country" (event_targets.log
+					# 1.4.9:441; vanilla peace_treaties/hegemon_demands.txt:10) - the loser itself or
+					# below it, never another flagged country (M4.9's fix step P1, the fixes' review F1).
+					# Its ground or its AI subjects' - what PD_ambition_land_take_by_force takes.
+					scope:war ?= {
+						original_defender_leader ?= {
+							has_variable = PD_s1_saint_germain_refused
+							OR = {
+								this = scope:loser
+								is_subject_or_below_of = scope:loser
+							}
+							save_temporary_scope_as = pd_s1_allow_refuser
+							# read behind its exists (fix A's review, F3: a tooltip walk may draw the
+							# block's lines without saving)
+							trigger_if = {
+								limit = {
+									exists = scope:pd_s1_allow_refuser
+								}
+								PD_s1_holds_ground_it_answers_for = { GEO = PD_geo_saint_germain_1679 HZ = scope:winner SELLER = scope:pd_s1_allow_refuser }
+							}
+							trigger_else = {
+								always = no
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	effect = {
+		custom_tooltip = {
+			text = PD_saint_germain_by_force_tt
+		}
+		scope:loser ?= {
+			hidden_effect = {
+				# The refuser: the war's original defender, the loser itself or below it (M4.9's fix step
+				# P1; event_targets.log 1.4.9:441). The land: PD_ambition_land_take_by_force
+				# (PD_ambition_beats.txt), which the beat's settlement calls too (P6).
+				save_scope_as = pd_s1_bf_loser
+				scope:winner ?= {
+					save_scope_as = pd_s1_bf_winner
+				}
+				clear_saved_scope = pd_s1_bf_refuser
+				scope:war ?= {
+					original_defender_leader ?= {
+						if = {
+							limit = {
+								has_variable = PD_s1_saint_germain_refused
+								OR = {
+									this = scope:pd_s1_bf_loser
+									is_subject_or_below_of = scope:pd_s1_bf_loser
+								}
+							}
+							save_scope_as = pd_s1_bf_refuser
+						}
+					}
+				}
+				PD_ambition_land_take_by_force = { GEO = PD_geo_saint_germain_1679 }
+			}
+		}
+		scope:winner ?= {
+			hidden_effect = {
+				set_variable = {
+					name = PD_s1_saint_germain_by_force
+					value = 1
+				}
+			}
+		}
+	}
+	ai_desire = {
+		value = 500000000
+	}
+}
+
+# STAGE 1 (6.0.0, M4.6): MAGDEBURG FALLS TO BRANDENBURG BY FORCE. The Hohenzollern state's treaty
+# in a refusal's war: the loser and its subjects cede the footprint
+# (PD_xanten_by_force's form).
+PD_magdeburg_by_force = {
+	# player-safe: only the loser of the refusal's war, which refused the beat's terms (pd_brandenburg.151.b), by the peace it signs. Its subjects' land only as PD_s1_answered_for allows - an AI with no other player above it - and a refuser's under it, which the war was declared on (M4.9).
+	# news: a peace treaty - the peace screen tells both sides; the beat's close sends .150.
+	cost = 25
+	potential = {
+		scope:war = {
+			is_no_cb_war = no
+			casus_belli ?= casus_belli:cb_PD_magdeburg
+		}
+		scope:winner = {
+			PD_role_hohenzollern_state = yes
+		}
+	}
+	allow = {
+		# One line on the peace screen (M4.9's fix step, P1): the drawn tree ran four screens and its
+		# any_ iterator logged 18,034 lines in 87 seconds (round 13). Vanilla wraps a treaty's
+		# trigger in custom_tooltip "#To avoid error log spam"
+		# (peace_treaties/nanbokuchou_force_imperial_abdication.txt:67).
+		custom_tooltip = {
+			text = PD_magdeburg_by_force_allow_tt
+			scope:winner = {
+				is_war_leader_of = scope:war
+			}
+			scope:loser = {
+				is_war_leader_of = scope:war
+				OR = {
+					PD_s1_holds_ground_it_answers_for = { GEO = PD_geo_magdeburg_1680 HZ = scope:winner SELLER = scope:loser }
+					# The refuser: the war's original defender - "In cases where the war is started against
+					# a subject country, defender_leader would return the overlord while
+					# original_defender_leader would return the subject country" (event_targets.log
+					# 1.4.9:441; vanilla peace_treaties/hegemon_demands.txt:10) - the loser itself or
+					# below it, never another flagged country (M4.9's fix step P1, the fixes' review F1).
+					# Its ground or its AI subjects' - what PD_ambition_land_take_by_force takes.
+					scope:war ?= {
+						original_defender_leader ?= {
+							has_variable = PD_s1_magdeburg_refused
+							OR = {
+								this = scope:loser
+								is_subject_or_below_of = scope:loser
+							}
+							save_temporary_scope_as = pd_s1_allow_refuser
+							# read behind its exists (fix A's review, F3: a tooltip walk may draw the
+							# block's lines without saving)
+							trigger_if = {
+								limit = {
+									exists = scope:pd_s1_allow_refuser
+								}
+								PD_s1_holds_ground_it_answers_for = { GEO = PD_geo_magdeburg_1680 HZ = scope:winner SELLER = scope:pd_s1_allow_refuser }
+							}
+							trigger_else = {
+								always = no
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	effect = {
+		custom_tooltip = {
+			text = PD_magdeburg_by_force_tt
+		}
+		scope:loser ?= {
+			hidden_effect = {
+				# The refuser: the war's original defender, the loser itself or below it (M4.9's fix step
+				# P1; event_targets.log 1.4.9:441). The land: PD_ambition_land_take_by_force
+				# (PD_ambition_beats.txt), which the beat's settlement calls too (P6).
+				save_scope_as = pd_s1_bf_loser
+				scope:winner ?= {
+					save_scope_as = pd_s1_bf_winner
+				}
+				clear_saved_scope = pd_s1_bf_refuser
+				scope:war ?= {
+					original_defender_leader ?= {
+						if = {
+							limit = {
+								has_variable = PD_s1_magdeburg_refused
+								OR = {
+									this = scope:pd_s1_bf_loser
+									is_subject_or_below_of = scope:pd_s1_bf_loser
+								}
+							}
+							save_scope_as = pd_s1_bf_refuser
+						}
+					}
+				}
+				PD_ambition_land_take_by_force = { GEO = PD_geo_magdeburg_1680 }
+			}
+		}
+		scope:winner ?= {
+			hidden_effect = {
+				set_variable = {
+					name = PD_s1_magdeburg_by_force
+					value = 1
+				}
+			}
 		}
 	}
 	ai_desire = {

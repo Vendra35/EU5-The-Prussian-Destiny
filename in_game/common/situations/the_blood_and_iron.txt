@@ -1,10 +1,6 @@
 ﻿the_blood_and_iron = {
 	monthly_spawn_chance = 100
 	can_start = {
-		# Prusya 2. Aşamayı daha önce İmparatora karşı KAYBETTİYSE, bu senaryo asla başlayamaz!
-		NOT = {
-			has_global_variable = PD_hegemony_lost
-		}
 		# Phase 3'ü başlatacak global değişken
 		has_game_rule = PD_blood_and_iron_mechanic_enabled
 		has_global_variable = blood_and_iron_active
@@ -16,30 +12,34 @@
 		# France is no longer required: on_start chooses the Rival, and with no
 		# Rival at all the Ems Dispatch proclaims the Empire (docs/RIVAL-DESIGN.md).
 		# PRU veya NGC (hangisi aktifse) barışta olmalı
-		NOT = {
+		# 6.0.0 (M3.13): or the German power has waited two years for it - its
+		# PD_bi_peace_wait, set at the Confederation's founding
+		# (PD_ascension_ngc_founding), has run out. Run A2 of the M3 test: a war
+		# that never ends (a revolt) held Stage 3 shut; every beat needs an AI
+		# path that cannot stall (CLAUDE.md).
+		OR = {
+			NOT = {
+				any_country = {
+					# tag = never resolves c:TAG: PRU is consumed when the Confederation forms, and
+					# `this = c:PRU` here threw once per country per month (1,961 lines, 1.4.5 run).
+					OR = {
+						tag = PRU
+						tag = NGC
+					}
+					at_war = yes
+				}
+			}
 			any_country = {
-				# tag = never resolves c:TAG: PRU is consumed when the Confederation forms, and
-				# `this = c:PRU` here threw once per country per month (1,961 lines, 1.4.5 run).
 				OR = {
 					tag = PRU
 					tag = NGC
 				}
-				at_war = yes
+				NOT = {
+					has_variable = PD_bi_peace_wait
+				}
 			}
 		}
-		# --- DİNAMİK TARİH KİLİDİ ---
-		OR = {
-			# Durum B: Frontloaded (Hızlı) Mod
-			AND = {
-				has_game_rule = PD_timeline_frontloaded
-				current_date > 1638.1.1
-			}
-			# Durum C: Strict Historical Mod
-			AND = {
-				has_game_rule = PD_timeline_strict_historical
-				current_date > 1751.1.1
-			}
-		}
+		PD_reached_blood_and_iron_opens = yes
 	}
 	visible = {
 		OR = {
@@ -52,7 +52,8 @@
 			# and the invalid scope is on the right. Shape matches this mod's own
 			# brandenburg_rise.txt:10-20 and vanilla
 			# rise_of_the_ottomans.txt:21-30; "this ?= c:TAG" inside such a guard
-			# is vanilla scripted_triggers/religion_triggers.txt:299-304.
+			# is vanilla scripted_triggers/religion_triggers.txt:299-304. Each with its else, as brandenburg_rise.txt:
+			# a bare trigger_if inside an OR may count as true when its limit fails, and every country would see the stage.
 			trigger_if = {
 				limit = {
 					country_exists = c:PRU
@@ -62,6 +63,9 @@
 					is_neighbor_of = c:PRU
 					is_rival_of = c:PRU
 				}
+			}
+			trigger_else = {
+				always = no
 			}
 			trigger_if = {
 				limit = {
@@ -73,7 +77,27 @@
 					is_rival_of = c:NGC
 				}
 			}
+			trigger_else = {
+				always = no
+			}
+			# 6.0.0: the Empire is proclaimed DURING the war (Versailles), so the
+			# situation runs on under GER until the peace.
+			trigger_if = {
+				limit = {
+					country_exists = c:GER
+				}
+				OR = {
+					this ?= c:GER
+					is_neighbor_of = c:GER
+					is_rival_of = c:GER
+				}
+			}
+			trigger_else = {
+				always = no
+			}
 			PD_is_bi_rival = yes
+			# presence: the visible ring - who sees the panel, never a news audience; vanilla's
+			# visible blocks ask it so, on a block drawn for every country. A card asks for land.
 			has_presence_in = continent:europe
 		}
 	}
@@ -87,7 +111,58 @@
 		trigger = {
 			custom_tooltip = {
 				text = blood_and_iron_victory_tt
+				# THE PROTECTION, step 4 (the state alive; PD_state_raise_owed, PD_roles.txt): no outcome is
+				# read while the state is dead and its raise is owed - twelve months at most, then the
+				# state is gone for good and the stage ends by its own outcome, as before.
+				NOT = {
+					PD_state_raise_owed = yes
+				}
 				has_global_variable = german_empire_formed
+				# 6.0.0 (M2.4): the Empire is proclaimed during the war, so the
+				# stage waits for the peace before it closes - closing at once
+				# would strip the war's CB, flags and free alliances mid-war
+				# (on_ended) - and a war lost after Versailles is a defeat.
+				NOT = {
+					has_global_variable = blood_and_iron_lost
+				}
+				NOT = {
+					any_war = {
+						casus_belli ?= casus_belli:cb_PD_blood_and_iron
+					}
+				}
+			}
+		}
+		# 6.0.0 (the code step A with B, A11; the stall table's F1): what the war's marked AI
+		# enemies still hold of the marked land comes back before the stage ends as the Empire.
+		# Until this step the restore ran only inside the two nets - Frankfurt by settlement
+		# (on_monthly, the war still found) and the Empire by agreement (no Versailles sent) - so
+		# a war the two courts ended by a peace of their own after Versailles, or one the German
+		# power won by its treaty, closed the stage here with the land a vanilla or a separate
+		# peace took left where it lay: on_ended only takes the marks (PD_bi_war_unmark). An
+		# outcome's immediate runs before on_ended (KB
+		# situations.an-outcomes-immediate-ran-before-on-ended: one probe situation, 1.4.9). The
+		# three lines are the agreement net's own (on_monthly below), the guard pair the
+		# Rival-gone outcome's; the restore keeps its own limit - marked, an AI power on no
+		# player's side, alive, and never once a player's side fought it (PD_bi_war_restore,
+		# PD_scripted_effects.txt). After a net it finds only what moved since. NO CARD on this
+		# road: a known leftover, the author's word of 2026-12-04 (the effect's news line).
+		immediate = {
+			if = {
+				limit = {
+					has_variable = PD_bi_german_power
+					country_exists = var:PD_bi_german_power
+				}
+				clear_saved_scope = pd_bi_power_now
+				var:PD_bi_german_power ?= {
+					save_scope_as = pd_bi_power_now
+				}
+				PD_bi_war_restore = yes
+				# 6.0.0 (the large step C, its list's line 7; the author's note of 2026-12-04): where the
+				# Empire was proclaimed IN the war and the two courts then made a peace of their own
+				# before Frankfurt's twelve months, the Rival's German land is written in the owed book
+				# under Frankfurt's own gates (PD_bi_frankfurt_owed_at_end, PD_owed.txt) and comes the
+				# month after. Never after the Empire by agreement, never where a player opposes.
+				PD_bi_frankfurt_owed_at_end = yes
 			}
 		}
 	}
@@ -98,24 +173,43 @@
 		trigger = {
 			custom_tooltip = {
 				text = blood_and_iron_defeat_tt
+				# THE PROTECTION, step 4: not while the state's raise is owed.
+				NOT = {
+					PD_state_raise_owed = yes
+				}
 				has_global_variable = blood_and_iron_lost
 			}
 		}
+		# The plan's step 5 (A2): the story's end told to every player of the world but the
+		# two courts, which have their own cards (.307 the Rival, .308 the German power) -
+		# once a campaign (PD_story_end_tell, scripted_effects/PD_telling.txt - card .170).
+		immediate = {
+			PD_story_end_tell = { KIND = defeat }
+		}
 	}
-	# Neither Prussia nor the Confederation exists any longer.
+	# Neither Prussia, the Confederation nor the Empire exists any longer.
 	outcome = {
 		name = "PD_bi_outcome_germany_gone"
 		desc = "PD_bi_outcome_germany_gone_desc"
 		trigger = {
 			custom_tooltip = {
 				text = blood_and_iron_ngc_destroyed_tt
+				# THE PROTECTION, step 4: not while the state's raise is owed.
+				NOT = {
+					PD_state_raise_owed = yes
+				}
 				NOT = {
 					OR = {
 						country_exists = c:PRU
 						country_exists = c:NGC
+						country_exists = c:GER
 					}
 				}
 			}
+		}
+		# The plan's step 5 (A2): told to every player of the world, once a campaign.
+		immediate = {
+			PD_story_end_tell = { KIND = germany_gone }
 		}
 	}
 	# The Rival destroyed or absorbed after the Ems Dispatch.
@@ -125,6 +219,10 @@
 		trigger = {
 			custom_tooltip = {
 				text = blood_and_iron_fra_destroyed_tt
+				# THE PROTECTION, step 4: not while the state's raise is owed.
+				NOT = {
+					PD_state_raise_owed = yes
+				}
 				has_global_variable = ems_dispatch_fired
 				trigger_if = {
 					limit = {
@@ -165,6 +263,14 @@
 			}
 			else_if = {
 				limit = {
+					country_exists = c:GER
+				}
+				c:GER ?= {
+					trigger_event_non_silently = pd_brandenburg.306
+				}
+			}
+			else_if = {
+				limit = {
 					country_exists = c:NGC
 				}
 				c:NGC ?= {
@@ -188,6 +294,22 @@
 		trigger = {
 			custom_tooltip = {
 				text = blood_and_iron_stalemate_tt
+				# THE PROTECTION, step 4: not while the state's raise is owed.
+				NOT = {
+					PD_state_raise_owed = yes
+				}
+				# 6.0.0 (the large step C): nor while the receiver is held - the nets that
+				# would have proclaimed the Empire wait for a player's peace with the German
+				# power, and the story does not end behind that wait (PD_bi_receiver_held,
+				# on_monthly below: a situation variable, has_variable alone) - nor once the
+				# proclamation is sent: the month a held agreement is released the tension may
+				# stand past 450 while .306 is not yet answered.
+				NOT = {
+					has_variable = PD_bi_receiver_held
+				}
+				NOT = {
+					has_global_variable = PD_bi_versailles_sent
+				}
 				# Ems Telgrafı çoktan patlamış olmalı (Yani Kan ve Demir aşamasına geçilmiş olmalı)
 				has_global_variable = ems_dispatch_fired
 				# Özel zafer veya yıkım antlaşmaları KULLANILMAMIŞ olmalı
@@ -232,6 +354,13 @@
 				var:PD_franco_prussian_tension > 450
 			}
 		}
+		# The plan's step 5 (A2): until this step the stalemate closed the stage with no word
+		# to anyone. Told to every player of the world, the two courts among them - neither
+		# has a card of its own here - once a campaign; a player who decides for the German
+		# power was warned a year ahead (.321, on_monthly below).
+		immediate = {
+			PD_story_end_tell = { KIND = stalemate }
+		}
 	}
 	# 5.1.0: the tension is a declared variable, as 1.4's own situations keep
 	# theirs (golden_century.txt:73): the engine applies monthly_change itself,
@@ -248,9 +377,28 @@
 			max   = 500
 			start = 0
 			monthly_change = {
+				# 6.0.0 (M2.3): three times as fast on Historical Dates, so that the
+				# Ems Dispatch falls about 1870 (the stage opens 1867.7.1; history:
+				# 36 months). The other two paces keep 5.1.1's +1.
 				add = {
 					desc  = PD_bi_drift_base
 					value = 1
+					if = {
+						limit = {
+							has_game_rule = PD_timeline_real_dates
+						}
+						value = 3
+					}
+					# THE PROTECTION, step 4 (the state alive's plan read, M3): the tension STANDS
+					# STILL while the state is dead and its raise is owed - the engine moves this
+					# variable, no script writes it, and twelve idle months of drift could cross the
+					# stalemate's mark the month after a raise. Each of the three terms reads zero then.
+					if = {
+						limit = {
+							PD_state_raise_owed = yes
+						}
+						value = 0
+					}
 				}
 				add = {
 					desc  = PD_bi_drift_press
@@ -261,10 +409,22 @@
 							var:PD_bi_german_power ?= {
 								has_variable = PD_bi_press_campaign
 							}
+							# THE PROTECTION, step 4: still while the state's raise is owed.
+							NOT = {
+								PD_state_raise_owed = yes
+							}
+							# Spent at Ems (F7 of the M2 test: a campaign begun
+							# before the dispatch ran on through the war).
+							NOT = {
+								has_global_variable = ems_dispatch_fired
+							}
 						}
 						value = 2
 					}
 				}
+				# 6.0.0 (M2.3): the Rival's demand for guarantees RAISES the tension.
+				# France's demand at Ems on 13 July 1870 is what produced the dispatch;
+				# 5.1.1 had it slowing the drift.
 				add = {
 					desc  = PD_bi_drift_guarantees
 					value = 0
@@ -274,14 +434,26 @@
 							global_var:PD_bi_rival ?= {
 								has_variable = PD_bi_guarantees
 							}
+							# THE PROTECTION, step 4: still while the state's raise is owed.
+							NOT = {
+								PD_state_raise_owed = yes
+							}
+							# Spent at Ems, as the press term.
+							NOT = {
+								has_global_variable = ems_dispatch_fired
+							}
 						}
-						value = -1
+						value = 2
 					}
 				}
 			}
 		}
 	}
 	on_start = {
+		# The end told once an END, not once for ever (PD_story_end_rearm, PD_telling.txt).
+		PD_story_end_rearm = yes
+		# The chronicle (6.0.0, M2.6): the year this happened, once.
+		PD_chronicle_record = { ID = blood_and_iron_opens }
 		# The German side of the war: NGC while the Confederation stands, PRU
 		# before it. Stored here because the situation panel cannot branch on
 		# which tag exists; it reads this back as
@@ -327,6 +499,23 @@
 				trigger_event_non_silently = pd_brandenburg.300
 			}
 		}
+		# Stage 3 opens - A MILESTONE (the plan's step 5, D5): .320 to every player of the
+		# world but the two courts, which have their own cards - the German power as .300
+		# above addresses it (PD_bi_opening_power, PD_roles.txt) and the Rival (.301, from
+		# PD_bi_choose_rival_effect). Until this step a bystander was told nothing.
+		# verify_pd.py's check "milestones told" holds the walk.
+		every_country = {
+			limit = {
+				is_ai = no
+				NOT = {
+					PD_bi_opening_power = yes
+				}
+				NOT = {
+					PD_is_bi_rival = yes
+				}
+			}
+			trigger_event_non_silently = pd_brandenburg.320
+		}
 		# The Rival's ten-year mutual truce with the German side, as France always
 		# had; skipped against a side it is already fighting.
 		if = {
@@ -349,146 +538,247 @@
 				}
 			}
 		}
-	}
-	on_monthly = {
-		# The tension's +1 a month is the declared variable's monthly_change now.
-		# Keep the panel's German side correct: the Confederation can form or
-		# fall while the situation runs, and a stale variable would leave the
-		# header showing a throne that no longer exists.
+		# The alliances of 1866 (6.0.0, M2.2): signed with the peace that opened
+		# this stage, not at the Ems Dispatch. The AI south is allied outright;
+		# a south German player is offered the treaty (.313).
 		if = {
 			limit = {
-				country_exists = c:NGC
+				has_variable = PD_bi_german_power
 			}
-			set_variable = {
-				name = PD_bi_german_power
-				value = c:NGC
-			}
-		}
-		else_if = {
-			limit = {
-				country_exists = c:PRU
-			}
-			set_variable = {
-				name = PD_bi_german_power
-				value = c:PRU
+			var:PD_bi_german_power ?= {
+				PD_bi_ally_the_south_effect = yes
+				every_country = {
+					limit = {
+						PD_bi_member_candidate = yes
+						is_ai = no
+					}
+					trigger_event_non_silently = pd_brandenburg.313
+				}
 			}
 		}
-		# The Rival: chosen again, until the Ems Dispatch, whenever there is none -
-		# a save from before the Rival existed, nobody qualifying yet, or a Rival
-		# that is gone. After Ems the war has its enemy, and a Rival that dies
-		# ends the stage through can_end.
+	}
+	on_monthly = {
+		# THE PROTECTION, step 4 (the state alive; PD_state_raise_owed, PD_roles.txt): the driver
+		# idles while the state is dead and its raise is owed, so that no beat reads "no state:
+		# passed" and no line acts on a dead country. The windows it counts stand still for those
+		# months (twelve at most); the date rows do not.
 		if = {
 			limit = {
 				NOT = {
-					has_global_variable = ems_dispatch_fired
+					PD_state_raise_owed = yes
 				}
 			}
+			# The tension's +1 a month is the declared variable's monthly_change now.
+			# Keep the panel's German side correct: the Confederation can form or
+			# fall while the situation runs, and a stale variable would leave the
+			# header showing a throne that no longer exists. GER first (6.0.0): the
+			# Empire is proclaimed during the war, and form_country re-tags the same
+			# country, so from Versailles on the German power is GER.
 			if = {
+				limit = {
+					country_exists = c:GER
+				}
+				set_variable = {
+					name = PD_bi_german_power
+					value = c:GER
+				}
+			}
+			else_if = {
+				limit = {
+					country_exists = c:NGC
+				}
+				set_variable = {
+					name = PD_bi_german_power
+					value = c:NGC
+				}
+			}
+			else_if = {
+				limit = {
+					country_exists = c:PRU
+				}
+				set_variable = {
+					name = PD_bi_german_power
+					value = c:PRU
+				}
+			}
+			# 6.0.0 (the large step C): THE RECEIVER's HOLD. While a player's side is at war
+			# with an AI German power on no player's side in a war that is NOT the Blood and
+			# Iron war (PD_s2_a_player_fights_outside, PD_scripted_triggers.txt), no net gives
+			# it anything: the AI's unearned arms of the war (Versailles at nine and at
+			# twenty-four months, the accession at six and at twenty-four), Frankfurt by
+			# settlement, the Empire by agreement, the restore, and the stalemate, which
+			# waits with them. Written and taken HERE, once a month, as a situation variable,
+			# so that every reader - the stalemate's trigger, which the panel draws, among
+			# them - asks has_variable alone and no iterator stands in an outcome (KB
+			# errors.an-any-trigger-drawn-in-a-requirement-floods-trigger-description-206).
+			# A player's side fighting it IN the Blood and Iron war is the stage's own record
+			# (PD_bi_player_fought_germany: the nets stand down for good), never this hold.
+			# What a score EARNS - Versailles at 50, the accession at 30 or 20 - is not held.
+			if = {
+				limit = {
+					has_variable = PD_bi_receiver_held
+				}
+				remove_variable = PD_bi_receiver_held
+			}
+			if = {
+				limit = {
+					has_variable = PD_bi_german_power
+					country_exists = var:PD_bi_german_power
+				}
+				var:PD_bi_german_power = {
+					save_scope_as = pd_bi_held_power
+				}
+				if = {
+					limit = {
+						scope:pd_bi_held_power = {
+							is_ai = yes
+							NOT = {
+								PD_s2_player_side = yes
+							}
+						}
+						PD_s2_a_player_fights_outside = { WHO = scope:pd_bi_held_power CB = cb_PD_blood_and_iron }
+					}
+					set_variable = {
+						name = PD_bi_receiver_held
+						value = 1
+					}
+				}
+			}
+			# The Rival: chosen again, until the Ems Dispatch, whenever there is none -
+			# a save from before the Rival existed, nobody qualifying yet, or a Rival
+			# that is gone. After Ems the war has its enemy, and a Rival that dies
+			# ends the stage through can_end.
+			if = {
+				limit = {
+					NOT = {
+						has_global_variable = ems_dispatch_fired
+					}
+				}
+				if = {
+					limit = {
+						NOT = {
+							has_global_variable = PD_bi_rival
+						}
+					}
+					PD_bi_choose_rival_effect = yes
+				}
+				else_if = {
+					limit = {
+						NOT = {
+							country_exists = global_var:PD_bi_rival
+						}
+					}
+					PD_bi_choose_rival_effect = yes
+				}
+			}
+			# A save that reached the Ems Dispatch before the Rival existed was
+			# fighting France.
+			else_if = {
 				limit = {
 					NOT = {
 						has_global_variable = PD_bi_rival
 					}
-				}
-				PD_bi_choose_rival_effect = yes
-			}
-			else_if = {
-				limit = {
 					NOT = {
-						country_exists = global_var:PD_bi_rival
+						has_global_variable = PD_bi_no_rival
 					}
+					country_exists = c:FRA
 				}
-				PD_bi_choose_rival_effect = yes
-			}
-		}
-		# A save that reached the Ems Dispatch before the Rival existed was
-		# fighting France.
-		else_if = {
-			limit = {
-				NOT = {
-					has_global_variable = PD_bi_rival
+				set_variable = {
+					name = PD_bi_rival
+					value = c:FRA
 				}
-				NOT = {
-					has_global_variable = PD_bi_no_rival
-				}
-				country_exists = c:FRA
-			}
-			set_variable = {
-				name = PD_bi_rival
-				value = c:FRA
-			}
-			set_global_variable = {
-				name = PD_bi_rival
-				value = c:FRA
-			}
-		}
-		PD_bi_save_rival_effect = yes
-		# Tansiyon 25: The Luxembourg Crisis
-		if = {
-			limit = {
-				var:PD_franco_prussian_tension >= 25
-				NOT = {
-					has_global_variable = pd_tension_25_fired
+				set_global_variable = {
+					name = PD_bi_rival
+					value = c:FRA
 				}
 			}
-			every_country = {
-				limit = {
-					has_presence_in = continent:europe
-				}
-				trigger_event_non_silently = pd_brandenburg.309
-			}
-			set_global_variable = pd_tension_25_fired
-		}
-		# Tansiyon 50: The Arms Race
-		if = {
-			limit = {
-				var:PD_franco_prussian_tension >= 50
-				NOT = {
-					has_global_variable = pd_tension_50_fired
-				}
-			}
-			every_country = {
-				limit = {
-					has_presence_in = continent:europe
-				}
-				trigger_event_non_silently = pd_brandenburg.310
-			}
-			set_global_variable = pd_tension_50_fired
-		}
-		# Tansiyon 75: The Diplomatic Breakdown
-		if = {
-			limit = {
-				var:PD_franco_prussian_tension >= 75
-				NOT = {
-					has_global_variable = pd_tension_75_fired
-				}
-			}
-			every_country = {
-				limit = {
-					has_presence_in = continent:europe
-				}
-				trigger_event_non_silently = pd_brandenburg.311
-			}
-			set_global_variable = pd_tension_75_fired
-		}
-		# Tansiyon 100 olunca Ems Telgrafı patlar!
-		if = {
-			limit = {
-				var:PD_franco_prussian_tension >= 100
-				NOT = {
-					has_global_variable = ems_dispatch_fired
-				}
-			}
-			# OPTİMİZE EDİLMİŞ HEDEFLEME (O(1) Complexity)
+			PD_bi_save_rival_effect = yes
+			# Tansiyon 25: The Luxembourg Crisis
 			if = {
 				limit = {
-					exists = scope:pd_rival
+					var:PD_franco_prussian_tension >= 25
+					NOT = {
+						has_global_variable = pd_tension_25_fired
+					}
 				}
+				every_country = {
+					limit = {
+						PD_holds_land_in_continent = { CONTINENT = europe }
+					}
+					trigger_event_non_silently = pd_brandenburg.309
+				}
+				set_global_variable = pd_tension_25_fired
+			}
+			# Tansiyon 50: The Arms Race
+			if = {
+				limit = {
+					var:PD_franco_prussian_tension >= 50
+					NOT = {
+						has_global_variable = pd_tension_50_fired
+					}
+				}
+				every_country = {
+					limit = {
+						PD_holds_land_in_continent = { CONTINENT = europe }
+					}
+					trigger_event_non_silently = pd_brandenburg.310
+				}
+				set_global_variable = pd_tension_50_fired
+			}
+			# Tansiyon 75: The Diplomatic Breakdown
+			if = {
+				limit = {
+					var:PD_franco_prussian_tension >= 75
+					NOT = {
+						has_global_variable = pd_tension_75_fired
+					}
+				}
+				every_country = {
+					limit = {
+						PD_holds_land_in_continent = { CONTINENT = europe }
+					}
+					trigger_event_non_silently = pd_brandenburg.311
+				}
+				set_global_variable = pd_tension_75_fired
+			}
+			# Tansiyon 100 olunca Ems Telgrafı patlar!
+			if = {
+				limit = {
+					var:PD_franco_prussian_tension >= 100
+					NOT = {
+						has_global_variable = ems_dispatch_fired
+					}
+				}
+				# OPTİMİZE EDİLMİŞ HEDEFLEME (O(1) Complexity)
 				if = {
+					limit = {
+						exists = scope:pd_rival
+					}
+					if = {
+						limit = {
+							country_exists = c:NGC
+						}
+						c:NGC = {
+							trigger_event_non_silently = pd_brandenburg.302
+						}
+					}
+					else_if = {
+						limit = {
+							country_exists = c:PRU
+						}
+						c:PRU = {
+							trigger_event_non_silently = pd_brandenburg.302
+						}
+					}
+				}
+				# Nobody holds German land against us (RIVAL-DESIGN D5): the Empire is
+				# proclaimed without a war, through the same .306 the war would end in.
+				else_if = {
 					limit = {
 						country_exists = c:NGC
 					}
 					c:NGC = {
-						trigger_event_non_silently = pd_brandenburg.302
+						trigger_event_non_silently = pd_brandenburg.306
 					}
 				}
 				else_if = {
@@ -496,94 +786,540 @@
 						country_exists = c:PRU
 					}
 					c:PRU = {
-						trigger_event_non_silently = pd_brandenburg.302
+						trigger_event_non_silently = pd_brandenburg.306
+					}
+				}
+				set_global_variable = ems_dispatch_fired
+			}
+			# --- YENİ EKLENEN BRUTE FORCE KISMI ---
+			# RÖVANŞ 1 (Round 2): Tansiyon 250 (Ems'ten ~12.5 Yıl Sonra)
+			if = {
+				limit = {
+					var:PD_franco_prussian_tension >= 250
+					NOT = {
+						has_global_variable = german_empire_formed
+					}
+					NOT = {
+						has_global_variable = blood_and_iron_lost
+					}
+					# Once. With no flag the event went out every month the two sides
+					# were at peace, so a player Rival who chose to wait was asked again
+					# every month.
+					NOT = {
+						has_global_variable = pd_rematch_250_fired
+					}
+					# O an savaşta OLMAMALARI lazım!
+					exists = scope:pd_rival
+					scope:pd_rival = {
+						at_war = no
+					}
+					has_variable = PD_bi_german_power
+					var:PD_bi_german_power = {
+						at_war = no
+					}
+				}
+				# The Rival reads the dispatch again.
+				scope:pd_rival = {
+					trigger_event_non_silently = pd_brandenburg.304
+				}
+				set_global_variable = pd_rematch_250_fired
+			}
+			# RÖVANŞ 2 (Round 3): Tansiyon 480 (Ems'ten ~31.5 Yıl Sonra)
+			if = {
+				limit = {
+					var:PD_franco_prussian_tension >= 400
+					NOT = {
+						has_global_variable = german_empire_formed
+					}
+					NOT = {
+						has_global_variable = blood_and_iron_lost
+					}
+					# Once. With no flag the event went out every month the two sides
+					# were at peace, so a player Rival who chose to wait was asked again
+					# every month.
+					NOT = {
+						has_global_variable = pd_rematch_400_fired
+					}
+					# O an savaşta OLMAMALARI lazım!
+					exists = scope:pd_rival
+					scope:pd_rival = {
+						at_war = no
+					}
+					has_variable = PD_bi_german_power
+					var:PD_bi_german_power = {
+						at_war = no
+					}
+				}
+				# The Rival reads the dispatch again.
+				scope:pd_rival = {
+					trigger_event_non_silently = pd_brandenburg.304
+				}
+				set_global_variable = pd_rematch_400_fired
+			}
+			# The plan's step 5 (C4; the author's rule of 2026-11-29: a warning ahead of a date
+			# that can end the story): a year before the stalemate's mark, card .321 to the
+			# PLAYER who decides for the German power, once. The stalemate asks MORE than 450
+			# after Ems with no Empire, no defeat and no war between the two courts; after Ems
+			# the tension's only term is its drift (the two actions' terms are spent at Ems),
+			# one a month on the two shifted paces and three on Historical Dates, so twelve
+			# months before 451 is 439, or 415. The latch is spent only when a card went out
+			# (PD_s1_warnings_tick's rule: a power that comes to a player's side later is still
+			# warned); on_ended removes it. has_game_rule in an effect's limit: the tension's
+			# own monthly_change above.
+			if = {
+				limit = {
+					has_global_variable = ems_dispatch_fired
+					NOT = {
+						has_global_variable = german_empire_formed
+					}
+					NOT = {
+						has_global_variable = blood_and_iron_lost
+					}
+					NOT = {
+						has_global_variable = pd_stalemate_warned
+					}
+					has_variable = PD_bi_german_power
+					OR = {
+						var:PD_franco_prussian_tension >= 439
+						AND = {
+							has_game_rule = PD_timeline_real_dates
+							var:PD_franco_prussian_tension >= 415
+						}
+					}
+				}
+				var:PD_bi_german_power ?= {
+					PD_save_deciding_player = yes
+					scope:pd_decider ?= {
+						if = {
+							limit = {
+								is_ai = no
+							}
+							trigger_event_non_silently = pd_brandenburg.321
+							set_global_variable = pd_stalemate_warned
+						}
 					}
 				}
 			}
-			# Nobody holds German land against us (RIVAL-DESIGN D5): the Empire is
-			# proclaimed without a war, through the same .306 the war would end in.
-			else_if = {
+			# --- 6.0.0 (M2.4): the November Treaties and Versailles, DURING the war ---
+			# The Blood and Iron war: the one carrying the stage's CB with the German
+			# power in it (random_war + casus_belli ?=: .303's lookup, vanilla
+			# flavor_KOR.txt:1178). War score of the German side: war_score_in_war_
+			# whole_side (vanilla country_interactions/hre.txt:2958); the war's months:
+			# war_length (vanilla country_interactions/ask_join_war_for_favors.txt:102).
+			# History: France declared on 19 July 1870; the southern states acceded
+			# in mid-November (four months in, after Sedan) and the Empire was
+			# proclaimed at Versailles on 18 January 1871 (six months in).
+			if = {
 				limit = {
-					country_exists = c:NGC
+					has_global_variable = ems_dispatch_fired
+					NOT = {
+						has_global_variable = PD_bi_versailles_sent
+					}
+					has_variable = PD_bi_german_power
 				}
-				c:NGC = {
-					trigger_event_non_silently = pd_brandenburg.306
+				var:PD_bi_german_power ?= {
+					save_scope_as = pd_bi_power_now
+					random_war = {
+						limit = {
+							casus_belli ?= casus_belli:cb_PD_blood_and_iron
+							any_war_participant = {
+								this = scope:pd_bi_power_now
+							}
+						}
+						save_scope_as = pd_bi_war
+					}
+				}
+				if = {
+					limit = {
+						exists = scope:pd_bi_war
+					}
+					# A player fighting the German power in this war is remembered for
+					# the rest of the stage: the AI's nets below and after the war stand
+					# down for good (PD_bi_a_player_opposes_germany). any_war_participant:
+					# triggers.log, war scope.
+					# Since 2026-11-21 (the Stage 2-3 audit, the author's Question C) a player's vassal counts as
+					# the player here as in Stages 1 and 2 (PD_s2_player_side; until then is_ai = no alone), and
+					# PD_bi_war_mark (PD_scripted_effects.txt) writes the same record every month the war runs -
+					# this block stops at Versailles.
+					if = {
+						limit = {
+							NOT = {
+								has_global_variable = PD_bi_player_fought_germany
+							}
+							scope:pd_bi_war = {
+								any_war_participant = {
+									PD_s2_player_side = yes
+									is_at_war_with = scope:pd_bi_power_now
+								}
+							}
+						}
+						set_global_variable = PD_bi_player_fought_germany
+					}
+					# Versailles first, so it can come no earlier than the month after
+					# the accession: at 50 war score, three months in, the south in.
+					# The AI's net (the author, 2026-11-02: the AI must follow history on
+					# its own): an AI German power not winning outright still proclaims
+					# nine months in with 10 war score on its side.
+					if = {
+						limit = {
+							has_global_variable = PD_bi_accession_done
+							OR = {
+								AND = {
+									scope:pd_bi_war = {
+										war_length >= 3
+									}
+									scope:pd_bi_power_now = {
+										war_score_in_war_whole_side = {
+											war = scope:pd_bi_war
+											value >= 50
+										}
+									}
+								}
+								AND = {
+									scope:pd_bi_war = {
+										war_length >= 9
+									}
+									NOT = {
+										PD_bi_a_player_opposes_germany = yes
+									}
+									NOT = {
+										has_variable = PD_bi_receiver_held
+									}
+									scope:pd_bi_power_now = {
+										is_ai = yes
+										war_score_in_war_whole_side = {
+											war = scope:pd_bi_war
+											value >= 10
+										}
+									}
+								}
+								# The AI's last net in the war (the M2 third test, 2026-11-02:
+								# France led for six years and no score net came). Two years in,
+								# an AI German power no player stands against proclaims whatever
+								# the score - the Empire was proclaimed during the war.
+								AND = {
+									scope:pd_bi_war = {
+										war_length >= 24
+									}
+									NOT = {
+										PD_bi_a_player_opposes_germany = yes
+									}
+									NOT = {
+										has_variable = PD_bi_receiver_held
+									}
+									scope:pd_bi_power_now = {
+										is_ai = yes
+									}
+								}
+							}
+						}
+						set_global_variable = PD_bi_versailles_sent
+						scope:pd_bi_power_now = {
+							trigger_event_non_silently = pd_brandenburg.306
+						}
+					}
+					# The November Treaties: at 30 war score, or 20 if Berlin courted the
+					# southern princes (Court the Southern Princes), three months in.
+					# The AI's net: an AI German power that is not losing has the south's
+					# accession six months in, whatever the score.
+					if = {
+						limit = {
+							NOT = {
+								has_global_variable = PD_bi_accession_done
+							}
+							OR = {
+								AND = {
+									scope:pd_bi_war = {
+										war_length >= 3
+									}
+									scope:pd_bi_power_now = {
+										OR = {
+											war_score_in_war_whole_side = {
+												war = scope:pd_bi_war
+												value >= 30
+											}
+											AND = {
+												has_global_variable = PD_bi_south_courted
+												war_score_in_war_whole_side = {
+													war = scope:pd_bi_war
+													value >= 20
+												}
+											}
+										}
+									}
+								}
+								AND = {
+									scope:pd_bi_war = {
+										war_length >= 6
+									}
+									NOT = {
+										PD_bi_a_player_opposes_germany = yes
+									}
+									NOT = {
+										has_variable = PD_bi_receiver_held
+									}
+									scope:pd_bi_power_now = {
+										is_ai = yes
+										war_score_in_war_whole_side = {
+											war = scope:pd_bi_war
+											value >= 0
+										}
+									}
+								}
+								# Two years in, whatever the score (Versailles follows the
+								# month after), for an AI German power no player opposes.
+								AND = {
+									scope:pd_bi_war = {
+										war_length >= 24
+									}
+									NOT = {
+										PD_bi_a_player_opposes_germany = yes
+									}
+									NOT = {
+										has_variable = PD_bi_receiver_held
+									}
+									scope:pd_bi_power_now = {
+										is_ai = yes
+									}
+								}
+							}
+						}
+						set_global_variable = PD_bi_accession_done
+						scope:pd_bi_power_now = {
+							trigger_event_non_silently = pd_brandenburg.315
+						}
+					}
 				}
 			}
-			else_if = {
+			# --- 6.0.0 (M3.14): the road and the war's end ---
+			# The Blood and Iron war, wherever it stands (before Versailles and after).
+			# (g) The road: each month, every AI country not at war with either court, on
+			# no player's side, bordering both (is_neighbor_of: this situation's visible
+			# block) - the states between, Lorraine alone in Run D - lets BOTH sides
+			# through for a year: each court, its allies, its subjects, players and their
+			# vassals among them (M3.15, PD_war_road_grant; the author: a road is not
+			# land). A player state is never made to grant it.
+			# (h) The end: twelve months after Versailles a war no player opposes Germany
+			# in is settled on the Frankfurt treaty's own terms (PD_bi_frankfurt_terms,
+			# .316's indemnity and news); the players in it are told why (.260). History:
+			# Versailles 18 January, Frankfurt 10 May 1871; the AI gets longer. A month
+			# counter on the situation (a timed variable here never counts down: KB
+			# scope.timed-variable-on-a-situation-never-expires).
+			if = {
 				limit = {
-					country_exists = c:PRU
+					has_global_variable = ems_dispatch_fired
+					has_variable = PD_bi_german_power
+					has_variable = PD_bi_rival
 				}
-				c:PRU = {
-					trigger_event_non_silently = pd_brandenburg.306
+				clear_saved_scope = pd_bi_war_now
+				clear_saved_scope = pd_bi_power_now
+				clear_saved_scope = pd_bi_rival_now
+				var:PD_bi_german_power ?= {
+					save_scope_as = pd_bi_power_now
+					random_war = {
+						limit = {
+							casus_belli ?= casus_belli:cb_PD_blood_and_iron
+							any_war_participant = {
+								this = scope:pd_bi_power_now
+							}
+						}
+						save_scope_as = pd_bi_war_now
+					}
+				}
+				var:PD_bi_rival ?= {
+					save_scope_as = pd_bi_rival_now
+				}
+				if = {
+					limit = {
+						exists = scope:pd_bi_war_now
+						exists = scope:pd_bi_rival_now
+					}
+					# The Stage 2-3 audit's D7: what the German power and its subjects hold, and
+					# who fights it - a settlement gives back what these enemies took
+					# (PD_bi_war_mark / PD_bi_war_restore, PD_scripted_effects.txt).
+					PD_bi_war_mark = yes
+					# The no-war counter counts one spell, not every spell (M3.14).
+					if = {
+						limit = {
+							has_variable = PD_bi_months_without_war
+						}
+						remove_variable = PD_bi_months_without_war
+					}
+					every_country = {
+						limit = {
+							country_type = location
+							is_ai = yes
+							NOT = {
+								PD_s2_player_side = yes
+							}
+							NOT = {
+								this = scope:pd_bi_power_now
+							}
+							NOT = {
+								this = scope:pd_bi_rival_now
+							}
+							NOT = {
+								is_at_war_with = scope:pd_bi_power_now
+							}
+							NOT = {
+								is_at_war_with = scope:pd_bi_rival_now
+							}
+							is_neighbor_of = scope:pd_bi_power_now
+							is_neighbor_of = scope:pd_bi_rival_now
+						}
+						PD_war_road_grant = {
+							WAR = scope:pd_bi_war_now
+							SIDE = scope:pd_bi_power_now
+						}
+						PD_war_road_grant = {
+							WAR = scope:pd_bi_war_now
+							SIDE = scope:pd_bi_rival_now
+						}
+					}
+					if = {
+						limit = {
+							has_global_variable = german_empire_formed
+						}
+						if = {
+							limit = {
+								NOT = {
+									has_variable = PD_bi_months_since_versailles
+								}
+							}
+							set_variable = {
+								name = PD_bi_months_since_versailles
+								value = 0
+							}
+						}
+						change_variable = {
+							name = PD_bi_months_since_versailles
+							add = 1
+						}
+						if = {
+							limit = {
+								var:PD_bi_months_since_versailles >= 12
+								NOT = {
+									PD_bi_a_player_opposes_germany = yes
+								}
+								NOT = {
+									has_variable = PD_bi_receiver_held
+								}
+								scope:pd_bi_power_now = {
+									is_ai = yes
+								}
+							}
+							# The players in it, and the player who decides for an AI vassal in
+							# it, each once (the Stage 2-3 audit's D3; PD_war_settled_tell_players,
+							# PD_scripted_effects.txt).
+							scope:pd_bi_war_now = {
+								save_scope_as = pd_settled_war
+							}
+							PD_war_settled_tell_players = yes
+							white_peace = scope:pd_bi_war_now
+							# D7: what the war's AI enemies took comes back first, then the terms
+							# (Stage 2's order, PD_ascension_war_settle).
+							PD_bi_war_restore = yes
+							PD_bi_frankfurt_terms = yes
+							# 6.0.0 (after probe launch D; his word of 2026-12-08): a Rival a player's side
+							# is at war with pays no indemnity on this road - marked here by the walk's own
+							# question (PD_bi_frankfurt_terms), read and removed by .316.
+							scope:pd_bi_rival_now ?= {
+								if = {
+									limit = {
+										PD_net_giver_held = { TO = scope:pd_bi_power_now }
+									}
+									set_variable = PD_bi_indemnity_held
+								}
+							}
+							scope:pd_bi_power_now = {
+								trigger_event_non_silently = pd_brandenburg.316
+							}
+						}
+					}
 				}
 			}
-			set_global_variable = ems_dispatch_fired
-		}
-		# --- YENİ EKLENEN BRUTE FORCE KISMI ---
-		# RÖVANŞ 1 (Round 2): Tansiyon 250 (Ems'ten ~12.5 Yıl Sonra)
-		if = {
-			limit = {
-				var:PD_franco_prussian_tension >= 250
-				NOT = {
-					has_global_variable = german_empire_formed
+			# The AI's last net (6.0.0): the dispatch was sent but there is no Blood
+			# and Iron war and no Empire - a white peace, a war the Rival never
+			# declared, a peace on vanilla's terms. After 24 such months an AI German
+			# power has the Empire by agreement: the proclamation federates the German
+			# states (.306), as the war would have. A player is left to the rematches.
+			# A situation counter by change_variable: vanilla black_death.txt:124.
+			if = {
+				limit = {
+					has_global_variable = ems_dispatch_fired
+					NOT = {
+						has_global_variable = german_empire_formed
+					}
+					NOT = {
+						has_global_variable = PD_bi_versailles_sent
+					}
+					NOT = {
+						has_global_variable = blood_and_iron_lost
+					}
+					NOT = {
+						any_war = {
+							casus_belli ?= casus_belli:cb_PD_blood_and_iron
+						}
+					}
+					has_variable = PD_bi_german_power
+					# Round 20B's fix step (B1): not for a German power annexed whole. The variable keeps a dead country
+					# - the monthly rewrite above writes it only while one of the three tags stands - and exists
+					# reads yes on it (round 20A, E-G); the restore below would hand it land, and a
+					# location handed to a dead country brings it back outside the raise (round 20B, launch 1). The
+					# pair is this file's own: the rival-gone outcome above. With it the branch is skipped and
+					# the outcome for a Germany gone ends the stage and tells it.
+					country_exists = var:PD_bi_german_power
+					var:PD_bi_german_power ?= {
+						is_ai = yes
+					}
+					# Not against a player: a player Rival who waits, or a player who
+					# fought Berlin to a peace without an Empire, is answered by the
+					# rematches, not by an Empire by agreement.
+					NOT = {
+						PD_bi_a_player_opposes_germany = yes
+					}
 				}
-				NOT = {
-					has_global_variable = blood_and_iron_lost
+				if = {
+					limit = {
+						NOT = {
+							has_variable = PD_bi_months_without_war
+						}
+					}
+					set_variable = {
+						name = PD_bi_months_without_war
+						value = 0
+					}
 				}
-				# Once. With no flag the event went out every month the two sides
-				# were at peace, so a player Rival who chose to wait was asked again
-				# every month.
-				NOT = {
-					has_global_variable = pd_rematch_250_fired
+				change_variable = {
+					name = PD_bi_months_without_war
+					add = 1
 				}
-				# O an savaşta OLMAMALARI lazım!
-				exists = scope:pd_rival
-				scope:pd_rival = {
-					at_war = no
-				}
-				has_variable = PD_bi_german_power
-				var:PD_bi_german_power = {
-					at_war = no
+				if = {
+					# 6.0.0 (the large step C, its code review's M1): the RECEIVER's hold stands HERE, where the
+					# agreement ACTS - the count of months above runs on while a player's side is at war with
+					# the German power, so that the month after that peace the Empire comes at once if its
+					# twenty-four months are out. In the branch's limit the count stood still while the tension
+					# climbed, and at the peace the stalemate could end the story the agreement was to close.
+					limit = {
+						var:PD_bi_months_without_war >= 24
+						NOT = {
+							has_variable = PD_bi_receiver_held
+						}
+					}
+					set_global_variable = PD_bi_versailles_sent
+					# D7: what an earlier peace of this stage's war took from the German power and
+					# its subjects comes back before the Empire is proclaimed by agreement (the
+					# branch's own limit: an AI German power, no player against it).
+					clear_saved_scope = pd_bi_power_now
+					var:PD_bi_german_power ?= {
+						save_scope_as = pd_bi_power_now
+					}
+					PD_bi_war_restore = yes
+					var:PD_bi_german_power ?= {
+						trigger_event_non_silently = pd_brandenburg.306
+					}
 				}
 			}
-			# The Rival reads the dispatch again.
-			scope:pd_rival = {
-				trigger_event_non_silently = pd_brandenburg.304
-			}
-			set_global_variable = pd_rematch_250_fired
-		}
-		# RÖVANŞ 2 (Round 3): Tansiyon 480 (Ems'ten ~31.5 Yıl Sonra)
-		if = {
-			limit = {
-				var:PD_franco_prussian_tension >= 400
-				NOT = {
-					has_global_variable = german_empire_formed
-				}
-				NOT = {
-					has_global_variable = blood_and_iron_lost
-				}
-				# Once. With no flag the event went out every month the two sides
-				# were at peace, so a player Rival who chose to wait was asked again
-				# every month.
-				NOT = {
-					has_global_variable = pd_rematch_400_fired
-				}
-				# O an savaşta OLMAMALARI lazım!
-				exists = scope:pd_rival
-				scope:pd_rival = {
-					at_war = no
-				}
-				has_variable = PD_bi_german_power
-				var:PD_bi_german_power = {
-					at_war = no
-				}
-			}
-			# The Rival reads the dispatch again.
-			scope:pd_rival = {
-				trigger_event_non_silently = pd_brandenburg.304
-			}
-			set_global_variable = pd_rematch_400_fired
 		}
 	}
 	# --- BİTİŞ TEMİZLİĞİ (ON ENDING) ---
@@ -594,11 +1330,12 @@
 			}
 			remove_country_modifier = PD_preparing_for_blood_and_iron
 		}
+		# The formation's lock (the Stage 2-3 audit's D10; PD_ascension_ngc_founding grants it).
 		every_country = {
 			limit = {
-				has_country_modifier = PD_prussian_general_staff_buff
+				has_country_modifier = PD_the_german_question
 			}
-			remove_country_modifier = PD_prussian_general_staff_buff
+			remove_country_modifier = PD_the_german_question
 		}
 		every_country = {
 			limit = {
@@ -634,6 +1371,19 @@
 					type = casus_belli:cb_PD_blood_and_iron
 				}
 			}
+			if = {
+				limit = {
+					country_exists = c:GER
+					has_casus_belli_of_type_on = {
+						target = c:GER
+						type = casus_belli:cb_PD_blood_and_iron
+					}
+				}
+				remove_casus_belli = {
+					target = c:GER
+					type = casus_belli:cb_PD_blood_and_iron
+				}
+			}
 		}
 		remove_variable = PD_franco_prussian_tension
 		remove_variable = PD_bi_german_power
@@ -655,6 +1405,33 @@
 		remove_global_variable = PD_bi_no_rival
 		remove_global_variable = pd_rematch_250_fired
 		remove_global_variable = pd_rematch_400_fired
+		remove_global_variable = pd_stalemate_warned
+		remove_global_variable = PD_bi_accession_done
+		remove_global_variable = PD_bi_versailles_sent
+		remove_global_variable = PD_bi_south_courted
+		remove_global_variable = PD_bi_player_fought_germany
+		if = {
+			limit = {
+				has_variable = PD_bi_months_without_war
+			}
+			remove_variable = PD_bi_months_without_war
+		}
+		if = {
+			limit = {
+				has_variable = PD_bi_months_since_versailles
+			}
+			remove_variable = PD_bi_months_since_versailles
+		}
+		# The war's marks (the Stage 2-3 audit's D7).
+		PD_bi_war_unmark = yes
+		# A refused join's record (the Stage 2-3 audit's D15-b; .303 writes it).
+		every_country = {
+			limit = {
+				has_variable = PD_bi_join_refused
+			}
+			remove_variable = PD_bi_join_refused
+		}
+		PD_bi_honours_clear = yes
 	}
 	tooltip = {
 		if = {
@@ -662,10 +1439,7 @@
 				PD_is_german_land = yes
 				NOT = {
 					owner ?= {
-						OR = {
-							tag = PRU
-							tag = NGC
-						}
+						PD_is_german_protagonist = yes
 					}
 				}
 			}
@@ -680,8 +1454,7 @@
 				# belligerent that no longer exists is simply false here.
 				owner ?= {
 					OR = {
-						tag = PRU
-						tag = NGC
+						PD_is_german_protagonist = yes
 						PD_is_bi_rival = yes
 					}
 				}
@@ -698,6 +1471,7 @@
 				OR = {
 					PD_owner_is_subject_of = { TAG = PRU }
 					PD_owner_is_subject_of = { TAG = NGC }
+					PD_owner_is_subject_of = { TAG = GER }
 				}
 			}
 			value = dark_grey
@@ -707,6 +1481,7 @@
 				OR = {
 					PD_owner_allied_to = { TAG = PRU }
 					PD_owner_allied_to = { TAG = NGC }
+					PD_owner_allied_to = { TAG = GER }
 				}
 			}
 			value = dark_grey
@@ -728,10 +1503,7 @@
 				PD_is_german_land = yes
 				NOT = {
 					owner ?= {
-						OR = {
-							tag = PRU
-							tag = NGC
-						}
+						PD_is_german_protagonist = yes
 					}
 				}
 			}

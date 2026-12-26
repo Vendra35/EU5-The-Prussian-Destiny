@@ -1,0 +1,103 @@
+﻿# THE PRUSSIAN DESTINY - CABINET ACTIONS (6.0.0, M5 step 1)
+# Four Prussian institutions a PLAYER's Hohenzollern state may set a minister to:
+# the Akzise, the General Directory, the Landrecht and the Kruemper system. Each
+# opens at its own row of tools/date_table.py (Rule A: PD_reached_<row>) and runs
+# while a minister holds it - no time, no end, one copy (the Russian prikaz shape,
+# cabinet_actions/ispolneniya_zakonov.txt; allow_multiple, readme.txt:49).
+# A LEVER, NOT A NET: no beat, panel or net rests on them. FOR A PLAYER ONLY (the
+# author's word of 2026-12-08, docs/M4-PLAN.md "HIS WORD ON M5 STEP 1"): `is_ai = no`
+# in each potential, so an AI state's cabinet seats stay vanilla's (in four saves read
+# they were on culture work but for one: KB ai.toml, checked 2026-12-14 - an AI that took
+# a permanent action here would lose one of them for years); `is_ai` asks who runs the country itself, so a
+# player's AI-run vassal state does not get them either - the AI's cabinet is the
+# point here. No ai_will_do: the AI never reaches them. Both settings of the buff
+# rule: an action costs a minister and is chosen, it is no grant.
+# The values are literal numbers with a vanilla cabinet precedent each, scaled by
+# the minister as vanilla scales every action: 1 + 0.005 x (his and the ruler's skill) +
+# cabinet efficiency, fitted on probe m5s1 (KB prices.a-cabinet-actions-modifiers-scale-by-
+# 0-005-a-point-of-minister-plus-ruler-ability-plus-cabinet-efficiency).
+# The icons are the base game's own (never a DLC-only file). The file's name is no
+# vanilla file's (override.same-path-replaces-whole-file). verify_pd.py's check
+# "cabinet actions" holds each object WHOLE (CABINET_ACTIONS_EXACT) and reads its
+# texts, its icon and its tags; a change here is a change there.
+
+# The Akzise (the towns' excise of 1667): Maximum Tax for Burgher Estate and Tax
+# Efficiency - taluqdar_tax_collection.txt:7 (0.15 on the peasants) and kazenny.txt:8
+# (tiny_tax_income_efficiency_bonus, 0.01 at default_values.txt:928). No cost.
+# Since M5 step 2's mends after probe m5s2: Maximum Tax for Burgher Estate stands
+# FIRST and the progress text reads it. The probe read the outliner's line with Tax
+# Efficiency first - "+18.01% (+30.27%)": the text the Tax Efficiency total, the
+# bracket the Excise's share of the burghers' maximum tax, the larger of the two -
+# and the engine draws a modifier block in modifier_type_definitions' order (FITTED,
+# 3 of 3), so the first-listed is now both the largest and the first drawn: the line's
+# two numbers name one stat under either reading (verify_pd.py's check "cabinet
+# actions" asks both of an action of two modifiers).
+PD_cabinet_akzise = {
+	ability = adm
+	icon = kazenny
+	allow_multiple = no
+	potential = {
+		PD_role_hohenzollern_state = yes
+		is_ai = no
+		PD_reached_akzise = yes
+	}
+	country_modifier = {
+		burghers_estate_max_tax = 0.15
+		tax_income_efficiency = 0.01
+	}
+}
+
+# The General Directory (1723): Monthly Control alone - ispolneniya_zakonov.txt:9.
+# Stage 2's grant PD_general_directory (PD_modifiers.txt) and the provincial chambers
+# (PD_chambers.txt) tell the same board; this action gives neither's modifiers, no
+# proximity and no tax (the plan read's F2 and F6).
+PD_cabinet_general_directory = {
+	ability = adm
+	icon = increase_control
+	allow_multiple = no
+	potential = {
+		PD_role_hohenzollern_state = yes
+		is_ai = no
+		PD_reached_general_directory = yes
+	}
+	country_modifier = {
+		global_monthly_control = 0.005
+	}
+}
+
+# The Landrecht (1794): Legislative Efficiency - ispolneniya_zakonov.txt:8 (the
+# author's word of 2026-12-08: not Monthly Legitimacy, which vanilla's
+# strengthen_government gives every country). It adds to the 0.1 of vanilla's
+# Cocceji reform (pru_unified_legal_system) where that was taken.
+PD_cabinet_landrecht = {
+	ability = adm
+	icon = ispolneniya_zakonov
+	allow_multiple = no
+	potential = {
+		PD_role_hohenzollern_state = yes
+		is_ai = no
+		PD_reached_landrecht = yes
+	}
+	country_modifier = {
+		legislative_efficiency = 0.1
+	}
+}
+
+# The Kruemper system (1808): Manpower and Army Reinforcement Efficiency - the
+# one permanent cabinet manpower is the DLC's summon_santa_hermandad (0.05,
+# d009_iberia.txt:56); army_reinforce_efficiency as byz_extensive_conscription.txt:21
+# writes it in a country_modifier.
+PD_cabinet_kruemper = {
+	ability = mil
+	icon = byz_extensive_conscription
+	allow_multiple = no
+	potential = {
+		PD_role_hohenzollern_state = yes
+		is_ai = no
+		PD_reached_kruemper = yes
+	}
+	country_modifier = {
+		global_manpower_modifier = 0.05
+		army_reinforce_efficiency = 0.04
+	}
+}

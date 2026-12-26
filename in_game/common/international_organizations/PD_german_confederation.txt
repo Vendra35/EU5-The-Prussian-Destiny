@@ -1,0 +1,65 @@
+﻿# --- THE PRUSSIAN DESTINY - THE GERMAN CONFEDERATION (6.0.0, M3.5c) -----------
+# The league of the sovereign German states founded at Vienna on 8 June 1815,
+# presided over by Austria, dissolved at Prague in 1866. Founded by the
+# Ascension on the vienna row (scripted_effects/PD_ascension_beats.txt,
+# PD_ascension_found_confederation); the war of 1866 reads its president and
+# members (M3.8), and Prague dissolves it.
+#
+# The shape measured in PD Engine Probes (pd_probe_customs_union.txt; KB
+# hre.a-mod-io-type-is-created-at-runtime-and-takes-script-members), itself
+# tatar_yoke.txt's: unique, a leader country, every membership by script
+# (can_join always = no, KB hre.a-can-join-always-no-io-takes-members-only-by-script),
+# no leaving. No member modifier (decision 4: the Confederation bound no
+# economy; the Zollverein is M3.6) and no diplomatic capacity cost, as vanilla's
+# swiss_confederation.txt carries none: thirty small members must not pay for
+# it. The opinion bias and the loc keys the engine asks for: biases/PD_biases.txt
+# and PD_l_english.yml (KB hre.a-new-io-type-needs-an-opinion-bias-and-three-loc-keys;
+# verify_pd.py check 28).
+PD_german_confederation = {
+	has_target = no
+	unique = yes
+	show_on_diplomatic_map = yes
+	expel_members_who_are_targets_of_other_members = no
+	# M3.12: no member is expelled for a war with another - the members fought
+	# each other in 1866 and stayed members until Prague (readme.txt:28-31;
+	# vanilla foreign_league_hre.txt:7 writes the defenders' field no).
+	expel_members_who_target_the_leader = no
+	expel_members_who_are_attackers_at_war_with_other_members = no
+	expel_members_who_are_defenders_at_war_with_other_members = no
+
+	has_leader_country = yes
+	leader_type = country
+	leader = {
+		leader_country ?= {
+			add_to_list = leaders
+		}
+	}
+	leader_change_trigger_type = none
+	leader_change_method = none
+	disband_if_no_leader = no
+	leader_color = define:NMapColors|INTERNATIONAL_ORGANIZATION_LEADER_COLOR
+
+	can_declare_war = {
+		always = yes
+	}
+
+	create_visible_trigger = {
+		always = no
+	}
+
+	invite_visible_trigger = {
+		always = no
+	}
+
+	join_visible_trigger = {
+		always = no
+	}
+
+	can_join_trigger = {
+		always = no
+	}
+
+	can_leave_trigger = {
+		always = no
+	}
+}

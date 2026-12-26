@@ -1,0 +1,155 @@
+﻿# What the welcome window asks of the script (6.0.0, release step 10; in_game/gui/PD_welcome.gui reads them by
+# Player.MakeScope.ScriptValue('<name>'), so the scope is the viewer's country). Script values, not recorded variables: a
+# rule can be changed in the lobby after on_game_start has run, and here it is read as it stands.
+# if / else_if / else in a script value: vanilla script_values/diplomatic_values.txt:16; has_game_rule: triggers.log, any scope.
+
+# Where the viewer stands in the story, the first that is true: 1 the Hohenzollern state (Brandenburg); 2 the Teutonic Order;
+# 3 a court the story may reach for - the Polish crown, France while the third stage is played, the Emperor, the power seated
+# at Vienna (1866's opponent; no other clause reaches Austria), a holder of ground that a land beat, a partition or a war asks
+# for (but Saint-Germain's two places alone: their holders at the start hold ground named here as well); 4 a German state (its own text names the price Vienna offers for land); and 3 again for a court that is no German state
+# and holds ground of Vienna's or of 1866's (Lusatia, Luxembourg, Lorraine, Frisia: the code review's M1); 5 everyone else -
+# Sweden and Muscovy among them, whom no card asks for anything (its M2).
+PD_welcome_seat = {
+	value = 0
+	if = {
+		limit = {
+			PD_role_hohenzollern_state = yes
+		}
+		add = 1
+	}
+	else_if = {
+		limit = {
+			tag = TEU
+		}
+		add = 2
+	}
+	else_if = {
+		limit = {
+			OR = {
+				PD_role_polish_crown = yes
+				AND = {
+					PD_role_french_crown = yes
+					has_game_rule = PD_blood_and_iron_mechanic_enabled
+				}
+				PD_role_emperor = yes
+				PD_s2_vienna_power = yes
+				PD_role_footprint_holder = { GEO = PD_geo_neumark_1455 }
+				PD_role_footprint_holder = { GEO = PD_geo_xanten_1614 }
+				PD_role_footprint_holder = { GEO = PD_geo_westphalia_1648 }
+				PD_role_footprint_holder = { GEO = PD_geo_magdeburg_1680 }
+				PD_role_footprint_holder = { GEO = PD_geo_stockholm_1720 }
+				PD_role_footprint_holder = { GEO = PD_geo_silesia_1742 }
+				PD_role_footprint_holder = { GEO = PD_geo_partition_1772 }
+				PD_role_footprint_holder = { GEO = PD_geo_partition_1793 }
+				PD_role_footprint_holder = { GEO = PD_geo_schleswig_holstein }
+			}
+		}
+		add = 3
+	}
+	else_if = {
+		limit = {
+			PD_role_german_state = yes
+		}
+		add = 4
+	}
+	else_if = {
+		limit = {
+			OR = {
+				PD_role_footprint_holder = { GEO = PD_geo_vienna_west }
+				PD_role_footprint_holder = { GEO = PD_geo_annex_1866 }
+			}
+		}
+		add = 3
+	}
+	else = {
+		add = 5
+	}
+}
+
+# The setting chosen in each of this mod's rules (main_menu/common/game_rules/PD_config.txt), in the rule's own order; 0 where
+# none of them is on.
+PD_welcome_rule_ambition = {
+	value = 0
+	if = {
+		limit = {
+			has_game_rule = PD_brandenburg_rise_auto_conquest_yes
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_game_rule = PD_brandenburg_rise_auto_conquest_no
+		}
+		add = 2
+	}
+}
+
+PD_welcome_rule_ascension = {
+	value = 0
+	if = {
+		limit = {
+			has_game_rule = PD_the_prussian_ascension_auto_conquest_yes
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_game_rule = PD_the_prussian_ascension_auto_conquest_no
+		}
+		add = 2
+	}
+}
+
+PD_welcome_rule_reforms = {
+	value = 0
+	if = {
+		limit = {
+			has_game_rule = BRA_buff_historical
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_game_rule = BRA_buff_disabled
+		}
+		add = 2
+	}
+}
+
+PD_welcome_rule_blood_and_iron = {
+	value = 0
+	if = {
+		limit = {
+			has_game_rule = PD_blood_and_iron_mechanic_enabled
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_game_rule = PD_blood_and_iron_mechanic_disabled
+		}
+		add = 2
+	}
+}
+
+PD_welcome_rule_pace = {
+	value = 0
+	if = {
+		limit = {
+			has_game_rule = PD_timeline_frontloaded
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_game_rule = PD_timeline_strict_historical
+		}
+		add = 2
+	}
+	if = {
+		limit = {
+			has_game_rule = PD_timeline_real_dates
+		}
+		add = 3
+	}
+}

@@ -1,0 +1,331 @@
+# The welcome window (6.0.0, release step 10): a guide of this mod's own, in the manner of vanilla's "Welcome to Europa
+# Universalis V" (window_tutorial.gui). It opens by itself in every new campaign and says what the mod tells, where the
+# player stands in it, when it comes in the pace he chose, which rules he chose and where to look; a campaign begun without
+# this version gets one page of its own. It gives nothing, takes nothing and changes nothing in play.
+#
+# IT IS OPEN BY DEFAULT: no script and no state opens it, so nothing rests on the edge from the lobby. What keeps it shut:
+#   pd_welcome_closed      a flag of the client: closed in this session (it outlives its game, so the root clears it when a
+#                          game is loaded - KB gui.a-gui-variable-outlives-the-game-it-was-set-in)
+#   PD_welcome_seen        the mark in the save, written by the scripted gui PD_welcome_close: the country's own, and in single
+#                          player a global beside it (the console's tag and change_player move a player to another country)
+#   vanilla's own guides   while its walkthrough runs, or its Agenda stands open (it opens by itself at a new game and covers the
+#                          middle of the screen), this one waits and comes when they are closed; the pause menu hides it as it
+#                          hides vanilla's (window_tutorial.gui:826)
+#   the root               not in the lobby, not for an observer: every read of a country stands below it
+# Escape does not close it (vanilla's guide blanks the binding too, :808): it would take the guide away for the whole campaign
+# from a player who wanted the menu.
+# The seat and the chosen rules are script values (script_values/PD_welcome_values.txt), the years the date table's
+# (script_values/PD_date_values.txt). The page is a flag with a value: vanilla game_rules.gui, 'gamerules_page'.
+# verify_pd.py's check "the welcome window" reads this file on known boards (tools/welcome_boards.py).
+
+types PDWelcomeTypes {
+
+	# A page: a painting, its heading, its body. The paintings are the author's, 1080 x 440, drawn at vanilla's own 540 x 220.
+	type pd_welcome_page = vbox {
+		minimumsize = { 640 552 }
+		spacing = 8
+		widget = {
+			size = { 540 220 }
+			using = bg_age_event_frame
+			background = {
+				block "pd_welcome_picture" {}
+				texture_density = 2
+				fittype = centercrop
+			}
+		}
+		text_single = {
+			using = header_title_format_template
+			block "pd_welcome_heading" {}
+		}
+		block "pd_welcome_body" {}
+		expand = {}
+	}
+
+	type pd_welcome_text = text_multi {
+		max_width = 640
+		min_width = 640
+		autoresize = yes
+		fontsize = 15
+	}
+
+	# One line of a table: what it is at the left, what it is in this game at the right. It asks the script four times a second
+	# (max_update_rate: vanilla writes it on a widget, never on a box - hud_topbar.gui:178).
+	type pd_welcome_row = widget {
+		size = { 640 28 }
+		max_update_rate = 4
+		background = {
+			using = text_mask_container_texture
+			alpha = 0.7
+		}
+		text_single = {
+			parentanchor = left|vcenter
+			position = { 12 0 }
+			fontsize = 14
+			# a longer language: each side shrinks into its room, or the two run into each other
+			max_width = 325
+			block "pd_welcome_row_name" {}
+		}
+		block "pd_welcome_row_value" {}
+	}
+
+	type pd_welcome_value = text_single {
+		parentanchor = right|vcenter
+		position = { -12 0 }
+		fontsize = 14
+		max_width = 285
+		default_format = "#T"
+	}
+
+	# The page we are on: four small seals, the painted map's own.
+	type pd_welcome_dot = icon {
+		size = { 16 16 }
+		texture = "gfx/interface/PD_map/seal_gold.dds"
+		alwaystransparent = yes
+	}
+
+	type pd_welcome_button = button_regular {
+		size = { 120 33 }
+	}
+
+	type pd_welcome_button_green = button_regular_green {
+		size = { 120 33 }
+		parentanchor = right|vcenter
+	}
+}
+
+widget = {
+	name = "pd_welcome_root"
+	size = { 100% 100% }
+	layer = windows_layer
+	visible = "[And(And(Not(IsLobbyOpen), IsPlayerValid), Not(IsPlayerObserver))]"
+	allow_outside = yes
+	alwaystransparent = yes
+	filter_mouse = none
+	state = { name = pd_welcome_first trigger_on_create = yes on_start = "[GetVariableSystem.Clear('pd_welcome_closed')]" on_start = "[GetVariableSystem.Clear('pd_welcome_page')]" }
+
+	window = {
+		name = "pd_welcome_window"
+		parentanchor = center
+		movable = yes
+		resizable = no
+		alwaystransparent = no
+		filter_mouse = all
+		using = bg_window_default_alt
+		visible_at_creation = no
+		visible = "[And(And(Not(GetVariableSystem.Exists('pd_welcome_closed')), Not(Or(GetPlayer.MakeScope.GetVariable('PD_welcome_seen').IsSet, And(Not(GameIsMultiplayer), GetGlobalVariable('PD_welcome_seen').IsSet)))), And(And(Not(TutorialIsRunning), Not(IsGameViewOpen('agenda'))), Not(IsPauseMenuShown)))]"
+
+		vbox = {
+			set_parent_size_to_minimum = yes
+			using = window_margin_alt
+
+			window_selection_header_alt = {
+				blockoverride "header_text" {
+					text = "PD_welcome_title"
+				}
+			}
+
+			vbox = {
+				using = layoutpolicy_expanding
+				using = bg_main_inner_notabs_alt
+				using = window_main_tabs_margin_alt
+
+				vbox = {
+					margin = { 15 12 }
+					spacing = 10
+					pd_welcome_page = {
+						visible = "[And(GetGlobalVariable('PD_campaign_version').IsSet, Not(GetVariableSystem.Exists('pd_welcome_page')))]"
+						blockoverride "pd_welcome_picture" { texture = "gfx/interface/illustrations/PD/PD_card_the_crown.dds" }
+						blockoverride "pd_welcome_heading" { text = "PD_welcome_story" }
+						blockoverride "pd_welcome_body" {
+							pd_welcome_text = {
+								text = "PD_welcome_story_text"
+							}
+						}
+					}
+					pd_welcome_page = {
+						visible = "[And(GetGlobalVariable('PD_campaign_version').IsSet, GetVariableSystem.HasValue('pd_welcome_page', '2'))]"
+						blockoverride "pd_welcome_picture" { texture = "gfx/interface/illustrations/PD/PD_card_stage_1_opens.dds" }
+						blockoverride "pd_welcome_heading" { text = "PD_welcome_place" }
+						blockoverride "pd_welcome_body" {
+							widget = {
+								max_update_rate = 4
+								size = { 640 240 }
+								pd_welcome_text = {
+									visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_seat'), '(CFixedPoint)1')]"
+									text = "PD_welcome_place_state"
+								}
+								pd_welcome_text = {
+									visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_seat'), '(CFixedPoint)2')]"
+									text = "PD_welcome_place_order"
+								}
+								pd_welcome_text = {
+									visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_seat'), '(CFixedPoint)3')]"
+									text = "PD_welcome_place_party"
+								}
+								pd_welcome_text = {
+									visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_seat'), '(CFixedPoint)4')]"
+									text = "PD_welcome_place_german"
+								}
+								pd_welcome_text = {
+									visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_seat'), '(CFixedPoint)5')]"
+									text = "PD_welcome_place_far"
+								}
+							}
+						}
+					}
+					pd_welcome_page = {
+						visible = "[And(GetGlobalVariable('PD_campaign_version').IsSet, GetVariableSystem.HasValue('pd_welcome_page', '3'))]"
+						blockoverride "pd_welcome_picture" { texture = "gfx/interface/illustrations/PD/PD_card_stage_2_opens.dds" }
+						blockoverride "pd_welcome_heading" { text = "PD_welcome_calendar" }
+						blockoverride "pd_welcome_body" {
+							vbox = {
+								spacing = 3
+								pd_welcome_row = {
+									blockoverride "pd_welcome_row_name" { text = "rule_PD_timeline_pacing_rule" }
+									blockoverride "pd_welcome_row_value" {
+										pd_welcome_value = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_rule_pace'), '(CFixedPoint)1')]" text = "setting_PD_timeline_frontloaded" tooltip = "setting_PD_timeline_frontloaded_desc" }
+										pd_welcome_value = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_rule_pace'), '(CFixedPoint)2')]" text = "setting_PD_timeline_strict_historical" tooltip = "setting_PD_timeline_strict_historical_desc" }
+										pd_welcome_value = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_rule_pace'), '(CFixedPoint)3')]" text = "setting_PD_timeline_real_dates" tooltip = "setting_PD_timeline_real_dates_desc" }
+									}
+								}
+								pd_welcome_row = {
+									blockoverride "pd_welcome_row_name" { text = "PD_welcome_year_ambition" }
+									blockoverride "pd_welcome_row_value" {
+										pd_welcome_value = { raw_text = "[Player.MakeScope.ScriptValue('PD_row_year_ambition_opens')|0]" }
+									}
+								}
+								pd_welcome_row = {
+									blockoverride "pd_welcome_row_name" { text = "PD_welcome_year_crown" }
+									blockoverride "pd_welcome_row_value" {
+										pd_welcome_value = { raw_text = "[Player.MakeScope.ScriptValue('PD_row_year_crown_in_prussia')|0]" }
+									}
+								}
+								pd_welcome_row = {
+									blockoverride "pd_welcome_row_name" { text = "PD_welcome_year_ascension" }
+									blockoverride "pd_welcome_row_value" {
+										pd_welcome_value = { raw_text = "[Player.MakeScope.ScriptValue('PD_row_year_ascension_opens')|0]" }
+									}
+								}
+								pd_welcome_row = {
+									blockoverride "pd_welcome_row_name" { text = "PD_welcome_year_blood_and_iron" }
+									blockoverride "pd_welcome_row_value" {
+										pd_welcome_value = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_rule_blood_and_iron'), '(CFixedPoint)1')]" raw_text = "[Player.MakeScope.ScriptValue('PD_row_year_blood_and_iron_opens')|0]" }
+										pd_welcome_value = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_rule_blood_and_iron'), '(CFixedPoint)2')]" text = "PD_welcome_year_off" }
+									}
+								}
+							}
+							pd_welcome_text = {
+								text = "PD_welcome_calendar_text"
+							}
+							vbox = {
+								spacing = 3
+								pd_welcome_text = {
+									visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_rule_pace'), '(CFixedPoint)3')]"
+									text = "PD_welcome_calendar_real"
+								}
+							}
+						}
+					}
+					pd_welcome_page = {
+						visible = "[And(GetGlobalVariable('PD_campaign_version').IsSet, GetVariableSystem.HasValue('pd_welcome_page', '4'))]"
+						blockoverride "pd_welcome_picture" { texture = "gfx/interface/illustrations/PD/PD_court_berlin.dds" }
+						blockoverride "pd_welcome_heading" { text = "PD_welcome_rules" }
+						blockoverride "pd_welcome_body" {
+							vbox = {
+								spacing = 3
+								pd_welcome_row = {
+									blockoverride "pd_welcome_row_name" { text = "rule_PD_brandenburg_rise_auto_conquest" }
+									blockoverride "pd_welcome_row_value" {
+										pd_welcome_value = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_rule_ambition'), '(CFixedPoint)1')]" text = "setting_PD_brandenburg_rise_auto_conquest_yes" tooltip = "setting_PD_brandenburg_rise_auto_conquest_yes_desc" }
+										pd_welcome_value = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_rule_ambition'), '(CFixedPoint)2')]" text = "setting_PD_brandenburg_rise_auto_conquest_no" tooltip = "setting_PD_brandenburg_rise_auto_conquest_no_desc" }
+									}
+								}
+								pd_welcome_row = {
+									blockoverride "pd_welcome_row_name" { text = "rule_PD_the_prussian_ascension_auto_conquest" }
+									blockoverride "pd_welcome_row_value" {
+										pd_welcome_value = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_rule_ascension'), '(CFixedPoint)1')]" text = "setting_PD_the_prussian_ascension_auto_conquest_yes" tooltip = "setting_PD_the_prussian_ascension_auto_conquest_yes_desc" }
+										pd_welcome_value = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_rule_ascension'), '(CFixedPoint)2')]" text = "setting_PD_the_prussian_ascension_auto_conquest_no" tooltip = "setting_PD_the_prussian_ascension_auto_conquest_no_desc" }
+									}
+								}
+								pd_welcome_row = {
+									blockoverride "pd_welcome_row_name" { text = "rule_BRA_prussian_buff_rule" }
+									blockoverride "pd_welcome_row_value" {
+										pd_welcome_value = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_rule_reforms'), '(CFixedPoint)1')]" text = "setting_BRA_buff_historical" tooltip = "setting_BRA_buff_historical_desc" }
+										pd_welcome_value = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_rule_reforms'), '(CFixedPoint)2')]" text = "setting_BRA_buff_disabled" tooltip = "setting_BRA_buff_disabled_desc" }
+									}
+								}
+								pd_welcome_row = {
+									blockoverride "pd_welcome_row_name" { text = "rule_PD_blood_and_iron_mechanic_rule" }
+									blockoverride "pd_welcome_row_value" {
+										pd_welcome_value = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_rule_blood_and_iron'), '(CFixedPoint)1')]" text = "setting_PD_blood_and_iron_mechanic_enabled" tooltip = "setting_PD_blood_and_iron_mechanic_enabled_desc" }
+										pd_welcome_value = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_rule_blood_and_iron'), '(CFixedPoint)2')]" text = "setting_PD_blood_and_iron_mechanic_disabled" tooltip = "setting_PD_blood_and_iron_mechanic_disabled_desc" }
+									}
+								}
+								pd_welcome_row = {
+									blockoverride "pd_welcome_row_name" { text = "rule_PD_timeline_pacing_rule" }
+									blockoverride "pd_welcome_row_value" {
+										pd_welcome_value = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_rule_pace'), '(CFixedPoint)1')]" text = "setting_PD_timeline_frontloaded" tooltip = "setting_PD_timeline_frontloaded_desc" }
+										pd_welcome_value = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_rule_pace'), '(CFixedPoint)2')]" text = "setting_PD_timeline_strict_historical" tooltip = "setting_PD_timeline_strict_historical_desc" }
+										pd_welcome_value = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.ScriptValue('PD_welcome_rule_pace'), '(CFixedPoint)3')]" text = "setting_PD_timeline_real_dates" tooltip = "setting_PD_timeline_real_dates_desc" }
+									}
+								}
+							}
+							pd_welcome_text = {
+								text = "PD_welcome_rules_text"
+							}
+						}
+					}
+					pd_welcome_page = {
+						visible = "[Not(GetGlobalVariable('PD_campaign_version').IsSet)]"
+						blockoverride "pd_welcome_picture" { texture = "gfx/interface/illustrations/PD/PD_card_stage_1_years_over.dds" }
+						blockoverride "pd_welcome_heading" { text = "PD_welcome_old" }
+						blockoverride "pd_welcome_body" {
+							pd_welcome_text = {
+								text = "PD_welcome_old_text"
+							}
+						}
+					}
+					widget = {
+						size = { 640 36 }
+						pd_welcome_button = { parentanchor = left|vcenter visible = "[And(GetGlobalVariable('PD_campaign_version').IsSet, GetVariableSystem.HasValue('pd_welcome_page', '2'))]" text = "PD_welcome_back" tooltip = "PD_welcome_back_tt" onclick = "[GetVariableSystem.Clear('pd_welcome_page')]" }
+						pd_welcome_button = { parentanchor = left|vcenter visible = "[And(GetGlobalVariable('PD_campaign_version').IsSet, GetVariableSystem.HasValue('pd_welcome_page', '3'))]" text = "PD_welcome_back" tooltip = "PD_welcome_back_tt" onclick = "[GetVariableSystem.Set('pd_welcome_page', '2')]" }
+						pd_welcome_button = { parentanchor = left|vcenter visible = "[And(GetGlobalVariable('PD_campaign_version').IsSet, GetVariableSystem.HasValue('pd_welcome_page', '4'))]" text = "PD_welcome_back" tooltip = "PD_welcome_back_tt" onclick = "[GetVariableSystem.Set('pd_welcome_page', '3')]" }
+						widget = {
+							parentanchor = center
+							visible = "[GetGlobalVariable('PD_campaign_version').IsSet]"
+							size = { 88 16 }
+							pd_welcome_dot = { position = { 0 0 } alpha = "[Select_float(Not(GetVariableSystem.Exists('pd_welcome_page')), '(float)1', '(float)0.25')]" }
+							pd_welcome_dot = { position = { 24 0 } alpha = "[Select_float(GetVariableSystem.HasValue('pd_welcome_page', '2'), '(float)1', '(float)0.25')]" }
+							pd_welcome_dot = { position = { 48 0 } alpha = "[Select_float(GetVariableSystem.HasValue('pd_welcome_page', '3'), '(float)1', '(float)0.25')]" }
+							pd_welcome_dot = { position = { 72 0 } alpha = "[Select_float(GetVariableSystem.HasValue('pd_welcome_page', '4'), '(float)1', '(float)0.25')]" }
+						}
+						pd_welcome_button_green = { visible = "[And(GetGlobalVariable('PD_campaign_version').IsSet, Not(GetVariableSystem.Exists('pd_welcome_page')))]" text = "PD_welcome_next" tooltip = "PD_welcome_next_tt" input_action = "confirm" onclick = "[GetVariableSystem.Set('pd_welcome_page', '2')]" }
+						pd_welcome_button_green = { visible = "[And(GetGlobalVariable('PD_campaign_version').IsSet, GetVariableSystem.HasValue('pd_welcome_page', '2'))]" text = "PD_welcome_next" tooltip = "PD_welcome_next_tt" input_action = "confirm" onclick = "[GetVariableSystem.Set('pd_welcome_page', '3')]" }
+						pd_welcome_button_green = { visible = "[And(GetGlobalVariable('PD_campaign_version').IsSet, GetVariableSystem.HasValue('pd_welcome_page', '3'))]" text = "PD_welcome_next" tooltip = "PD_welcome_next_tt" input_action = "confirm" onclick = "[GetVariableSystem.Set('pd_welcome_page', '4')]" }
+						pd_welcome_button_green = { visible = "[And(GetGlobalVariable('PD_campaign_version').IsSet, GetVariableSystem.HasValue('pd_welcome_page', '4'))]" text = "PD_welcome_begin" tooltip = "PD_welcome_close_tt" onclick = "[GetVariableSystem.Set('pd_welcome_closed', 'yes')]" onclick = "[GetScriptedGui('PD_welcome_close').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						pd_welcome_button_green = { visible = "[Not(GetGlobalVariable('PD_campaign_version').IsSet)]" text = "PD_welcome_close" tooltip = "PD_welcome_close_tt" onclick = "[GetVariableSystem.Set('pd_welcome_closed', 'yes')]" onclick = "[GetScriptedGui('PD_welcome_close').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+					}
+				}
+			}
+		}
+
+		widget = {
+			parentanchor = right
+			position = { -5 5 }
+			size = { 40 40 }
+
+			ui_direction_button_holder_right = {}
+
+			button_close_alt = {
+				blockoverride "close_inputaction" {}
+				blockoverride "close_title" {
+					title = "PD_welcome_close_tt"
+				}
+				blockoverride "close_on_action" {
+					on_action = "[GetVariableSystem.Set('pd_welcome_closed', 'yes')]"
+					on_action = "[GetScriptedGui('PD_welcome_close').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				}
+			}
+		}
+	}
+}

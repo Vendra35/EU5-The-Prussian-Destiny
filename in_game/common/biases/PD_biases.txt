@@ -1,0 +1,29 @@
+﻿# --- THE PRUSSIAN DESTINY - OPINIONS (6.0.0) -----------------------------------
+# The shape of vanilla biases/03_opinion_from_events.txt:735 (we_are_kin:
+# value, yearly_decay); the name is the key's own loc.
+
+# Court the Southern Princes (PD_blood_and_iron_actions.txt): Berlin's envoys,
+# subsidies and honours at the southern courts. An alliance dies when either
+# side's opinion of the other falls below 0 (alliance_can_exist, vanilla
+# scripted_triggers/country_triggers.txt:160), so this is what keeps the
+# alliances of 1866 alive until the war - and it is read again at the November
+# Treaties (M2.4).
+PD_bi_courted_by_berlin = {
+	value = 40
+	yearly_decay = 4
+}
+
+# The German Confederation (6.0.0, M3.5c): the opinion of its members of each
+# other, which a new IO type asks for at load (international_organization_type.cpp:1489).
+# Vanilla's value for a league of equals: io_opinion_swiss_confederation = 25
+# (biases/01_opinion_scripted_diplomacy.txt:492).
+io_opinion_PD_german_confederation = {
+	value = 25
+}
+
+# The Zollverein (6.0.0, M3.6): a customs union, a looser bond than a league
+# of princes - vanilla's value for its looser leagues, 10 (the religious
+# leagues; KB hre.a-new-io-type-needs-an-opinion-bias-and-three-loc-keys).
+io_opinion_PD_zollverein = {
+	value = 10
+}

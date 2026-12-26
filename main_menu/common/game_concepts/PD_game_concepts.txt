@@ -1,0 +1,57 @@
+﻿# The Prussian Destiny's glossary (6.0.0, release step 6, piece (4)): its own terms as game concepts, listed in
+# the game's encyclopedia and opened from PD's tooltips, hints and panel texts by [Concept('pd_<key>', '<words>')|e]
+# (or [pd_<key>|e] inside the concepts' own descriptions). Vanilla's shape (main_menu/common/game_concepts/
+# 00_game_concepts.txt): a texture - here a full path, as vanilla's movement - and the loc pair game_concept_<key> /
+# game_concept_<key>_desc. Keys in lower case with pd_, apart from every vanilla key and alias. Federal Member is no
+# concept: a subject type has its own hover and page, and PD links it by ShowSubjectTypeName. verify_pd.py's check
+# "concepts" holds this folder WHOLE against its table PD_CONCEPTS: a new concept is a row there.
+
+pd_the_prussian_destiny = {
+	texture = "gfx/interface/icons/situations/pd_brandenburg.dds"
+	shown_in_loading_screen = no
+}
+
+pd_hohenzollern_state = {
+	texture = "gfx/interface/icons/situations/the_prussian_ambition/PD_am_emblem_brandenburg.dds"
+	shown_in_loading_screen = no
+}
+
+pd_german_power = {
+	texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_emblem_german.dds"
+	shown_in_loading_screen = no
+}
+
+pd_bi_rival = {
+	texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_emblem_rival.dds"
+	shown_in_loading_screen = no
+}
+
+pd_tension = {
+	texture = "gfx/interface/icons/situations/the_blood_and_iron/PD_bi_medallion.dds"
+	shown_in_loading_screen = no
+}
+
+pd_zollverein = {
+	texture = "gfx/interface/icons/buildings/customs_house.dds"
+	shown_in_loading_screen = no
+}
+
+pd_german_confederation = {
+	texture = "gfx/interface/icons/laws/categories/federal.dds"
+	shown_in_loading_screen = no
+}
+
+pd_north_german_confederation = {
+	texture = "gfx/interface/icons/laws/categories/federal.dds"
+	shown_in_loading_screen = no
+}
+
+pd_historical_settlement = {
+	texture = "gfx/interface/icons/diplomatic_actions/peace.dds"
+	shown_in_loading_screen = no
+}
+
+pd_provincial_chamber = {
+	texture = "gfx/interface/icons/map_modes/proximity.dds"
+	shown_in_loading_screen = no
+}

@@ -1,21 +1,21 @@
 # Situation panel for the_prussian_ascension.
 #
-# The state on screen is read from the situation, not restated: this whole arc
-# is one variable, PD_phase2_current_step, which moves only when the lands of
-# the current step are wholly Prussian or Prussian-subject
-# (the_prussian_ascension.txt:443 and :618). PD_zollverein_asked and
-# PD_austria_ultimatum_sent are the two diplomatic sub-lines, and
-# PD_phase2_conquest_target_country is whoever the machine is working on now.
-#
-# What the cards say about the AI comes from docs/ASCENSION-NOTES.md, which was
-# read out of the 21 phase-2 events rather than summarised from memory.
+# The state on screen is read from the situation, not restated. 6.0.0 (M3.2):
+# the stage runs as eight beats in history's order, each a situation variable
+# PD_beat_<id> with six states (scripted_effects/PD_ascension_beats.txt), in
+# three chapters: PD_s2_chapter is the chapter of the latest beat opened and
+# PD_s2_chapter_<n>_done is set once all its beats are decided. A milestone
+# reads its own chapter's flag, never the number (KB
+# gui.a-medallion-off-a-high-water-mark-is-a-chapter-not-a-fact). M3.10 adds
+# the chronicle years and the full texts; until 5.1.1 this panel read three
+# conquest steps (docs/ASCENSION-NOTES.md describes them).
 #
 # Patterns: the_blood_and_iron.gui (this mod's finished reference), vanilla
 # rise_of_the_ottomans.gui:14 (reading a country out of a situation variable).
 
 types PrussianAscensionTypes {
 
-	# One rung of the road. Three states, not two: done, current, still ahead.
+	# One rung of the road: done (or settled), current, ahead (or passed), failed.
 	type pd_pa_road_row = hbox {
 		layoutpolicy_horizontal = expanding
 		spacing = 8
@@ -35,6 +35,11 @@ types PrussianAscensionTypes {
 			size = { 16 16 }
 			texture = "gfx/interface/progressbars/empty_circle_bg.dds"
 			block "pd_pa_road_pending" { visible = yes }
+		}
+		icon = {
+			size = { 16 16 }
+			texture = "gfx/interface/progressbars/red_circle_bg.dds"
+			block "pd_pa_road_failed" { visible = no }
 		}
 		text_single = {
 			fontsize = 15
@@ -77,7 +82,7 @@ types PrussianAscensionTypes {
 	# greyed by `enabled` until the step is reached, the step's name over it
 	# and the step's own tooltip.
 	type pd_pa_step_banner = widget {
-		size = { 260 50 }
+		size = { 248 48 }
 		block "pd_pa_step_tooltip" {}
 		# everything in this widget greys with its `enabled` (the step test the
 		# instance sets), the way the milestones and vanilla's threshold medallions
@@ -94,23 +99,37 @@ types PrussianAscensionTypes {
 				size = { 100% 100% }
 				parentanchor = center
 				alwaystransparent = yes
-				widget = { size = { 34 10 } }
+				widget = { size = { 51 10 } }
 				text_single = {
 					layoutpolicy_horizontal = expanding
 					autoresize = yes
 					align = center
-					fontsize = 13
+					fontsize = 12
+					# a longer language shrinks into the banner's field and stays whole
+					max_width = 168
 					default_format = "#header_titles"
 					alwaystransparent = yes
 					block "pd_pa_step_text" { raw_text = "" }
 				}
-				widget = { size = { 12 10 } }
+				widget = { size = { 24 10 } }
 			}
 		}
 	}
 }
 
 situation_panel = {
+
+	# Release step 6 (6.0.0): each outcome row's hint button opens that outcome's hint. The row's index
+	# (PdxGuiWidget.GetIndexInDataModel, 0 for the first outcome in the situation file's order) picks the hint;
+	# the last row is the chain's final else (probe ep1's form, law
+	# gui.an-outcome-rows-hint-button-can-choose-its-hint-by-the-rows-index). The order here IS the situation
+	# file's outcome order: the check "outcome hints" (tools/verify_pd.py) refuses any other.
+	blockoverride "situation_panel_outcome_hint" {
+		action_tooltip = {
+			title = "OPEN_HINT"
+			on_action = "[OpenLateralViewWithParams('hints', LinkParam('selected_hint', Select_CString(EqualTo_int32(PdxGuiWidget.GetIndexInDataModel, '(int32)0'), 'hint_pd_ascension_outcome_victory', Select_CString(EqualTo_int32(PdxGuiWidget.GetIndexInDataModel, '(int32)1'), 'hint_pd_ascension_outcome_hegemony_lost', Select_CString(EqualTo_int32(PdxGuiWidget.GetIndexInDataModel, '(int32)2'), 'hint_pd_ascension_outcome_prussia_gone', 'hint_pd_ascension_outcome_time')))))]"
+		}
+	}
 
 	##################################### TOP HEADER #####################################
 	# Which of the three steps the ascension stands on.
@@ -130,8 +149,8 @@ situation_panel = {
 			expand = {}
 			country_flag_very_small = {
 				datacontext = "[GetCountry('PRU')]"
-				visible = "[GetCountry('PRU').IsValid]"
-				tooltip = "PD_pa_step_meter_tt"
+				visible = "[GetCountry('PRU').Exists]"
+				tooltip = "PD_pa_chapter_meter_tt"
 			}
 			widget = { size = { 8 10 } }
 			widget = {
@@ -142,24 +161,24 @@ situation_panel = {
 				}
 				pd_pa_milestone = {
 					blockoverride "pd_pa_milestone_position" { position = { 60 4 } }
-					blockoverride "pd_pa_milestone_state" { enabled = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)1')]" tooltip = "PD_pa_step_1_tt" }
+					blockoverride "pd_pa_milestone_state" { enabled = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_chapter_1_done').IsSet]" tooltip = "PD_pa_chapter_1_tt" }
 					blockoverride "pd_pa_milestone_text" { raw_text = "I" }
 				}
 				pd_pa_milestone = {
 					blockoverride "pd_pa_milestone_position" { position = { 127 4 } }
-					blockoverride "pd_pa_milestone_state" { enabled = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)2')]" tooltip = "PD_pa_step_2_tt" }
+					blockoverride "pd_pa_milestone_state" { enabled = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_chapter_2_done').IsSet]" tooltip = "PD_pa_chapter_2_tt" }
 					blockoverride "pd_pa_milestone_text" { raw_text = "II" }
 				}
 				pd_pa_milestone = {
 					blockoverride "pd_pa_milestone_position" { position = { 196 4 } }
-					blockoverride "pd_pa_milestone_state" { enabled = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)3')]" tooltip = "PD_pa_step_3_tt" }
+					blockoverride "pd_pa_milestone_state" { enabled = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_chapter_3_done').IsSet]" tooltip = "PD_pa_chapter_3_tt" }
 					blockoverride "pd_pa_milestone_text" { raw_text = "III" }
 				}
 			}
 			widget = { size = { 8 10 } }
 			country_flag_very_small = {
-				datacontext = "[GetUniqueInternationalOrganization('hre').GetLeaderCountry]"
-				visible = "[GetUniqueInternationalOrganization('hre').HasValidLeaderCountry]"
+				datacontext = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_emperor').GetCountry]"
+				visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_emperor').GetCountry.Exists]"
 				tooltip = "PD_pa_court_emp_tt"
 			}
 			expand = {}
@@ -191,24 +210,23 @@ situation_panel = {
 		}
 
 		blockoverride "FirstCountryVisible" {
-			visible = "[GetCountry('PRU').IsValid]"
+			visible = "[GetCountry('PRU').Exists]"
 		}
 		blockoverride "FirstCountryContext" {
 			datacontext = "[GetCountry('PRU')]"
 		}
 
-		# The Emperor, whoever currently holds the title - NOT Austria. This was
+		# The Emperor, whoever currently holds the office - NOT Austria. This was
 		# hardcoded to HAB at first, which showed the wrong throne the moment the
 		# crown sat anywhere else (Upper Bavaria, in the campaign that caught it).
-		# The situation's own map_color already reads the office rather than the
-		# tag (the_prussian_ascension.txt:1172); the panel now matches it.
-		# HasValidLeaderCountry also covers the Empire being dismantled, which
-		# this mod allows.
+		# 6.0.0 (M3.10): the situation writes the seat (PD_s2_emperor,
+		# PD_ascension_record_emperor) - the Emperor, after 1806 the German
+		# Confederation's president - read as Blood and Iron reads its Rival.
 		blockoverride "SecondCountryVisible" {
-			visible = "[GetUniqueInternationalOrganization('hre').HasValidLeaderCountry]"
+			visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_emperor').GetCountry.Exists]"
 		}
 		blockoverride "SecondCountryContext" {
-			datacontext = "[GetUniqueInternationalOrganization('hre').GetLeaderCountry]"
+			datacontext = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_emperor').GetCountry]"
 		}
 
 		blockoverride "first_character_portrait_anchor" {
@@ -235,19 +253,25 @@ situation_panel = {
 	# 5.1.0: under the Breakdown title and before the engine's Outcomes card
 	# (vanilla's block holds only `using = situation_outcomes`, common.gui:272;
 	# repeated here so the card stays). Inside the imperial frame (a cornered-
-	# stretched background; corners 92x124 of the 1000x632 texture at density 2,
-	# the crown 138px deep at the top centre, the eagle 151px at the bottom):
-	# Prussia's emblem and the Emperor's, the numeral plate and the marble
-	# column between them, the names, and the three steps as banners, lit as
-	# far as the road has been walked. The Emperor is the Empire's leader
+	# stretched background, 1000x632 at density 2; M4.10: { 75 88 } holds the
+	# whole corner art, 149x175 texture pixels, and the crown and the eagle, 137
+	# and 149 deep): Prussia's emblem and the Emperor's, the three steps stacked
+	# as banners between them, lit as far as the road has been walked, and the
+	# names under the emblems. Three columns since M4.10: the old stack stood 475
+	# high and drew the side ornament x3.34. The Emperor is the Empire's leader
 	# country, an office; "No Emperor" when the Empire has none.
 	blockoverride "situation_panel_main_content_top" {
+		# THE OPEN TURN (release step 8): which turn is open, until when, what we can do (PD_open_turn.gui, written by
+		# tools/gen_open_turn.py). Written before the scene since 2026-12-23: under the scene it began below the fold at
+		# 1080p. The engine draws the Outcomes card above both, whatever the order written.
+		pd_open_turn_s2 = {}
+
 		vbox = {
 			layoutpolicy_horizontal = expanding
 			background = {
 				texture = "gfx/interface/icons/situations/the_prussian_ascension/PD_pa_frame.dds"
 				spriteType = Corneredstretched
-				spriteborder = { 92 124 }
+				spriteborder = { 75 88 }
 				texture_density = 2
 			}
 			margin_left = 46
@@ -267,21 +291,21 @@ situation_panel = {
 			hbox = {
 				spacing = 0
 					widget = {
-						size = { 195 110 }
+						size = { 82 150 }
 						widget = {
-							size = { 100 100 }
+							size = { 80 80 }
 							parentanchor = center
 							icon = {
 								size = { 100% 100% }
 								parentanchor = center
 								texture = "gfx/interface/icons/situations/the_prussian_ascension/PD_pa_emblem_prussia.dds"
-								visible = "[And(GetCountry('PRU').IsValid, GetCountry('PRU').IsPlayer)]"
+								visible = "[And(GetCountry('PRU').Exists, GetCountry('PRU').IsPlayer)]"
 							}
 							icon = {
 								size = { 100% 100% }
 								parentanchor = center
 								texture = "gfx/interface/icons/situations/the_prussian_ascension/PD_pa_emblem_prussia_unavailable.dds"
-								visible = "[Not(And(GetCountry('PRU').IsValid, GetCountry('PRU').IsPlayer))]"
+								visible = "[Not(And(GetCountry('PRU').Exists, GetCountry('PRU').IsPlayer))]"
 							}
 							tooltipwidget = {
 								ContextualTooltipType = {
@@ -289,7 +313,7 @@ situation_panel = {
 										texture = "gfx/interface/icons/situations/the_prussian_ascension.dds"
 									}
 									blockoverride "title_text" {
-										text = "[GetCountry('PRU').GetName]"
+										text = "[Select_CString(GetCountry('PRU').Exists, GetCountry('PRU').GetName, Localize('PD_pa_no_prussia'))]"
 									}
 									blockoverride "concept_link" {
 										text = "[situation|e]"
@@ -305,73 +329,41 @@ situation_panel = {
 							}
 						}
 					}
-				# the numeral plate over the marble column, between the emblems:
-				# explicit positions, no layout
-				widget = {
-					size = { 10 110 }
-					widget = {
-						size = { 48 110 }
-						parentanchor = center
-						widget = {
-							size = { 48 61 }
-							position = { 0 0 }
-							tooltip = "PD_pa_step_meter_tt"
-							icon = {
-								size = { 100% 100% }
-								parentanchor = center
-								texture = "gfx/interface/icons/situations/the_prussian_ascension/PD_pa_plate.dds"
-							}
-							text_single = {
-								parentanchor = center
-								align = center|nobaseline
-								fontsize = 14
-								default_format = "#header_titles"
-								alwaystransparent = yes
-								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)1')]"
-								raw_text = "I"
-							}
-							text_single = {
-								parentanchor = center
-								align = center|nobaseline
-								fontsize = 14
-								default_format = "#header_titles"
-								alwaystransparent = yes
-								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)2')]"
-								raw_text = "II"
-							}
-							text_single = {
-								parentanchor = center
-								align = center|nobaseline
-								fontsize = 14
-								default_format = "#header_titles"
-								alwaystransparent = yes
-								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)3')]"
-								raw_text = "III"
-							}
-						}
-						icon = {
-							size = { 24 49 }
-							position = { 12 61 }
-							texture = "gfx/interface/icons/situations/the_prussian_ascension/PD_pa_column.dds"
-						}
+				# the three chapters, lit once the road has reached them
+				vbox = {
+					spacing = 3
+					pd_pa_step_banner = {
+						blockoverride "pd_pa_step_tooltip" { tooltip = "PD_pa_chapter_1_tt" }
+						blockoverride "pd_pa_step_state" { enabled = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_chapter').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_pa_step_text" { text = "PD_pa_banner_1" }
+					}
+					pd_pa_step_banner = {
+						blockoverride "pd_pa_step_tooltip" { tooltip = "PD_pa_chapter_2_tt" }
+						blockoverride "pd_pa_step_state" { enabled = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_chapter').GetValue, '(CFixedPoint)2')]" }
+						blockoverride "pd_pa_step_text" { text = "PD_pa_banner_2" }
+					}
+					pd_pa_step_banner = {
+						blockoverride "pd_pa_step_tooltip" { tooltip = "PD_pa_chapter_3_tt" }
+						blockoverride "pd_pa_step_state" { enabled = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_chapter').GetValue, '(CFixedPoint)3')]" }
+						blockoverride "pd_pa_step_text" { text = "PD_pa_banner_3" }
 					}
 				}
 					widget = {
-						size = { 195 110 }
+						size = { 82 150 }
 						widget = {
-							size = { 100 100 }
+							size = { 80 80 }
 							parentanchor = center
 							icon = {
 								size = { 100% 100% }
 								parentanchor = center
 								texture = "gfx/interface/icons/situations/the_prussian_ascension/PD_pa_emblem_emperor.dds"
-								visible = "[And(GetUniqueInternationalOrganization('hre').HasValidLeaderCountry, GetUniqueInternationalOrganization('hre').GetLeaderCountry.IsPlayer)]"
+								visible = "[And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_emperor').GetCountry.Exists, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_emperor').GetCountry.IsPlayer)]"
 							}
 							icon = {
 								size = { 100% 100% }
 								parentanchor = center
 								texture = "gfx/interface/icons/situations/the_prussian_ascension/PD_pa_emblem_emperor_unavailable.dds"
-								visible = "[Not(And(GetUniqueInternationalOrganization('hre').HasValidLeaderCountry, GetUniqueInternationalOrganization('hre').GetLeaderCountry.IsPlayer))]"
+								visible = "[Not(And(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_emperor').GetCountry.Exists, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_emperor').GetCountry.IsPlayer))]"
 							}
 							tooltipwidget = {
 								ContextualTooltipType = {
@@ -379,7 +371,7 @@ situation_panel = {
 										texture = "gfx/interface/icons/situations/the_prussian_ascension.dds"
 									}
 									blockoverride "title_text" {
-										text = "[Select_CString(GetUniqueInternationalOrganization('hre').HasValidLeaderCountry, GetUniqueInternationalOrganization('hre').GetLeaderCountry.GetName, Localize('PD_pa_no_emperor'))]"
+										text = "[Select_CString(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_emperor').GetCountry.Exists, SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_emperor').GetCountry.GetName, Localize('PD_pa_no_emperor'))]"
 									}
 									blockoverride "concept_link" {
 										text = "[situation|e]"
@@ -398,44 +390,41 @@ situation_panel = {
 			}
 
 			hbox = {
-				spacing = 10
+				spacing = 0
 				widget = {
-					size = { 195 18 }
+					size = { 82 18 }
 					text_single = {
 						parentanchor = center
 						align = center
 						fontsize = 13
 						default_format = "#header_titles"
-						text = "[GetCountry('PRU').GetName]"
+						# a Prussia annexed whole is named no more (probe s12's launch 2): Exists, not IsValid
+						max_width = 82
+						text = "[Select_CString(GetCountry('PRU').Exists, GetCountry('PRU').GetName, Localize('PD_pa_no_prussia'))]"
 					}
 				}
+				widget = { size = { 248 18 } }
 				widget = {
-					size = { 195 18 }
+					size = { 82 18 }
 					text_single = {
 						parentanchor = center
 						align = center
 						fontsize = 13
 						default_format = "#header_titles"
-						text = "[Select_CString(GetUniqueInternationalOrganization('hre').HasValidLeaderCountry, GetUniqueInternationalOrganization('hre').GetLeaderCountry.GetName, Localize('PD_pa_no_emperor'))]"
+						# Round 17's F6: "Upper Bavaria" ended on the frame's inner line and a longer
+						# Emperor's name would run over it. The label keeps its box and the font shrinks
+						# to fit or is cut - vanilla's single-line shape, alert_settings.gui:123-128
+						# (fontsize_min with autoresize = no), a fixed size beside parentanchor and
+						# align as building_view.gui:1177-1182. Six units narrower than its column: 82
+						# is the width that touched the line. Whether a single line shrinks or only
+						# elides is unmeasured (KB gui.every-text-inherits-fontsize-min-eight); not
+						# yet seen in a game - the M4 test's panel pictures.
+						size = { 76 18 }
+						autoresize = no
+						fontsize_min = 9
+						text = "[Select_CString(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_emperor').GetCountry.Exists,SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_emperor').GetCountry.GetName, Localize('PD_pa_no_emperor'))]"
 					}
 				}
-			}
-
-			# the three steps, lit as far as the road has been walked
-			pd_pa_step_banner = {
-				blockoverride "pd_pa_step_tooltip" { tooltip = "PD_pa_step_1_tt" }
-				blockoverride "pd_pa_step_state" { enabled = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)1')]" }
-				blockoverride "pd_pa_step_text" { text = "[Select_CString(And(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)1'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_diverted').GetValue, '(CFixedPoint)1')), Localize('PD_pa_banner_1_diverted'), Localize('PD_pa_banner_1'))]" }
-			}
-			pd_pa_step_banner = {
-				blockoverride "pd_pa_step_tooltip" { tooltip = "PD_pa_step_2_tt" }
-				blockoverride "pd_pa_step_state" { enabled = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)2')]" }
-				blockoverride "pd_pa_step_text" { text = "PD_pa_banner_2" }
-			}
-			pd_pa_step_banner = {
-				blockoverride "pd_pa_step_tooltip" { tooltip = "PD_pa_step_3_tt" }
-				blockoverride "pd_pa_step_state" { enabled = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)3')]" }
-				blockoverride "pd_pa_step_text" { text = "PD_pa_banner_3" }
 			}
 		}
 
@@ -443,6 +432,9 @@ situation_panel = {
 	}
 
 	blockoverride "situation_panel_main_content" {
+
+		# THE PAINTED MAP (release step 9): the strip that unfolds it (in_game/gui/PD_map.gui, written by tools/gen_map.py).
+		pd_map_door = {}
 
 		# CARD 1: what the situation is.
 		situation_card_expandable = {
@@ -506,7 +498,7 @@ situation_panel = {
 			}
 		}
 
-		# CARD 3: the road, the diplomacy, and who is being worked on now.
+		# CARD 3: the road - the eight beats in their chapters, and where each stands.
 		situation_card_expandable = {
 			blockoverride "header_button_onclick" {
 				onclick = "[LateralView.Vars.Toggle( 'the_prussian_ascension_road_toggled' )]"
@@ -521,8 +513,8 @@ situation_panel = {
 				text_single = {
 					fontsize = 14
 					default_format = "#subtle_name"
-					raw_text = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue|0] / 3"
-					tooltip = "PD_pa_step_meter_tt"
+					raw_text = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_chapters_done').GetValue|0] / 3"
+					tooltip = "PD_pa_chapter_meter_tt"
 				}
 			}
 			blockoverride "bottom_content" {
@@ -531,219 +523,617 @@ situation_panel = {
 					margin = { 15 10 }
 					spacing = 8
 
-					text_single = {
+					text_multi = {
 						layoutpolicy_horizontal = expanding
+						max_width = 440
+						autoresize = yes
 						fontsize = 13
 						text = "PD_pa_road_hint"
 						default_format = "#subtle_name"
-						tooltip = "PD_pa_step_meter_tt"
+						tooltip = "PD_pa_chapter_meter_tt"
 					}
 
-					pd_pa_road_row = {
-						blockoverride "pd_pa_road_tooltip" { tooltip = "PD_pa_step_1_tt" }
-						blockoverride "pd_pa_road_done" {
-							visible = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)2')]"
-						}
-						blockoverride "pd_pa_road_current" {
-							visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)1')]"
-						}
-						blockoverride "pd_pa_road_pending" { visible = no }
-						blockoverride "pd_pa_road_name" { text = "PD_pa_step_1" }
-						blockoverride "pd_pa_road_value" {
-							text_single = {
-								fontsize = 14
-								visible = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)2')]"
-								text = "PD_pa_state_done"
-								default_format = "#G"
-							}
-							text_single = {
-								fontsize = 14
-								visible = "[And( EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)1'), Not(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_diverted').GetValue, '(CFixedPoint)1')) )]"
-								text = "PD_pa_state_current"
-								default_format = "#Y"
-							}
-							text_single = {
-								fontsize = 14
-								visible = "[And( EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)1'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_diverted').GetValue, '(CFixedPoint)1') )]"
-								text = "PD_pa_state_diverted"
-								default_format = "#R"
-							}
-						}
-					}
-
-					# The step has been open five years or more and Silesia is still
-					# shut. Nothing on this panel mentioned the clock that drives both
-					# fallbacks, so a stuck situation looked identical to a healthy one.
-					text_multi = {
-						layoutpolicy_horizontal = expanding
-						max_width = 500
-						autoresize = yes
-						fontsize = 13
-						visible = "[And( EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)1'), And( GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_step_stall').GetValue, '(CFixedPoint)60'), Not(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_diverted').GetValue, '(CFixedPoint)1')) ) )]"
-						text = "PD_pa_stall_note"
-						default_format = "#subtle_name"
-					}
-
-					# Only drawn once the situation has given up on Silesia for now.
-					text_multi = {
-						layoutpolicy_horizontal = expanding
-						max_width = 500
-						autoresize = yes
-						fontsize = 13
-						visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_diverted').GetValue, '(CFixedPoint)1')]"
-						text = "PD_pa_diverted_note"
-						default_format = "#subtle_name"
-					}
-
-					pd_pa_road_row = {
-						blockoverride "pd_pa_road_tooltip" { tooltip = "PD_pa_step_2_tt" }
-						blockoverride "pd_pa_road_done" {
-							visible = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)3')]"
-						}
-						blockoverride "pd_pa_road_current" {
-							visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)2')]"
-						}
-						blockoverride "pd_pa_road_pending" {
-							visible = "[LessThan_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)2')]"
-						}
-						blockoverride "pd_pa_road_name" { text = "PD_pa_step_2" }
-						blockoverride "pd_pa_road_value" {
-							text_single = {
-								fontsize = 14
-								visible = "[GreaterThanOrEqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)3')]"
-								text = "PD_pa_state_done"
-								default_format = "#G"
-							}
-							text_single = {
-								fontsize = 14
-								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)2')]"
-								text = "PD_pa_state_current"
-								default_format = "#Y"
-							}
-							text_single = {
-								fontsize = 14
-								visible = "[LessThan_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)2')]"
-								text = "PD_pa_state_ahead"
-								default_format = "#subtle_name"
-							}
-						}
-					}
-
-					pd_pa_road_row = {
-						blockoverride "pd_pa_road_tooltip" { tooltip = "PD_pa_step_3_tt" }
-						blockoverride "pd_pa_road_done" { visible = no }
-						blockoverride "pd_pa_road_current" {
-							visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)3')]"
-						}
-						blockoverride "pd_pa_road_pending" {
-							visible = "[LessThan_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)3')]"
-						}
-						blockoverride "pd_pa_road_name" { text = "PD_pa_step_3" }
-						blockoverride "pd_pa_road_value" {
-							text_single = {
-								fontsize = 14
-								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)3')]"
-								text = "PD_pa_state_current"
-								default_format = "#Y"
-							}
-							text_single = {
-								fontsize = 14
-								visible = "[LessThan_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_current_step').GetValue, '(CFixedPoint)3')]"
-								text = "PD_pa_state_ahead"
-								default_format = "#subtle_name"
-							}
-						}
-					}
-
-					text_single = {
-						layoutpolicy_horizontal = expanding
-						fontsize = 15
-						text = "PD_pa_sec_diplomacy"
-						default_format = "#T"
-					}
 
 					hbox = {
 						layoutpolicy_horizontal = expanding
-						spacing = 8
-						icon = {
-							size = { 16 16 }
-							texture = "gfx/interface/progressbars/green_circle_bg.dds"
-							visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_zollverein_asked').IsSet]"
-						}
-						icon = {
-							size = { 16 16 }
-							texture = "gfx/interface/progressbars/empty_circle_bg.dds"
-							visible = "[Not(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_zollverein_asked').IsSet)]"
-						}
-						text_single = {
-							fontsize = 14
-							visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_zollverein_asked').IsSet]"
-							text = "PD_pa_zollverein_offered"
-						}
-						text_single = {
-							fontsize = 14
-							visible = "[Not(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_zollverein_asked').IsSet)]"
-							text = "PD_pa_zollverein_waiting"
-							default_format = "#subtle_name"
-						}
-						expand = {}
-					}
-
-					hbox = {
-						layoutpolicy_horizontal = expanding
-						spacing = 8
-						icon = {
-							size = { 16 16 }
-							texture = "gfx/interface/progressbars/red_circle_bg.dds"
-							visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_austria_ultimatum_sent').IsSet]"
-						}
-						icon = {
-							size = { 16 16 }
-							texture = "gfx/interface/progressbars/empty_circle_bg.dds"
-							visible = "[Not(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_austria_ultimatum_sent').IsSet)]"
-						}
-						text_single = {
-							fontsize = 14
-							visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_austria_ultimatum_sent').IsSet]"
-							text = "PD_pa_ultimatum_sent"
-						}
-						text_single = {
-							fontsize = 14
-							visible = "[Not(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_austria_ultimatum_sent').IsSet)]"
-							text = "PD_pa_ultimatum_waiting"
-							default_format = "#subtle_name"
-						}
-						expand = {}
-					}
-
-					text_single = {
-						layoutpolicy_horizontal = expanding
-						fontsize = 15
-						text = "PD_pa_sec_target"
-						default_format = "#T"
-					}
-
-					hbox = {
-						layoutpolicy_horizontal = expanding
-						spacing = 8
-						visible = "[And( EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_conquest_target').GetValue, '(CFixedPoint)1'), SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_conquest_target_country').GetCountry.IsValid )]"
-						country_flag_small = {
-							datacontext = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_conquest_target_country').GetCountry]"
-						}
+						spacing = 6
+						tooltip = "PD_pa_chapter_1_tt"
 						text_single = {
 							fontsize = 15
-							text = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_conquest_target_country').GetCountry.GetName]"
-							tooltip = "PD_pa_target_tt"
+							text = "PD_pa_banner_1"
+							default_format = "#T"
+						}
+						# the chapter is finished: vanilla's green check
+						icon = {
+							size = { 18 18 }
+							visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_chapter_1_done').IsSet]"
+							texture = "gfx/interface/icons/disasters/end_requirements_green.dds"
 						}
 						expand = {}
 					}
-					text_single = {
+
+					pd_pa_road_row = {
+						blockoverride "pd_pa_road_tooltip" { tooltip = "PD_pa_beat_silesia_tt" }
+						blockoverride "pd_pa_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_silesia').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_silesia').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_pa_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_silesia').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_pa_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_silesia').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_silesia').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_pa_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_silesia').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_pa_road_name" { text = "PD_pa_beat_silesia" }
+						blockoverride "pd_pa_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_silesia').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_silesia').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_silesia').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_silesia').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_silesia').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open, and no year of its own yet
+							hbox = {
+								visible = "[And(And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_silesia').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_silesia').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_silesia_war').IsSet), Not(Or(GetGlobalVariable('PD_chron_breslau').IsSet, GetGlobalVariable('PD_chron_silesia_settlement').IsSet)))]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_silesia_war').GetValue|0]"
+								}
+							}
+							# The year it happened (M3.10): the chronicle, set once by
+							# PD_chronicle_record; GetGlobalVariable returns a Scope with IsSet and
+							# GetValue (data_types_script.txt:28, :3427, :3292).
+							text_single = {
+								fontsize = 14
+								visible = "[GetGlobalVariable('PD_chron_breslau').IsSet]"
+								raw_text = "[GetGlobalVariable('PD_chron_breslau').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+							# The year it happened (M3.10): the chronicle, set once by
+							# PD_chronicle_record; GetGlobalVariable returns a Scope with IsSet and
+							# GetValue (data_types_script.txt:28, :3427, :3292).
+							text_single = {
+								fontsize = 14
+								visible = "[GetGlobalVariable('PD_chron_silesia_settlement').IsSet]"
+								raw_text = "[GetGlobalVariable('PD_chron_silesia_settlement').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
+					}
+
+					pd_pa_road_row = {
+						blockoverride "pd_pa_road_tooltip" { tooltip = "PD_pa_beat_partition_1772_tt" }
+						blockoverride "pd_pa_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1772').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1772').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_pa_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1772').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_pa_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1772').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1772').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_pa_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1772').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_pa_road_name" { text = "PD_pa_beat_partition_1772" }
+						blockoverride "pd_pa_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1772').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1772').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1772').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1772').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1772').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open, and no year of its own yet
+							hbox = {
+								visible = "[And(And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1772').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1772').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_first_partition').IsSet), Not(GetGlobalVariable('PD_chron_first_partition').IsSet))]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_first_partition').GetValue|0]"
+								}
+							}
+							# The year it happened (M3.10): the chronicle, set once by
+							# PD_chronicle_record; GetGlobalVariable returns a Scope with IsSet and
+							# GetValue (data_types_script.txt:28, :3427, :3292).
+							text_single = {
+								fontsize = 14
+								visible = "[GetGlobalVariable('PD_chron_first_partition').IsSet]"
+								raw_text = "[GetGlobalVariable('PD_chron_first_partition').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
+					}
+
+					pd_pa_road_row = {
+						blockoverride "pd_pa_road_tooltip" { tooltip = "PD_pa_beat_partition_1793_tt" }
+						blockoverride "pd_pa_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1793').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1793').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_pa_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1793').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_pa_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1793').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1793').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_pa_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1793').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_pa_road_name" { text = "PD_pa_beat_partition_1793" }
+						blockoverride "pd_pa_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1793').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1793').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1793').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1793').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1793').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open, and no year of its own yet
+							hbox = {
+								visible = "[And(And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1793').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_partition_1793').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_second_partition').IsSet), Not(GetGlobalVariable('PD_chron_second_partition').IsSet))]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_second_partition').GetValue|0]"
+								}
+							}
+							# The year it happened (M3.10): the chronicle, set once by
+							# PD_chronicle_record; GetGlobalVariable returns a Scope with IsSet and
+							# GetValue (data_types_script.txt:28, :3427, :3292).
+							text_single = {
+								fontsize = 14
+								visible = "[GetGlobalVariable('PD_chron_second_partition').IsSet]"
+								raw_text = "[GetGlobalVariable('PD_chron_second_partition').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
+					}
+
+
+					hbox = {
 						layoutpolicy_horizontal = expanding
-						fontsize = 14
-						visible = "[Not(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_phase2_conquest_target').GetValue, '(CFixedPoint)1'))]"
-						text = "PD_pa_target_none"
-						default_format = "#subtle_name"
-						tooltip = "PD_pa_target_tt"
+						spacing = 6
+						tooltip = "PD_pa_chapter_2_tt"
+						text_single = {
+							fontsize = 15
+							text = "PD_pa_banner_2"
+							default_format = "#T"
+						}
+						# the chapter is finished: vanilla's green check
+						icon = {
+							size = { 18 18 }
+							visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_chapter_2_done').IsSet]"
+							texture = "gfx/interface/icons/disasters/end_requirements_green.dds"
+						}
+						expand = {}
+					}
+
+					pd_pa_road_row = {
+						blockoverride "pd_pa_road_tooltip" { tooltip = "PD_pa_beat_hre_end_tt" }
+						blockoverride "pd_pa_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_hre_end').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_hre_end').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_pa_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_hre_end').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_pa_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_hre_end').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_hre_end').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_pa_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_hre_end').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_pa_road_name" { text = "PD_pa_beat_hre_end" }
+						blockoverride "pd_pa_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_hre_end').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_hre_end').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_hre_end').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_hre_end').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_hre_end').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open, and no year of its own yet
+							hbox = {
+								visible = "[And(And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_hre_end').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_hre_end').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_hre_ends').IsSet), Not(GetGlobalVariable('PD_chron_hre_ends').IsSet))]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_hre_ends').GetValue|0]"
+								}
+							}
+							# The year it happened (M3.10): the chronicle, set once by
+							# PD_chronicle_record; GetGlobalVariable returns a Scope with IsSet and
+							# GetValue (data_types_script.txt:28, :3427, :3292).
+							text_single = {
+								fontsize = 14
+								visible = "[GetGlobalVariable('PD_chron_hre_ends').IsSet]"
+								raw_text = "[GetGlobalVariable('PD_chron_hre_ends').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
+					}
+
+					pd_pa_road_row = {
+						blockoverride "pd_pa_road_tooltip" { tooltip = "PD_pa_beat_vienna_tt" }
+						blockoverride "pd_pa_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_vienna').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_vienna').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_pa_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_vienna').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_pa_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_vienna').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_vienna').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_pa_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_vienna').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_pa_road_name" { text = "PD_pa_beat_vienna" }
+						blockoverride "pd_pa_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_vienna').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_vienna').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_vienna').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_vienna').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_vienna').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open, and no year of its own yet
+							hbox = {
+								visible = "[And(And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_vienna').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_vienna').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_vienna').IsSet), Not(GetGlobalVariable('PD_chron_vienna').IsSet))]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_vienna').GetValue|0]"
+								}
+							}
+							# The year it happened (M3.10): the chronicle, set once by
+							# PD_chronicle_record; GetGlobalVariable returns a Scope with IsSet and
+							# GetValue (data_types_script.txt:28, :3427, :3292).
+							text_single = {
+								fontsize = 14
+								visible = "[GetGlobalVariable('PD_chron_vienna').IsSet]"
+								raw_text = "[GetGlobalVariable('PD_chron_vienna').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
+					}
+
+					pd_pa_road_row = {
+						blockoverride "pd_pa_road_tooltip" { tooltip = "PD_pa_beat_zollverein_tt" }
+						blockoverride "pd_pa_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_zollverein').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_zollverein').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_pa_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_zollverein').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_pa_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_zollverein').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_zollverein').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_pa_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_zollverein').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_pa_road_name" { text = "PD_pa_beat_zollverein" }
+						blockoverride "pd_pa_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_zollverein').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_zollverein').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_zollverein').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_zollverein').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_zollverein').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open, and no year of its own yet
+							hbox = {
+								visible = "[And(And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_zollverein').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_zollverein').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_customs_law').IsSet), Not(GetGlobalVariable('PD_chron_zollverein_founded').IsSet))]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_customs_law').GetValue|0]"
+								}
+							}
+							# The year it happened (M3.10): the chronicle, set once by
+							# PD_chronicle_record; GetGlobalVariable returns a Scope with IsSet and
+							# GetValue (data_types_script.txt:28, :3427, :3292).
+							text_single = {
+								fontsize = 14
+								visible = "[GetGlobalVariable('PD_chron_zollverein_founded').IsSet]"
+								raw_text = "[GetGlobalVariable('PD_chron_zollverein_founded').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
+					}
+
+
+					hbox = {
+						layoutpolicy_horizontal = expanding
+						spacing = 6
+						tooltip = "PD_pa_chapter_3_tt"
+						text_single = {
+							fontsize = 15
+							text = "PD_pa_banner_3"
+							default_format = "#T"
+						}
+						# the chapter is finished: vanilla's green check
+						icon = {
+							size = { 18 18 }
+							visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_chapter_3_done').IsSet]"
+							texture = "gfx/interface/icons/disasters/end_requirements_green.dds"
+						}
+						expand = {}
+					}
+
+					pd_pa_road_row = {
+						blockoverride "pd_pa_road_tooltip" { tooltip = "PD_pa_beat_danish_war_tt" }
+						blockoverride "pd_pa_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_danish_war').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_danish_war').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_pa_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_danish_war').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_pa_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_danish_war').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_danish_war').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_pa_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_danish_war').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_pa_road_name" { text = "PD_pa_beat_danish_war" }
+						blockoverride "pd_pa_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_danish_war').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_danish_war').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_danish_war').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_danish_war').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_danish_war').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open, and no year of its own yet
+							hbox = {
+								visible = "[And(And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_danish_war').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_danish_war').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_danish_war').IsSet), Not(Or(GetGlobalVariable('PD_chron_peace_of_vienna_1864').IsSet, GetGlobalVariable('PD_chron_gastein').IsSet)))]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_danish_war').GetValue|0]"
+								}
+							}
+							# The year it happened (M3.10): the chronicle, set once by
+							# PD_chronicle_record; GetGlobalVariable returns a Scope with IsSet and
+							# GetValue (data_types_script.txt:28, :3427, :3292).
+							text_single = {
+								fontsize = 14
+								visible = "[GetGlobalVariable('PD_chron_peace_of_vienna_1864').IsSet]"
+								raw_text = "[GetGlobalVariable('PD_chron_peace_of_vienna_1864').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+							# The year it happened (M3.10): the chronicle, set once by
+							# PD_chronicle_record; GetGlobalVariable returns a Scope with IsSet and
+							# GetValue (data_types_script.txt:28, :3427, :3292).
+							text_single = {
+								fontsize = 14
+								visible = "[GetGlobalVariable('PD_chron_gastein').IsSet]"
+								raw_text = "[GetGlobalVariable('PD_chron_gastein').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
+					}
+
+					pd_pa_road_row = {
+						blockoverride "pd_pa_road_tooltip" { tooltip = "PD_pa_beat_war_1866_tt" }
+						blockoverride "pd_pa_road_done" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_war_1866').GetValue, '(CFixedPoint)2'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_war_1866').GetValue, '(CFixedPoint)3'))]" }
+						blockoverride "pd_pa_road_current" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_war_1866').GetValue, '(CFixedPoint)1')]" }
+						blockoverride "pd_pa_road_pending" { visible = "[Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_war_1866').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_war_1866').GetValue, '(CFixedPoint)4'))]" }
+						blockoverride "pd_pa_road_failed" { visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_war_1866').GetValue, '(CFixedPoint)5')]" }
+						blockoverride "pd_pa_road_name" { text = "PD_pa_beat_war_1866" }
+						blockoverride "pd_pa_road_value" {
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_war_1866').GetValue, '(CFixedPoint)1')]"
+								text = "PD_pa_state_current"
+								default_format = "#Y"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_war_1866').GetValue, '(CFixedPoint)2')]"
+								text = "PD_pa_state_done"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_war_1866').GetValue, '(CFixedPoint)3')]"
+								text = "PD_pa_state_settled"
+								default_format = "#G"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_war_1866').GetValue, '(CFixedPoint)4')]"
+								text = "PD_pa_state_passed"
+								default_format = "#subtle_name"
+							}
+							text_single = {
+								fontsize = 14
+								visible = "[EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_war_1866').GetValue, '(CFixedPoint)5')]"
+								text = "PD_pa_state_failed"
+								default_format = "#R"
+							}
+							# when it comes in this game: only while ahead or open, and no year of its own yet
+							hbox = {
+								visible = "[And(And(And(Or(EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_war_1866').GetValue, '(CFixedPoint)0'), EqualTo_CFixedPoint(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_beat_war_1866').GetValue, '(CFixedPoint)1')), GetGlobalVariable('PD_year_federal_execution').IsSet), Not(GetGlobalVariable('PD_chron_prague').IsSet)), Not(SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_war_1866_rematch').IsSet))]"
+								spacing = 4
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									text = "PD_am_word_from"
+								}
+								text_single = {
+									fontsize = 14
+									default_format = "#subtle_name"
+									raw_text = "[GetGlobalVariable('PD_year_federal_execution').GetValue|0]"
+								}
+							}
+							# The fix of the panels review's F3: a lost first war puts the beat back to
+							# ahead for the ten years of its rematch, and the row's year has passed.
+							text_single = {
+								fontsize = 14
+								default_format = "#subtle_name"
+								visible = "[SituationView.GetActiveSituation.GetSituation.MakeScope.GetVariable('PD_s2_war_1866_rematch').IsSet]"
+								text = "PD_pa_word_rematch"
+							}
+							# The year it happened (M3.10): the chronicle, set once by
+							# PD_chronicle_record; GetGlobalVariable returns a Scope with IsSet and
+							# GetValue (data_types_script.txt:28, :3427, :3292).
+							text_single = {
+								fontsize = 14
+								visible = "[GetGlobalVariable('PD_chron_prague').IsSet]"
+								raw_text = "[GetGlobalVariable('PD_chron_prague').GetValue|0]"
+								default_format = "#subtle_name"
+							}
+						}
 					}
 				}
 			}

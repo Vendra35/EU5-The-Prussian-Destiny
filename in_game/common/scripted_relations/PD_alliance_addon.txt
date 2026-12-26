@@ -67,31 +67,27 @@ TRY_REPLACE:alliance = {
         }
 
 		# --- The Prussian Destiny: alliance locks (tools/gen_alliance_addon.py) ---
-		# They bind an AI protagonist only, and only while its situation runs. An
-		# alliance forbids war between its members, so an AI allied to its own
-		# targets would stall its situation for good; a human player picks their own
-		# allies. tag = never resolves c:TAG.
-		# Phase 1, the_prussian_ambition: an AI Brandenburg, with anyone at all.
+		# They bind an AI protagonist only, and only while its story runs; a human
+		# player picks their own allies. tag = never resolves c:TAG.
+		# The story: an AI Hohenzollern state on no player's side takes no ally from
+		# Stage 1's opening to Stage 3's end (PD_ai_protagonist_story_locked,
+		# PD_roles.txt): an ally's own war calls it in (called_in_offensively).
 		custom_tooltip = {
-			text = PD_alliance_lock_ambition_tt
+			text = PD_alliance_lock_story_tt
 			NOT = {
-				AND = {
-					is_situation_active = situation:the_prussian_ambition
-					OR = {
-						scope:actor = {
-							tag = BRA
-							is_ai = yes
-						}
-						scope:recipient = {
-							tag = BRA
-							is_ai = yes
-						}
+				OR = {
+					scope:actor = {
+						PD_ai_protagonist_story_locked = yes
+					}
+					scope:recipient = {
+						PD_ai_protagonist_story_locked = yes
 					}
 				}
 			}
 		}
-		# Phase 2, the_prussian_ascension: an AI Prussia, and the Emperor or anyone
-		# holding land it has to take.
+		# The Ascension (the_prussian_ascension): an AI Prussia, and the enemy of the war it
+		# is fighting (PD_s2_is_war_enemy, PD_roles.txt) - an alliance forbids war
+		# between its members, so an AI allied to its target would stall the stage.
 		custom_tooltip = {
 			text = PD_alliance_lock_ascension_tt
 			NOT = {
@@ -104,12 +100,7 @@ TRY_REPLACE:alliance = {
 								is_ai = yes
 							}
 							scope:recipient = {
-								OR = {
-									this = international_organization:hre.leader_country
-									has_presence_in = region:north_german_region
-									has_presence_in = area:prussia_area
-									has_presence_in = area:silesia_area
-								}
+								PD_s2_is_war_enemy = yes
 							}
 						}
 						AND = {
@@ -118,12 +109,7 @@ TRY_REPLACE:alliance = {
 								is_ai = yes
 							}
 							scope:actor = {
-								OR = {
-									this = international_organization:hre.leader_country
-									has_presence_in = region:north_german_region
-									has_presence_in = area:prussia_area
-									has_presence_in = area:silesia_area
-								}
+								PD_s2_is_war_enemy = yes
 							}
 						}
 					}
@@ -229,28 +215,24 @@ TRY_REPLACE:alliance = {
         }
 
 		# --- The Prussian Destiny: alliance locks (tools/gen_alliance_addon.py) ---
-		# They bind an AI protagonist only, and only while its situation runs. An
-		# alliance forbids war between its members, so an AI allied to its own
-		# targets would stall its situation for good; a human player picks their own
-		# allies. tag = never resolves c:TAG.
-		# Phase 1, the_prussian_ambition: an AI Brandenburg, with anyone at all.
+		# They bind an AI protagonist only, and only while its story runs; a human
+		# player picks their own allies. tag = never resolves c:TAG.
+		# The story: an AI Hohenzollern state on no player's side takes no ally from
+		# Stage 1's opening to Stage 3's end (PD_ai_protagonist_story_locked,
+		# PD_roles.txt): an ally's own war calls it in (called_in_offensively).
 		NOT = {
-			AND = {
-				is_situation_active = situation:the_prussian_ambition
-				OR = {
-					scope:first = {
-						tag = BRA
-						is_ai = yes
-					}
-					scope:second = {
-						tag = BRA
-						is_ai = yes
-					}
+			OR = {
+				scope:first = {
+					PD_ai_protagonist_story_locked = yes
+				}
+				scope:second = {
+					PD_ai_protagonist_story_locked = yes
 				}
 			}
 		}
-		# Phase 2, the_prussian_ascension: an AI Prussia, and the Emperor or anyone
-		# holding land it has to take.
+		# The Ascension (the_prussian_ascension): an AI Prussia, and the enemy of the war it
+		# is fighting (PD_s2_is_war_enemy, PD_roles.txt) - an alliance forbids war
+		# between its members, so an AI allied to its target would stall the stage.
 		NOT = {
 			AND = {
 				is_situation_active = situation:the_prussian_ascension
@@ -261,12 +243,7 @@ TRY_REPLACE:alliance = {
 							is_ai = yes
 						}
 						scope:second = {
-							OR = {
-								this = international_organization:hre.leader_country
-								has_presence_in = region:north_german_region
-								has_presence_in = area:prussia_area
-								has_presence_in = area:silesia_area
-							}
+							PD_s2_is_war_enemy = yes
 						}
 					}
 					AND = {
@@ -275,12 +252,7 @@ TRY_REPLACE:alliance = {
 							is_ai = yes
 						}
 						scope:first = {
-							OR = {
-								this = international_organization:hre.leader_country
-								has_presence_in = region:north_german_region
-								has_presence_in = area:prussia_area
-								has_presence_in = area:silesia_area
-							}
+							PD_s2_is_war_enemy = yes
 						}
 					}
 				}

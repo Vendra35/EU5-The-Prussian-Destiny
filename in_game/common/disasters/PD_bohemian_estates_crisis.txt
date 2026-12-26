@@ -1,24 +1,25 @@
 ﻿# THE BOHEMIAN ESTATES CRISIS
 #
-# A disaster for whoever rules Bohemia. It is CONTENT, not a lever: nothing
-# here names Prussia, the Ascension or Silesia, and there is no is_ai gate, so
+# A disaster for whoever rules Bohemia. It is CONTENT, not a lever: nothing in
+# its script names Prussia, the Ascension or Silesia (the comments do, to say
+# why), and there is no is_ai gate, so
 # a player and the AI live under the same rules. If it gives Prussia an opening
-# that is emergent - the Ascension's target gate is a strength ratio and this
-# makes Bohemia weaker. Do not couple it to that situation later.
+# that is emergent. (In 5.x the Ascension's target gate was a strength ratio
+# and this made Bohemia weaker; 6.0.0's Silesia beat reads no strength - its
+# settlement cedes an AI-held Silesia to an AI Prussia, PD_ascension_beats.txt.)
+# Do not couple it to that situation later.
 #
-# Two historical anchors, one per timeline rule (see docs/BOHEMIA-DISASTER.md):
-#   frontloaded      - the Bohemian Revolt, 1618-1620. Prague's governors go
-#                      out of a window, the estates depose their king, and
-#                      Ferdinand breaks them at the White Mountain.
-#   strict historical - the invasion of 1741-42. A Franco-Bavarian army takes
-#                      Prague and Charles Albert is crowned there, while Maria
-#                      Theresa fights for her inheritance. That is the actual
-#                      historical reason Silesia was takeable.
+# ONE historical anchor on every pace since 6.0.0 (see docs/BOHEMIA-DISASTER.md):
+# the invasion of 1741-42 and its aftermath to 1749. A French, Bavarian and
+# Saxon army takes Prague, Charles Albert is proclaimed king there and given
+# the estates' homage, and Maria Theresa, crowned in 1743, curbs the estates by
+# the Haugwitz reform of 1748-49. Its window is each pace's copy of 1740-48
+# (PD_bohemian_era_window). Until 6.0.0 a date line chose the Revolt of 1618
+# before 1650, so the fast pace always told 1618 in the Silesian years.
 #
-# The gate is LEGITIMACY, because ruler_religion is not a trigger and because
-# both anchors are legitimacy crises by definition - a king deposed, and a
-# rival crowned in the capital. It is also the fair condition: a Bohemia that
-# keeps its crown secure never sees this at all.
+# The gate is about the ESTATES, because ruler_religion is not a trigger: a
+# crown whose nobility has sworn to a rival is a crown in question. It is also
+# the fair condition: a Bohemia that keeps its estates content never sees this.
 
 PD_bohemian_estates_crisis = {
 
@@ -67,9 +68,10 @@ PD_bohemian_estates_crisis = {
 	# THE WEAKENING, and it has to be real.
 	#
 	# The first version of this block was bookkeeping - control, legitimacy,
-	# a manpower trim. None of it moved anything the Ascension's target gate
-	# reads, and that gate is the whole reason a weak Bohemia matters:
-	# defensive_alliance_strength is "the nation WITH all countries giving
+	# a manpower trim. None of it moved anything 5.x's Ascension target gate
+	# read, and that gate was then the reason a weak Bohemia mattered (6.0.0's
+	# Silesia beat reads no strength; the weakening stays as the crisis's own
+	# history): defensive_alliance_strength is "the nation WITH all countries giving
 	# defensive support" (triggers.log:3577), and relative_military_strength
 	# is the army. Legitimacy and gold are in neither term.
 	#
@@ -94,14 +96,13 @@ PD_bohemian_estates_crisis = {
 		# THE ALLIANCES GO FIRST, and this is the change that matters.
 		#
 		# defensive_alliance_strength sums the nation AND everyone who can be
-		# called in to defend it, so a Bohemia with two solid allies fails the
-		# Ascension's gate for the whole game no matter how badly its own
-		# realm is doing. Nothing else in this disaster could reach that term.
+		# called in to defend it, so a Bohemia with two solid allies failed 5.x's
+		# Ascension gate for the whole game no matter how badly its own realm
+		# was doing. Nothing else in this disaster could reach that term.
 		#
-		# It is also the history. In 1618 the estates deposed their king and
-		# the Protestant Union declined to fight for the man they elected in
-		# his place; in 1741 half the Bohemian nobility swore to a rival
-		# claimant. Nobody stays bound to a crown that may not be a crown next
+		# It is also the history. In 1741 a good part of the Bohemian nobility
+		# swore homage to a rival claimant, and powers that had promised to
+		# respect the Pragmatic Sanction broke it. Nobody stays bound to a crown that may not be a crown next
 		# year. This names no one and benefits no one in particular - every
 		# neighbour gains the same opening, and a player holding Bohemia pays
 		# the same price.
@@ -134,19 +135,11 @@ PD_bohemian_estates_crisis = {
 			name = PD_boh_crisis_months
 			value = 0
 		}
-		# Which crisis, by DATE rather than by game rule, so the text always
-		# suits the century it fires in. Under the windows above this is the
-		# revolt in frontloaded and the foreign claimant in strict, but it
-		# stays right if a campaign runs long or short.
-		if = {
-			limit = {
-				current_date < 1650.1.1
-			}
-			trigger_event_non_silently = pd_bohemia.1
-		}
-		else = {
-			trigger_event_non_silently = pd_bohemia.2
-		}
+		# The crisis of 1741 on every pace (6.0.0): a beat tells its own real
+		# period, and the window above is each pace's copy of 1740-48. Until
+		# 6.0.0 a date line chose the Revolt of 1618 (pd_bohemia.1, removed)
+		# before 1650, which the fast pace's window always was.
+		trigger_event_non_silently = pd_bohemia.2
 		# The neighbours hear of it. No mention of who benefits.
 		every_country = {
 			limit = {
@@ -155,7 +148,7 @@ PD_bohemian_estates_crisis = {
 				# cannot govern itself is continental news, and hearing it from
 				# everywhere is part of what stops this reading as a private
 				# message to Prussia.
-				has_presence_in = continent:europe
+				PD_holds_land_in_continent = { CONTINENT = europe }
 			}
 			trigger_event_non_silently = pd_bohemia.20
 		}

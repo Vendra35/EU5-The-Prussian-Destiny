@@ -1,0 +1,65 @@
+﻿# --- THE PRUSSIAN DESTINY - THE COURTS OF BERLIN AND KOENIGSBERG (6.0.0, release step 10) -----------------
+# Two rooms of our own behind the ruler and his court. A NEW object carrying the list's tag, as vanilla's own DLC adds its
+# rooms (dlc/D008_fate_of_the_phoenix/in_game/gfx/images/D008_images.txt:1-2): no vanilla file is copied. Seen in a game with a
+# probe's row (KB gui.a-mods-images-object-with-the-throne-room-tag-adds-a-court-row).
+# PRIORITY 18: above the north German rooms (10, 15), below the Emperor's hall (21, 00_images.txt) - a Hohenzollern on the
+# Empire's throne keeps the Empire's room. A scripted trigger in a row: vanilla's event_illustration_background_trigger.
+# THE PERIODS (said to the author on 2026-12-17): Berlin's is a royal hall of the Baroque, so it waits for the crown - before
+# it the electors keep vanilla's rooms; Koenigsberg's is the dukes' hall of the later 16th century.
+PD_courts = {
+	tag = "throne_room"
+
+	# Berlin, from the crown on: Prussia, the Confederation, Germany - the house's own state, a monarchy
+	illustration_image = {
+		texture_file = "gfx/interface/illustrations/PD/PD_court_berlin.dds"
+		priority = 18
+		scope = character
+		trigger = {
+			OR = {
+				is_ruler = yes
+				is_regent = yes
+				is_heir = yes
+				is_consort = yes
+				is_infant = yes
+				is_child = yes
+				is_adolescent = yes
+				is_courtier = yes
+				is_alive = no
+			}
+			employer ?= {
+				government_type = government_type:monarchy
+				PD_role_hohenzollern_state = yes
+				PD_is_german_protagonist = yes
+				capital = location:berlin
+			}
+		}
+	}
+
+	# Koenigsberg: the duke of Prussia, or the house's own state while its capital stands there
+	illustration_image = {
+		texture_file = "gfx/interface/illustrations/PD/PD_court_konigsberg.dds"
+		priority = 18
+		scope = character
+		trigger = {
+			OR = {
+				is_ruler = yes
+				is_regent = yes
+				is_heir = yes
+				is_consort = yes
+				is_infant = yes
+				is_child = yes
+				is_adolescent = yes
+				is_courtier = yes
+				is_alive = no
+			}
+			employer ?= {
+				government_type = government_type:monarchy
+				OR = {
+					PD_role_prussian_duke = yes
+					PD_role_hohenzollern_state = yes
+				}
+				capital = location:konigsberg
+			}
+		}
+	}
+}

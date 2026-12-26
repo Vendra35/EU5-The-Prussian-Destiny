@@ -15,10 +15,7 @@ PD_alliance_upkeep_cost = {
 			OR = {
 				AND = {
 					scope:first = {
-						OR = {
-							tag = NGC
-							tag = PRU
-						}
+						PD_is_german_protagonist = yes
 					}
 					scope:second = {
 						capital ?= {
@@ -28,10 +25,7 @@ PD_alliance_upkeep_cost = {
 				}
 				AND = {
 					scope:second = {
-						OR = {
-							tag = NGC
-							tag = PRU
-						}
+						PD_is_german_protagonist = yes
 					}
 					scope:first = {
 						capital ?= {
@@ -92,5 +86,617 @@ PD_bi_rival_score = {
 			is_neighbor_of = scope:pd_german_power
 		}
 		add = 30
+	}
+}
+
+# --- Stage 2 (6.0.0, M3.3) ---------------------------------------------------
+# How many locations of Silesia's 1742 footprint (PD_geo_silesia_1742) a
+# country holds itself: the Silesian war is fought on the largest holder
+# (scripted_effects/PD_ascension_beats.txt, order_by). A count by iterator,
+# every_owned_location = { limit add = 1 }: vanilla
+# script_values/high_kingship_values.txt:6; a named value as order_by: vanilla
+# colonial_charter_goals/expand_subject.txt:73.
+PD_s2_silesia_holding = {
+	every_owned_location = {
+		limit = {
+			PD_in_footprint = { GEO = PD_geo_silesia_1742 }
+		}
+		add = 1
+	}
+}
+
+# Vienna's price (6.0.0, M3.5b): five times the tax base of the country's own
+# locations in the 1815 west, its capital out - what Prussia pays a holder that
+# accepts the award. Vanilla prices land at five to six times its tax base
+# (events/DHE/flavor_ENG.txt:12863, x5; flavor_kni.txt:283, x6). Country scope.
+PD_s2_vienna_price = {
+	every_owned_location = {
+		limit = {
+			PD_in_footprint = { GEO = PD_geo_vienna_west }
+			NOT = {
+				is_capital = yes
+			}
+		}
+		add = {
+			value = location_tax_base
+			multiply = 5
+		}
+	}
+}
+
+# 1864 (6.0.0, M3.7): how many locations of Schleswig-Holstein with Lauenburg
+# (PD_geo_schleswig_holstein) a country holds itself - the war is fought on the
+# largest holder (PD_ascension_war_pick: order_by = PD_s2_<BEAT>_holding).
+PD_s2_danish_war_holding = {
+	every_owned_location = {
+		limit = {
+			PD_in_footprint = { GEO = PD_geo_schleswig_holstein }
+		}
+		add = 1
+	}
+}
+
+# The Neumark's price (6.0.0, M4.3): vanilla's own, four times the population of
+# the land that changes hands (flavor_brapru_teu.txt:84-103, the pawn's and the
+# buy-back's price), over the land PD_ambition_neumark_sell moves - the seller's
+# own Neumark locations and its AI subjects'. Country scope (the seller).
+# every_owned_location with add = population: vanilla
+# script_values/byz_values.txt:42; every_subject_or_below in a value:
+# high_kingship_values.txt:22.
+PD_neumark_sale_price = {
+	value = 0
+	every_owned_location = {
+		limit = {
+			PD_in_footprint = { GEO = PD_geo_neumark_1455 }
+		}
+		add = population
+	}
+	every_subject_or_below = {
+		limit = {
+			# M4.9 (D3): only the subjects whose land the sale moves (PD_roles.txt).
+			PD_s1_answered_for = { SELLER = scope:pd_neumark_seller HZ = scope:pd_s1_hz }
+		}
+		every_owned_location = {
+			limit = {
+				PD_in_footprint = { GEO = PD_geo_neumark_1455 }
+			}
+			add = population
+		}
+	}
+	multiply = 4
+}
+
+# --- The floor (6.0.0, M4.8; docs/M4-PLAN.md, the plan's A4) ---------------------
+# A location that carries NO tax costs 2.5 gold in every Stage 1 price below; a
+# taxed one five times its tax base, as before. Five times nothing let land pass
+# for next to nothing: run R-D's eight Westphalian locations, three of them
+# untaxed, cost 3.25 gold (10.75 with the floor). 2.5 is the mod's own number -
+# nothing measured sets it; every other number waits for the M4 test's logger.
+# The form: beside each sum a second pass over the same locations, its limit the
+# sum's own with location_tax_base <= 0 added (triggers.log:8980, location scope,
+# "<, <=, =, !=, >, >="; vanilla writes the trigger with > at
+# events/DHE/flavor_KOR.txt:770), adding a plain 2.5 (add = <number> in a
+# value's iterator: PD_s2_silesia_holding above). The AI net's award sums the
+# same price inline and carries the same second pass (PD_ambition_land_award,
+# PD_ambition_beats.txt). NOT Stage 2's Vienna price above: M3 is closed. A seat
+# none of whose land carries a tax is still not for sale
+# (PD_s1_land_holder_sells_whole, PD_roles.txt).
+
+# The co-enfeoffment's price (6.0.0, M4.5, decision 4 as F8 changed it): five
+# times the tax base of the duke's ducal ground, capital included - the price
+# Xanten (PD_xanten_price below) and Vienna (PD_s2_vienna_price) put on land, so a
+# right costs no more than the land it may one day bring. The first form, four
+# times the population (the Neumark's vanilla formula), cost 860 on the 1337 board,
+# about fourteen times what Xanten's land cost, and an AI Brandenburg paid it with
+# 31 loans (run Q-A). The sums of 1563 and 1569 are unsourced. Country scope (the
+# duke). PD_ambition_beats.txt writes it into a global while the beat is open, so
+# every card and the decision read one number. location_tax_base in a value:
+# PD_xanten_price.
+PD_coenfeoffment_price_now = {
+	value = 0
+	every_owned_location = {
+		limit = {
+			PD_in_footprint = { GEO = ducal_prussia_geography }
+		}
+		add = {
+			value = location_tax_base
+			multiply = 5
+		}
+	}
+	# The floor (M4.8): the same locations, 2.5 gold for each that carries no tax.
+	every_owned_location = {
+		limit = {
+			PD_in_footprint = { GEO = ducal_prussia_geography }
+			location_tax_base <= 0
+		}
+		add = 2.5
+	}
+}
+
+# The price as the cards and the decision read it (any scope; 0 while the beat
+# is closed). if with value = <variable>: vanilla
+# script_values/economy_satisfaction_target.txt:5.
+PD_coenfeoffment_price = {
+	value = 0
+	if = {
+		limit = {
+			has_global_variable = PD_s1_coenfeoffment_price
+		}
+		value = global_var:PD_s1_coenfeoffment_price
+	}
+}
+
+# Wehlau's price (6.0.0, M4.6; the author, 2026-11-08): what a player Brandenburg
+# below vanilla's strength test pays for the duke's sovereignty - the co-enfeoffment's,
+# five times the tax base of the ducal ground (PD_coenfeoffment_price_now), written
+# into a global while the beat is open (PD_s1_wehlau_set_price). Any scope; 0 while
+# the beat is closed. PD_coenfeoffment_price's form.
+PD_wehlau_price = {
+	value = 0
+	if = {
+		limit = {
+			has_global_variable = PD_s1_wehlau_price
+		}
+		value = global_var:PD_s1_wehlau_price
+	}
+}
+
+# Xanten's price (6.0.0, M4.5): five times the tax base of the land that passes -
+# the answering country's footprint locations and its AI subjects', capitals
+# kept - Vienna's own price (PD_s2_vienna_price above). Country scope (the one
+# who answers .135). every_subject_or_below in a value: PD_neumark_sale_price.
+# Since M4.6b a country that sells itself WHOLE (PD_s1_land_holder_sells_whole,
+# PD_roles.txt: a small AI state seated in the footprint) is priced on ALL it holds,
+# its capital and its one location outside included - the answering country itself
+# and each such seat below it. The test reads scope:pd_s1_hz, which the card's
+# immediate saves and the cede, run from that card, reads; a reader without it gets the price of the
+# land alone (the exists guard, a sibling as vanilla writes it). owner ?= { } in a
+# location's limit inside a value: vanilla script_values/building_caps.txt:268. The
+# four prices below take the same limit.
+PD_xanten_price = {
+	value = 0
+	every_owned_location = {
+		limit = {
+			OR = {
+				AND = {
+					PD_in_footprint = { GEO = PD_geo_xanten_1614 }
+					NOT = {
+						is_capital = yes
+					}
+				}
+				owner ?= {
+					exists = scope:pd_s1_hz
+					PD_s1_land_holder_sells_whole = { GEO = PD_geo_xanten_1614 HZ = scope:pd_s1_hz }
+				}
+			}
+		}
+		add = {
+			value = location_tax_base
+			multiply = 5
+		}
+	}
+	# The floor (M4.8): the same locations, 2.5 gold for each that carries no tax.
+	every_owned_location = {
+		limit = {
+			OR = {
+				AND = {
+					PD_in_footprint = { GEO = PD_geo_xanten_1614 }
+					NOT = {
+						is_capital = yes
+					}
+				}
+				owner ?= {
+					exists = scope:pd_s1_hz
+					PD_s1_land_holder_sells_whole = { GEO = PD_geo_xanten_1614 HZ = scope:pd_s1_hz }
+				}
+			}
+			location_tax_base <= 0
+		}
+		add = 2.5
+	}
+	every_subject_or_below = {
+		limit = {
+			# M4.9 (D3): only the subjects whose land the sale moves (PD_roles.txt).
+			PD_s1_answered_for = { SELLER = scope:pd_land_cedant HZ = scope:pd_s1_hz }
+		}
+		every_owned_location = {
+			limit = {
+				OR = {
+					AND = {
+						PD_in_footprint = { GEO = PD_geo_xanten_1614 }
+						NOT = {
+							is_capital = yes
+						}
+					}
+					owner ?= {
+						exists = scope:pd_s1_hz
+						PD_s1_land_holder_sells_whole = { GEO = PD_geo_xanten_1614 HZ = scope:pd_s1_hz }
+					}
+				}
+			}
+			add = {
+				value = location_tax_base
+				multiply = 5
+			}
+		}
+		# The floor (M4.8): the same locations, 2.5 gold for each that carries no tax.
+		every_owned_location = {
+			limit = {
+				OR = {
+					AND = {
+						PD_in_footprint = { GEO = PD_geo_xanten_1614 }
+						NOT = {
+							is_capital = yes
+						}
+					}
+					owner ?= {
+						exists = scope:pd_s1_hz
+						PD_s1_land_holder_sells_whole = { GEO = PD_geo_xanten_1614 HZ = scope:pd_s1_hz }
+					}
+				}
+				location_tax_base <= 0
+			}
+			add = 2.5
+		}
+	}
+}
+
+# The Peace of Stockholm's price (M4.6): 5 x the tax base of the holder's footprint land and its AI
+# subjects', capitals kept - PD_xanten_price's form.
+PD_stockholm_price = {
+	value = 0
+	every_owned_location = {
+		limit = {
+			OR = {
+				AND = {
+					PD_in_footprint = { GEO = PD_geo_stockholm_1720 }
+					NOT = {
+						is_capital = yes
+					}
+				}
+				owner ?= {
+					exists = scope:pd_s1_hz
+					PD_s1_land_holder_sells_whole = { GEO = PD_geo_stockholm_1720 HZ = scope:pd_s1_hz }
+				}
+			}
+		}
+		add = {
+			value = location_tax_base
+			multiply = 5
+		}
+	}
+	# The floor (M4.8): the same locations, 2.5 gold for each that carries no tax.
+	every_owned_location = {
+		limit = {
+			OR = {
+				AND = {
+					PD_in_footprint = { GEO = PD_geo_stockholm_1720 }
+					NOT = {
+						is_capital = yes
+					}
+				}
+				owner ?= {
+					exists = scope:pd_s1_hz
+					PD_s1_land_holder_sells_whole = { GEO = PD_geo_stockholm_1720 HZ = scope:pd_s1_hz }
+				}
+			}
+			location_tax_base <= 0
+		}
+		add = 2.5
+	}
+	every_subject_or_below = {
+		limit = {
+			# M4.9 (D3): only the subjects whose land the sale moves (PD_roles.txt).
+			PD_s1_answered_for = { SELLER = scope:pd_land_cedant HZ = scope:pd_s1_hz }
+		}
+		every_owned_location = {
+			limit = {
+				OR = {
+					AND = {
+						PD_in_footprint = { GEO = PD_geo_stockholm_1720 }
+						NOT = {
+							is_capital = yes
+						}
+					}
+					owner ?= {
+						exists = scope:pd_s1_hz
+						PD_s1_land_holder_sells_whole = { GEO = PD_geo_stockholm_1720 HZ = scope:pd_s1_hz }
+					}
+				}
+			}
+			add = {
+				value = location_tax_base
+				multiply = 5
+			}
+		}
+		# The floor (M4.8): the same locations, 2.5 gold for each that carries no tax.
+		every_owned_location = {
+			limit = {
+				OR = {
+					AND = {
+						PD_in_footprint = { GEO = PD_geo_stockholm_1720 }
+						NOT = {
+							is_capital = yes
+						}
+					}
+					owner ?= {
+						exists = scope:pd_s1_hz
+						PD_s1_land_holder_sells_whole = { GEO = PD_geo_stockholm_1720 HZ = scope:pd_s1_hz }
+					}
+				}
+				location_tax_base <= 0
+			}
+			add = 2.5
+		}
+	}
+}
+
+# The Peace of Westphalia's price (M4.6): 5 x the tax base of the holder's footprint land and its AI
+# subjects', capitals kept - PD_xanten_price's form.
+PD_westphalia_price = {
+	value = 0
+	every_owned_location = {
+		limit = {
+			OR = {
+				AND = {
+					PD_in_footprint = { GEO = PD_geo_westphalia_1648 }
+					NOT = {
+						is_capital = yes
+					}
+				}
+				owner ?= {
+					exists = scope:pd_s1_hz
+					PD_s1_land_holder_sells_whole = { GEO = PD_geo_westphalia_1648 HZ = scope:pd_s1_hz }
+				}
+			}
+		}
+		add = {
+			value = location_tax_base
+			multiply = 5
+		}
+	}
+	# The floor (M4.8): the same locations, 2.5 gold for each that carries no tax.
+	every_owned_location = {
+		limit = {
+			OR = {
+				AND = {
+					PD_in_footprint = { GEO = PD_geo_westphalia_1648 }
+					NOT = {
+						is_capital = yes
+					}
+				}
+				owner ?= {
+					exists = scope:pd_s1_hz
+					PD_s1_land_holder_sells_whole = { GEO = PD_geo_westphalia_1648 HZ = scope:pd_s1_hz }
+				}
+			}
+			location_tax_base <= 0
+		}
+		add = 2.5
+	}
+	every_subject_or_below = {
+		limit = {
+			# M4.9 (D3): only the subjects whose land the sale moves (PD_roles.txt).
+			PD_s1_answered_for = { SELLER = scope:pd_land_cedant HZ = scope:pd_s1_hz }
+		}
+		every_owned_location = {
+			limit = {
+				OR = {
+					AND = {
+						PD_in_footprint = { GEO = PD_geo_westphalia_1648 }
+						NOT = {
+							is_capital = yes
+						}
+					}
+					owner ?= {
+						exists = scope:pd_s1_hz
+						PD_s1_land_holder_sells_whole = { GEO = PD_geo_westphalia_1648 HZ = scope:pd_s1_hz }
+					}
+				}
+			}
+			add = {
+				value = location_tax_base
+				multiply = 5
+			}
+		}
+		# The floor (M4.8): the same locations, 2.5 gold for each that carries no tax.
+		every_owned_location = {
+			limit = {
+				OR = {
+					AND = {
+						PD_in_footprint = { GEO = PD_geo_westphalia_1648 }
+						NOT = {
+							is_capital = yes
+						}
+					}
+					owner ?= {
+						exists = scope:pd_s1_hz
+						PD_s1_land_holder_sells_whole = { GEO = PD_geo_westphalia_1648 HZ = scope:pd_s1_hz }
+					}
+				}
+				location_tax_base <= 0
+			}
+			add = 2.5
+		}
+	}
+}
+
+# The Peace of Saint-Germain's price (M4.6): 5 x the tax base of the holder's footprint land and its AI
+# subjects', capitals kept - PD_xanten_price's form.
+PD_saint_germain_price = {
+	value = 0
+	every_owned_location = {
+		limit = {
+			OR = {
+				AND = {
+					PD_in_footprint = { GEO = PD_geo_saint_germain_1679 }
+					NOT = {
+						is_capital = yes
+					}
+				}
+				owner ?= {
+					exists = scope:pd_s1_hz
+					PD_s1_land_holder_sells_whole = { GEO = PD_geo_saint_germain_1679 HZ = scope:pd_s1_hz }
+				}
+			}
+		}
+		add = {
+			value = location_tax_base
+			multiply = 5
+		}
+	}
+	# The floor (M4.8): the same locations, 2.5 gold for each that carries no tax.
+	every_owned_location = {
+		limit = {
+			OR = {
+				AND = {
+					PD_in_footprint = { GEO = PD_geo_saint_germain_1679 }
+					NOT = {
+						is_capital = yes
+					}
+				}
+				owner ?= {
+					exists = scope:pd_s1_hz
+					PD_s1_land_holder_sells_whole = { GEO = PD_geo_saint_germain_1679 HZ = scope:pd_s1_hz }
+				}
+			}
+			location_tax_base <= 0
+		}
+		add = 2.5
+	}
+	every_subject_or_below = {
+		limit = {
+			# M4.9 (D3): only the subjects whose land the sale moves (PD_roles.txt).
+			PD_s1_answered_for = { SELLER = scope:pd_land_cedant HZ = scope:pd_s1_hz }
+		}
+		every_owned_location = {
+			limit = {
+				OR = {
+					AND = {
+						PD_in_footprint = { GEO = PD_geo_saint_germain_1679 }
+						NOT = {
+							is_capital = yes
+						}
+					}
+					owner ?= {
+						exists = scope:pd_s1_hz
+						PD_s1_land_holder_sells_whole = { GEO = PD_geo_saint_germain_1679 HZ = scope:pd_s1_hz }
+					}
+				}
+			}
+			add = {
+				value = location_tax_base
+				multiply = 5
+			}
+		}
+		# The floor (M4.8): the same locations, 2.5 gold for each that carries no tax.
+		every_owned_location = {
+			limit = {
+				OR = {
+					AND = {
+						PD_in_footprint = { GEO = PD_geo_saint_germain_1679 }
+						NOT = {
+							is_capital = yes
+						}
+					}
+					owner ?= {
+						exists = scope:pd_s1_hz
+						PD_s1_land_holder_sells_whole = { GEO = PD_geo_saint_germain_1679 HZ = scope:pd_s1_hz }
+					}
+				}
+				location_tax_base <= 0
+			}
+			add = 2.5
+		}
+	}
+}
+
+# Magdeburg Falls to Brandenburg's price (M4.6): 5 x the tax base of the holder's footprint land and its AI
+# subjects', capitals kept - PD_xanten_price's form.
+PD_magdeburg_price = {
+	value = 0
+	every_owned_location = {
+		limit = {
+			OR = {
+				AND = {
+					PD_in_footprint = { GEO = PD_geo_magdeburg_1680 }
+					NOT = {
+						is_capital = yes
+					}
+				}
+				owner ?= {
+					exists = scope:pd_s1_hz
+					PD_s1_land_holder_sells_whole = { GEO = PD_geo_magdeburg_1680 HZ = scope:pd_s1_hz }
+				}
+			}
+		}
+		add = {
+			value = location_tax_base
+			multiply = 5
+		}
+	}
+	# The floor (M4.8): the same locations, 2.5 gold for each that carries no tax.
+	every_owned_location = {
+		limit = {
+			OR = {
+				AND = {
+					PD_in_footprint = { GEO = PD_geo_magdeburg_1680 }
+					NOT = {
+						is_capital = yes
+					}
+				}
+				owner ?= {
+					exists = scope:pd_s1_hz
+					PD_s1_land_holder_sells_whole = { GEO = PD_geo_magdeburg_1680 HZ = scope:pd_s1_hz }
+				}
+			}
+			location_tax_base <= 0
+		}
+		add = 2.5
+	}
+	every_subject_or_below = {
+		limit = {
+			# M4.9 (D3): only the subjects whose land the sale moves (PD_roles.txt).
+			PD_s1_answered_for = { SELLER = scope:pd_land_cedant HZ = scope:pd_s1_hz }
+		}
+		every_owned_location = {
+			limit = {
+				OR = {
+					AND = {
+						PD_in_footprint = { GEO = PD_geo_magdeburg_1680 }
+						NOT = {
+							is_capital = yes
+						}
+					}
+					owner ?= {
+						exists = scope:pd_s1_hz
+						PD_s1_land_holder_sells_whole = { GEO = PD_geo_magdeburg_1680 HZ = scope:pd_s1_hz }
+					}
+				}
+			}
+			add = {
+				value = location_tax_base
+				multiply = 5
+			}
+		}
+		# The floor (M4.8): the same locations, 2.5 gold for each that carries no tax.
+		every_owned_location = {
+			limit = {
+				OR = {
+					AND = {
+						PD_in_footprint = { GEO = PD_geo_magdeburg_1680 }
+						NOT = {
+							is_capital = yes
+						}
+					}
+					owner ?= {
+						exists = scope:pd_s1_hz
+						PD_s1_land_holder_sells_whole = { GEO = PD_geo_magdeburg_1680 HZ = scope:pd_s1_hz }
+					}
+				}
+				location_tax_base <= 0
+			}
+			add = 2.5
+		}
 	}
 }
