@@ -1,7 +1,7 @@
 ﻿{
 	"name":	"The Prussian Destiny",
 	"id":	"prussiandestiny",
-	"version":	"6.0.0",
+	"version":	"6.0.1",
 	"supported_game_version":	"1.4.X",
 	"short_description":	"Brandenburg's road to a German Empire, by inheritance, purchase and treaty, and by war where those fail. Play it yourself, or play anyone else and watch an AI Prussia walk it.",
 	"tags":	["Diplomacy", "Events", "Gameplay", "Historical", "Military", "Overhaul"],

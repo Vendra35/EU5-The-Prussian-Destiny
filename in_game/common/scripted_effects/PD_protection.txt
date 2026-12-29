@@ -1976,7 +1976,7 @@ PD_state_made_whole = {
 #   - TOLD by cards .167 (the state raised again) and .168 (a tie cut): ordinary beats, to the
 #     players near - the giver's or the former overlord's player neighbours, the players who hold
 #     land in the north German region, and those among the Empire's members while it stands.
-# What ends a story here - the state gone for good - is told to every player of the world by card
+# What ends a story here - the state gone for good - is told to every player with land in Europe by card
 # .170, once a campaign, where the record is written (PD_story_end_tell, PD_telling.txt; the plan's
 # step 5), and the wait before it by card .171 to the players near (PD_state_wait_told).
 # NOT MEASURED, lines of probe round 20B (docs/M4-PLAN.md, "ROUND 20B's ARMS FOR THIS STEP"): a
@@ -2354,7 +2354,7 @@ PD_state_raise_again = {
 				name = PD_state_gone_for_good
 				value = yes
 			}
-			# The plan's step 5: the story's end told, to every player of the world, once a
+			# The plan's step 5: the story's end told, to every player with land in Europe, once a
 			# campaign (PD_story_end_tell, PD_telling.txt) - in a gap between two stages the
 			# only word there is.
 			PD_story_end_tell = { KIND = gone }
@@ -2473,7 +2473,7 @@ PD_state_raise_counted = {
 		}
 		# The plan's step 5 (the code review's M-4): the first counted month tells the players
 		# near why the story stands still, and by which year it ends (PD_state_wait_told,
-		# PD_telling.txt - card .171); the twelfth tells every player of the world that it has
+		# PD_telling.txt - card .171); the twelfth tells every player with land in Europe that it has
 		# ended (PD_story_end_tell - card .170, once a campaign).
 		if = {
 			limit = {

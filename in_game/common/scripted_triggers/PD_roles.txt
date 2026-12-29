@@ -1268,6 +1268,41 @@ PD_s1_state_fights_for_the_duchy = {
 	}
 }
 
+# A Hohenzollern state that holds already what Stage 1's opening card tells it to wait for (country scope; 6.0.1): the name of
+# Prussia, or Koenigsberg. Card .10's two buttons ask it, each the other's opposite.
+PD_s1_ahead_of_the_story = {
+	OR = {
+		tag = PRU
+		owns = location:konigsberg
+	}
+}
+
+# The state and the duke, or his overlord, face each other in vanilla's War of Religions (any scope; scope:pd_s1_hz, scope:pd_s1_duke and
+# scope:pd_s1_grantor saved; 6.0.1): the two cards of the inheritance say that this war does not end (PD_ambition_union_end_wars).
+PD_s1_faith_war_parts_the_duchy = {
+	trigger_if = {
+		limit = {
+			exists = scope:pd_s1_hz
+		}
+		scope:pd_s1_hz = {
+			in_war_of_casus_belli = casus_belli:cb_religious_superiority
+		}
+		OR = {
+			scope:pd_s1_duke ?= {
+				is_at_war_with = scope:pd_s1_hz
+				in_war_of_casus_belli = casus_belli:cb_religious_superiority
+			}
+			scope:pd_s1_grantor ?= {
+				is_at_war_with = scope:pd_s1_hz
+				in_war_of_casus_belli = casus_belli:cb_religious_superiority
+			}
+		}
+	}
+	trigger_else = {
+		always = no
+	}
+}
+
 # The AI protagonist that keeps its land (country scope; 6.0.0, M4.5, decision 9):
 # the Hohenzollern state - Brandenburg from the Ambition's opening (the
 # chronicle's PD_chron_ambition_opens, never removed), the Prussia, the
@@ -2150,8 +2185,8 @@ PD_state_alive_near = {
 # THE TELLING AND THE AUDIENCES: THE EDIT LIST" as "... THE PLAN READ: IN AND APPLIED" amended it;
 # the author's eight decisions of 2026-11-30) ------------------------------------------------------
 # His rule: THE MILESTONES - a stage opened or ended, the crown, the Confederation, the Empire, the
-# story ended - go to EVERY player of the world; THE ORDINARY BEATS to the players NEAR them. The
-# milestones' walks ask is_ai = no and their named exclusions alone (verify_pd.py's check
+# story ended - go to every player with land in Europe; THE ORDINARY BEATS to the players NEAR them. The
+# milestones' walks ask is_ai = no, land in Europe and their named exclusions alone (verify_pd.py's check
 # "milestones told" reads each against its table); the triggers below are what the ordinary beats
 # of Stage 2 and the exclusions ask.
 

@@ -18,7 +18,35 @@ pd_brandenburg.10 = {
 	image = "gfx/interface/illustrations/PD/PD_card_stage_1_opens.dds"
 	title = pd_brandenburg.10.title
 	historical_info = pd_brandenburg.10.historical_info
-	desc = pd_brandenburg.10.desc
+	# Three more faces (6.0.1): a player ahead of the story is not told that he rules a poor march.
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = {
+					tag = PRU
+				}
+				desc = pd_brandenburg.10.desc_prussia
+			}
+			triggered_desc = {
+				trigger = {
+					owns = location:konigsberg
+				}
+				desc = pd_brandenburg.10.desc_koenigsberg
+			}
+			triggered_desc = {
+				trigger = {
+					is_great_power = yes
+				}
+				desc = pd_brandenburg.10.desc_great
+			}
+			triggered_desc = {
+				trigger = {
+					always = yes
+				}
+				desc = pd_brandenburg.10.desc
+			}
+		}
+	}
 	trigger = {
 		# THE PROTECTION, step 1 (the edit list's P7): the ROLE, not the tag BRA - a
 		# Hohenzollern state that formed another country by vanilla's road before this date
@@ -31,17 +59,23 @@ pd_brandenburg.10 = {
 		PD_reached_ambition_opens = yes
 	}
 	fire_only_once = yes
+	# Two buttons, one effect: one of them always stands (each trigger is the other's opposite), for this card is the only road by
+	# which the stage opens.
 	option = {
 		name = pd_brandenburg.10.a
-		# 6.0.0 (release step 7): where the story can be followed from now on (.169 tells the others).
-		custom_tooltip = PD_chronicle_where_tt
-		# The page he plays from: which turn is open and what he can do (a stranger's read, 2026-12-23: the Chronicle only tells).
-		custom_tooltip = PD_open_turn_where_ambition_tt
-		add_prestige = 25
-		set_global_variable = {
-			name = prussian_ambition_active
-			value = yes
+		trigger = {
+			NOT = {
+				PD_s1_ahead_of_the_story = yes
+			}
 		}
+		PD_ambition_stage_opens = yes
+	}
+	option = {
+		name = pd_brandenburg.10.b
+		trigger = {
+			PD_s1_ahead_of_the_story = yes
+		}
+		PD_ambition_stage_opens = yes
 	}
 }
 
@@ -1315,6 +1349,13 @@ pd_brandenburg.138 = {
 			}
 			custom_tooltip = PD_s1_union_duke_vassal_tt
 		}
+		# The one war that does not end, said only where it runs between them (6.0.1).
+		if = {
+			limit = {
+				PD_s1_faith_war_parts_the_duchy = yes
+			}
+			custom_tooltip = PD_s1_union_faith_war_tt
+		}
 		if = {
 			limit = {
 				exists = scope:pd_s1_hz
@@ -1364,6 +1405,7 @@ pd_brandenburg.138 = {
 						PD_ambition_union_cleanup = yes
 					}
 				}
+				PD_ambition_union_not_taken = yes
 			}
 		}
 	}
@@ -1510,6 +1552,7 @@ pd_brandenburg.139 = {
 	option = {
 		name = pd_brandenburg.139.a
 		trigger = {
+			exists = scope:pd_s1_hz
 			exists = scope:pd_s1_duke
 		}
 		historical_option = yes
@@ -1559,6 +1602,13 @@ pd_brandenburg.139 = {
 			}
 			custom_tooltip = PD_s1_union_duke_vassal_tt
 		}
+		# The one war that does not end, said only where it runs between them (6.0.1).
+		if = {
+			limit = {
+				PD_s1_faith_war_parts_the_duchy = yes
+			}
+			custom_tooltip = PD_s1_union_faith_war_tt
+		}
 		if = {
 			limit = {
 				exists = scope:pd_s1_duke
@@ -1604,6 +1654,7 @@ pd_brandenburg.139 = {
 						PD_ambition_union_cleanup = yes
 					}
 				}
+				PD_ambition_union_not_taken = yes
 			}
 		}
 	}
@@ -1839,7 +1890,7 @@ pd_brandenburg.141 = {
 }
 
 # .142 The King in Prussia (PD_ambition_crown_told) - A MILESTONE since the plan's step 5: to
-# every player of the world, once a campaign, on every road by which the state comes to the name -
+# every player with land in Europe, once a campaign, on every road by which the state comes to the name -
 # the crown's beat tells it where it gives the name, the protection's monthly pulse everywhere else.
 pd_brandenburg.142 = {
 	type = country_event
@@ -3446,7 +3497,7 @@ pd_brandenburg.168 = {
 # saved by its sender and read behind its exists (.167's form).
 
 # .169 A House Gathers Its Inheritance - A MILESTONE: Stage 1 opens (the Prussian Ambition's
-# on_start), to every player of the world but the Hohenzollern state's own, whose card .10
+# on_start), to every player with land in Europe but the Hohenzollern state's own, whose card .10
 # opened the stage. Until this step a watching player was told nothing of it.
 pd_brandenburg.169 = {
 	type = country_event
@@ -3492,7 +3543,7 @@ pd_brandenburg.169 = {
 }
 
 # .170 The Road Ends - A MILESTONE: the story's end (PD_story_end_tell, PD_telling.txt), to every
-# player of the world but the one who has a card of his own for this end, ONCE AN END: in all but
+# player with land in Europe but the one who has a card of his own for this end, ONCE AN END: in all but
 # one corner once a campaign (a stage that opens after an end told re-arms it, PD_story_end_rearm).
 # Its text by the global its sender writes before the send, a global a kind, read by
 # has_global_variable, which asks no scope (the plan read's finding 10); the latch lets one kind
@@ -3629,7 +3680,7 @@ pd_brandenburg.171 = {
 # .172 The Inheritance Closes - A MILESTONE: Stage 1's years are over and no crown was won on
 # its road (the outcome "The Years Run Out", brandenburg_rise.txt). A STAGE ended, not the story:
 # the later stages still open for a Hohenzollern state that comes to the name of Prussia by its
-# own means. To every player of the world.
+# own means. To every player with land in Europe.
 pd_brandenburg.172 = {
 	type = country_event
 	outcome = negative
@@ -3816,7 +3867,23 @@ pd_brandenburg.200 = {
 	category = situation_event
 	title = pd_brandenburg.200.title
 	historical_info = pd_brandenburg.200.historical_info
-	desc = pd_brandenburg.200.desc
+	# A Silesia held whole already (6.0.1): PD_s2_silesia_holds_all, Prussia's and its subjects'.
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = {
+					PD_s2_silesia_holds_all = yes
+				}
+				desc = pd_brandenburg.200.desc_held
+			}
+			triggered_desc = {
+				trigger = {
+					always = yes
+				}
+				desc = pd_brandenburg.200.desc
+			}
+		}
+	}
 	#image = "gfx/interface/illustrations/situation/placeholder.dds"
 	# 6.0.0 (M3.2): no alliance break here any more - it broke a player's
 	# alliances too. An AI Prussia's war beats lock only the current war's
@@ -3954,8 +4021,8 @@ pd_brandenburg.205 = {
 
 # .206 "The Eagle Repelled", the onlookers' card for a failed Ascension, is RETIRED (the plan's
 # step 5, A3; the author's K6): its text said the Hohenzollern menace was "contained... for now",
-# and every road that sent it is the story's end. Card .170 tells each of them to every player of
-# the world. The id is not reused.
+# and every road that sent it is the story's end. Card .170 tells each of them to every player with
+# land in Europe. The id is not reused.
 
 # .207 Prussia's own card for a failed Ascension (PD_ascension_failure_effect), its text made
 # true in the plan's step 5: the Ascension is over and Blood and Iron does not open.
@@ -7395,13 +7462,14 @@ pd_brandenburg.306 = {
 		# The chronicle (6.0.0, M2.6): the year this happened, once.
 		PD_chronicle_record = { ID = versailles }
 		# The Empire - A MILESTONE (the plan's step 5, D6; the author's word of 2026-11-30):
-		# .318 to EVERY player of the world but the German power, whose own card this is.
+		# .318 to every player with land in Europe but the German power, whose own card this is.
 		# Until this step every player with land in Europe (the Stage 2-3 audiences of
 		# 2026-11-27; before them five regions). verify_pd.py's check "milestones told" holds
 		# the walk.
 		every_country = {
 			limit = {
 				is_ai = no
+				PD_holds_land_in_continent = { CONTINENT = europe }
 				NOT = {
 					this = root
 				}
@@ -7483,7 +7551,7 @@ pd_brandenburg.312 = {
 # Member: the AI outright, a player by the offer of .312. Then the strongest
 # southern member keeps Bavaria's reserved rights.
 pd_brandenburg.315 = {
-	# news: this card to the German power; a player state is offered .312 (below); an AI state's accession is told to every player of the world at the proclamation (.318, a milestone since the plan's step 5).
+	# news: this card to the German power; a player state is offered .312 (below); an AI state's accession is told to every player with land in Europe at the proclamation (.318, a milestone since the plan's step 5).
 	# player-safe: an independent AI only (PD_bi_member_candidate: is_subject = no); a player is offered .312.
 	type = country_event
 	outcome = positive
@@ -7892,7 +7960,7 @@ pd_brandenburg.317 = {
 }
 
 # The Empire proclaimed, to the other courts (M3.10): .306 is the German
-# power's own card; every player of the world hears of it here - A MILESTONE since
+# power's own card; every player with land in Europe hears of it here - A MILESTONE since
 # the plan's step 5, as .204, which tells of the Confederation of the North, is.
 pd_brandenburg.318 = {
 	type = country_event
@@ -7966,7 +8034,7 @@ pd_brandenburg.319 = {
 
 # --- THE PLAN's STEP 5, Stage 3's two (6.0.0; scripted_effects/PD_telling.txt) -----------------
 # .320 Blood and Iron - A MILESTONE: Stage 3 opens (Blood and Iron's on_start), to every player
-# of the world but the two courts, which have their own cards (.300 the German power, .301 the
+# with land in Europe but the two courts, which have their own cards (.300 the German power, .301 the
 # Rival). Fired from a lifecycle: it names no saved scope.
 pd_brandenburg.320 = {
 	type = country_event

@@ -886,8 +886,8 @@ on_pd_protection_pulse = {
 		# The plan's step 5 (its code review, M3): the crown is a MILESTONE on EVERY road. The crown's
 		# beat tells it where it gives the name, but a state whose beat has failed, or whose Stage 1
 		# is over, can still take the name by vanilla's own decision - and no card told that. So the
-		# month a state with the role carries the tag PRU, card .142 goes to every player of the
-		# world, once a campaign (PD_ambition_crown_told's latch, PD_ambition_beats.txt), for a
+		# month a state with the role carries the tag PRU, card .142 goes to every player with
+		# land in Europe, once a campaign (PD_ambition_crown_told's latch, PD_ambition_beats.txt), for a
 		# player's state as for an AI's.
 		if = {
 			limit = {

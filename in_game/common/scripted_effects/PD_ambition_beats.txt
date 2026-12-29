@@ -33,6 +33,19 @@
 # Every effect here runs in the situation's scope (its on_start, on_monthly and
 # outcomes). var:X = N in a limit: PD_ascension_beats.txt.
 
+# Stage 1 opened (country scope: the Hohenzollern state; card .10's two buttons, its only callers - 6.0.1).
+PD_ambition_stage_opens = {
+	# 6.0.0 (release step 7): where the story can be followed from now on (.169 tells the others).
+	custom_tooltip = PD_chronicle_where_tt
+	# The page he plays from: which turn is open and what he can do (a stranger's read, 2026-12-23: the Chronicle only tells).
+	custom_tooltip = PD_open_turn_where_ambition_tt
+	add_prestige = 25
+	set_global_variable = {
+		name = prussian_ambition_active
+		value = yes
+	}
+}
+
 PD_ambition_seed_beats = {
 	set_variable = { name = PD_beat_neumark value = 0 }
 	set_variable = { name = PD_beat_thorn value = 0 }
@@ -3183,6 +3196,11 @@ PD_ambition_union_offer = {
 
 # A state that takes the inheritance up while it fights the duke or his lord: the wars end as things stand, before the two
 # thrones are joined (.138.a and .139.a; scope:pd_s1_hz and scope:pd_s1_duke saved, scope:pd_s1_grantor where there is one).
+# NOT THE WAR OF RELIGIONS (6.0.1, a player's report of 2026-12-29): vanilla puts the leader of either league back into it the
+# next month (situations/war_of_religions.txt:205-237), against his new partner, and the union was gone that day - then .139 came
+# again a year later, and so on. Nothing need end there: a union forced across a running war takes the DUKE out of it and stands,
+# the state fights on (probe P601, two boards, 1.4.10; the law book's research/2026-12-29/pd-p601-measured-opus.md). Each foe is
+# asked by himself, both sides standing in a war of that casus belli (vanilla's own trigger, generic_actions/war_of_religions.txt:9).
 PD_ambition_union_end_wars = {
 	# news: the option's own hover.
 	scope:pd_s1_hz ?= {
@@ -3190,6 +3208,14 @@ PD_ambition_union_end_wars = {
 			limit = {
 				exists = scope:pd_s1_duke
 				is_at_war_with = scope:pd_s1_duke
+				NOT = {
+					AND = {
+						in_war_of_casus_belli = casus_belli:cb_religious_superiority
+						scope:pd_s1_duke = {
+							in_war_of_casus_belli = casus_belli:cb_religious_superiority
+						}
+					}
+				}
 			}
 			leave_all_wars_with = scope:pd_s1_duke
 		}
@@ -3200,12 +3226,61 @@ PD_ambition_union_end_wars = {
 						exists = scope:pd_s1_grantor
 					}
 					is_at_war_with = scope:pd_s1_grantor
+					NOT = {
+						AND = {
+							in_war_of_casus_belli = casus_belli:cb_religious_superiority
+							scope:pd_s1_grantor = {
+								in_war_of_casus_belli = casus_belli:cb_religious_superiority
+							}
+						}
+					}
 				}
 				trigger_else = {
 					always = no
 				}
 			}
 			leave_all_wars_with = scope:pd_s1_grantor
+		}
+	}
+}
+
+# The union that did not take on the card's day (6.0.1; cards .138.a and .139.a, after the make): a PLAYED state still at war with the duke
+# or his lord - the War of Religions, which no answer ends - is asked again the month that war is over, by the mark the tick reads
+# (PD_s1_union_waits_peace); without it the first question is the only one while the turn is open. A duke changed from a fiefdom in the middle
+# of such a war is not measured (probe P601 forced a vassal). NOT FOR A DUKE ON A PLAYER's SIDE: the tick would ask the state in his place.
+PD_ambition_union_not_taken = {
+	if = {
+		limit = {
+			exists = scope:pd_s1_hz
+			exists = scope:pd_s1_duke
+			scope:pd_s1_hz = {
+				is_ai = no
+				NOT = {
+					in_union_with = scope:pd_s1_duke
+				}
+			}
+			scope:pd_s1_duke = {
+				NOT = {
+					PD_s2_player_side = yes
+				}
+			}
+			PD_s1_state_fights_for_the_duchy = yes
+		}
+		situation:the_prussian_ambition = {
+			if = {
+				limit = {
+					trigger_if = {
+						limit = {
+							has_variable = PD_beat_union
+						}
+						var:PD_beat_union = 1
+					}
+					trigger_else = {
+						always = no
+					}
+				}
+				set_variable = { name = PD_s1_union_waits_peace value = 1 }
+			}
 		}
 	}
 }
@@ -3717,7 +3792,7 @@ PD_ambition_tick_union = {
 }
 
 # A PLAYED state's union that broke (each throne takes its own heir: union_sovereign_succession_law) is told and offered
-# again by .139, at most once a year, in his own war with the duke too (.139.a ends it, and says so), while both rights
+# again by .139, at most once a year, in his own war with the duke too (.139.a ends it, or takes the duke out of it, and says so), while both rights
 # stand and the crown is still to come - nothing told him that the
 # crown hung on it (the last whole read, 2026-12-23). BUT NOT IN THE WAR .162 SENT HIM TO: once Wehlau has failed he was
 # told to free or win the duchy himself, and a card in that war asks him to end it or to give the crown up for good; the
@@ -4714,7 +4789,7 @@ PD_ambition_crown_take = {
 # form_country in the state's scope, the old crown opener (c:BRA ?= { form_country }).
 PD_ambition_crown_absorb = {
 	# player-safe: the duke is an AI (a player's duke is never absorbed - the tick fails the beat), bound to the state and no third crown's subject; the state an AI on no player's side under the net, or the player who took the crown by .143.
-	# news: .142 to every player of the world, once a campaign (PD_ambition_crown_told - a milestone since the plan's step 5); vanilla's king_in_prussia.1 to the new Prussia.
+	# news: .142 to every player with land in Europe, once a campaign (PD_ambition_crown_told - a milestone since the plan's step 5); vanilla's king_in_prussia.1 to the new Prussia.
 	scope:pd_s1_duke = {
 		every_core_location = {
 			add_core = scope:pd_s1_hz
@@ -4798,7 +4873,7 @@ PD_ambition_crown_subject_terms = {
 }
 
 # .142 The King in Prussia - A MILESTONE (the plan's step 5, D2; the author's word of 2026-11-30):
-# to EVERY player of the world, once a campaign. Until this step it went to the players among the
+# to EVERY player with land in Europe (6.0.1; the world until then), once a campaign. Until this step it went to the players among the
 # state, the Emperor and the Baltic and north German courts, and on two roads to nobody: a state
 # that already carried the name when the crown's row came (PD_ambition_open_crown), and one that
 # came to it by its own means while the beat stood open (PD_ambition_tick_crown's branch that
@@ -4820,6 +4895,7 @@ PD_ambition_crown_told = {
 		every_country = {
 			limit = {
 				is_ai = no
+				PD_holds_land_in_continent = { CONTINENT = europe }
 			}
 			trigger_event_non_silently = pd_brandenburg.142
 		}

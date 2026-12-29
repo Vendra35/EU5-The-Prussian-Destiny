@@ -362,11 +362,12 @@ PD_ascension_victory_effect = {
 		}
 		# The Confederation - A MILESTONE (the plan's step 5, D4; the author's word of
 		# 2026-11-30, which reverses his D2 of 2026-11-27 for this card): .204 to EVERY player
-		# of the world but Prussia, whose own card is .205. Until this step: every country, AIs
+		# with land in Europe (6.0.1) but Prussia, whose own card is .205. Until this step: every country, AIs
 		# too, with land in five regions. verify_pd.py's check "milestones told" holds the walk.
 		every_country = {
 			limit = {
 				is_ai = no
+				PD_holds_land_in_continent = { CONTINENT = europe }
 				this != c:PRU
 			}
 			trigger_event_non_silently = pd_brandenburg.204
@@ -379,8 +380,8 @@ PD_ascension_victory_effect = {
 }
 
 # Every other ending (root: the situation; KIND one of lost, time, prussia_gone - the outcome that
-# calls it). Prussia, if it still stands, has its own card (.207); every other player of the
-# world gets the story's end, card .170, its text by the kind (PD_story_end_tell, PD_telling.txt;
+# calls it). Prussia, if it still stands, has its own card (.207); every other player with
+# land in Europe gets the story's end, card .170, its text by the kind (PD_story_end_tell, PD_telling.txt;
 # the plan's step 5, A2 and A3 - the author's K6). Card .206 "The Eagle Repelled", which went to
 # every country with land in five regions, AIs too, is RETIRED: its text "contained... for now" was
 # false on every road that sent it - Blood and Iron opens only from the Ascension's victory, so
@@ -459,7 +460,7 @@ PD_ascension_ngc_founding = {
 # (on_pd_ngc_open_door_pulse, five years).
 PD_ascension_ngc_federate_effect = {
 	# player-safe: an AI not on a player's side only (PD_s2_ngc_member_candidate wants a free state or a member of the Hansa, whose tie PD_leave_the_hansa cuts first, is_subject = no read after it); a player is offered .255.
-	# news: .204 to every player of the world but Prussia (a milestone since the plan's step 5); .255 to a player.
+	# news: .204 to every player with land in Europe but Prussia (a milestone since the plan's step 5); .255 to a player.
 	every_country = {
 		limit = {
 			PD_s2_ngc_member_candidate = yes
@@ -514,7 +515,7 @@ PD_ascension_ngc_federate_effect = {
 # scripted effect into a silent no-op.
 PD_leave_the_hansa = {
 	# player-safe: the joining country's own tie to the Hansa, a building country no one plays; called only where that country joins as a Federal Member - an AI by the founding or the open door, a player by his own answer to .255.
-	# news: the joining is told - .204 to every player of the world but Prussia, .259 per joiner at the open door, .255's own option to a player.
+	# news: the joining is told - .204 to every player with land in Europe but Prussia, .259 per joiner at the open door, .255's own option to a player.
 	if = {
 		limit = {
 			is_subject_type = hanseatic_member

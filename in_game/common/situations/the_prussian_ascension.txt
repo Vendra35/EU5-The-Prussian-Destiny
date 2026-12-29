@@ -225,13 +225,14 @@
 			}
 		}
 		# Stage 2 opens - A MILESTONE (the plan's step 5, D3; the author's word of 2026-11-30,
-		# which reverses his D2 of 2026-11-27 for this card): .201 to EVERY player of the world
+		# which reverses his D2 of 2026-11-27 for this card): .201 to EVERY player with land in Europe (6.0.1)
 		# but Prussia (.200 is its own) and the holder of Silesia, the first beat's ground, who
 		# is told it is first (.202). Until this step: every country, AIs too, with land in five
 		# regions. verify_pd.py's check "milestones told" holds the walk.
 		every_country = {
 			limit = {
 				is_ai = no
+				PD_holds_land_in_continent = { CONTINENT = europe }
 				this != c:PRU
 				NOT = {
 					PD_role_footprint_holder = { GEO = PD_geo_silesia_1742 }

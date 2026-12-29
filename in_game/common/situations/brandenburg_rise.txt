@@ -98,7 +98,7 @@
 				}
 			}
 		}
-		# The plan's step 5 (A2): the story's end told to every player of the world, once a
+		# The plan's step 5 (A2): the story's end told to every player with land in Europe, once a
 		# campaign (PD_story_end_tell, scripted_effects/PD_telling.txt - card .170). Under the
 		# settlements rule the protection has told it already when the state was given up, and
 		# this call is a no-op; with the rule off it is the only word. An outcome's immediate
@@ -167,12 +167,13 @@
 		# The plan's step 5 (the plan read's finding 4): A STAGE ended, not the story - the
 		# Prussian Ascension still opens for a Hohenzollern state that comes to the name of
 		# Prussia later (.299 asks the tag, the role and the date; nothing reads this outcome).
-		# A MILESTONE, card .172, to every player of the world; verify_pd.py's check
+		# A MILESTONE, card .172, to every player with land in Europe; verify_pd.py's check
 		# "milestones told" holds the walk.
 		immediate = {
 			every_country = {
 				limit = {
 					is_ai = no
+					PD_holds_land_in_continent = { CONTINENT = europe }
 				}
 				trigger_event_non_silently = pd_brandenburg.172
 			}
@@ -181,12 +182,13 @@
 	on_start = {
 		# The end told once an END, not once for ever (PD_story_end_rearm, PD_telling.txt).
 		PD_story_end_rearm = yes
-		# The plan's step 5 (D1): Stage 1 opens - A MILESTONE, card .169, to every player of
-		# the world but the Hohenzollern state's own, whose card .10 opened the stage
+		# The plan's step 5 (D1): Stage 1 opens - A MILESTONE, card .169, to every player with
+		# land in Europe (6.0.1) but the Hohenzollern state's own, whose card .10 opened the stage
 		# (verify_pd.py's check "milestones told" holds the walk).
 		every_country = {
 			limit = {
 				is_ai = no
+				PD_holds_land_in_continent = { CONTINENT = europe }
 				NOT = {
 					PD_role_hohenzollern_state = yes
 				}

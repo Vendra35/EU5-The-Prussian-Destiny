@@ -108,7 +108,7 @@ pd_brandenburg_dhe.3 = {
 # (pd_elector.12, tools/gen_electors.py) seats Frederick III on his own row;
 # this card is the crown, on the date table, whoever reigns.
 pd_brandenburg_dhe.12 = {
-	# news: none - a rank, not land: the crown itself is told by .142 to every player of the world, once a campaign, on every road by which the state comes to the name while the crown's beat is pending or open (PD_ambition_crown_told; the plan's step 5); a Prussia formed after that beat closed learns its rank from this card alone.
+	# news: none - a rank, not land: the crown itself is told by .142 to every player with land in Europe, once a campaign, on every road by which the state comes to the name while the crown's beat is pending or open (PD_ambition_crown_told; the plan's step 5); a Prussia formed after that beat closed learns its rank from this card alone.
 	type = country_event
 	outcome = positive
 	illustration_tags = {

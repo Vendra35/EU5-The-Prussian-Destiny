@@ -3,9 +3,10 @@
 # PLAN READ: IN AND APPLIED" amended it, and the author's eight decisions of 2026-11-30. His
 # rules: nothing ends the story of a player's game SILENTLY - the option that ends it says so, a
 # warning comes ahead of a date that can end it, the end is told (2026-11-29); a player who only
-# WATCHES an AI protagonist is told too; the MILESTONES go to every player of the world, the
-# ORDINARY BEATS to the players near them (2026-11-30).
-# THE MILESTONES, eight cards for seven moments, each sent by a walk whose limit is is_ai = no and
+# WATCHES an AI protagonist is told too; the MILESTONES go to every player with land in Europe, the
+# ORDINARY BEATS to the players near them (2026-11-30; Europe is the border since 6.0.1, his word of 2026-12-29: until then every
+# player of the world, and a player in Persia was told of a Prussia he never meets - the Prussian Chronicle stays open to him).
+# THE MILESTONES, eight cards for seven moments, each sent by a walk whose limit is is_ai = no, land in Europe and
 # its named exclusions alone (verify_pd.py's check "milestones told" holds each by its table):
 #   .169 Stage 1 opens            the Prussian Ambition's on_start (brandenburg_rise.txt)
 #   .142 the crown                PD_ambition_crown_told (PD_ambition_beats.txt), once a campaign: from
@@ -23,7 +24,7 @@
 # notice of the engine's own is a line of probe round 20B.
 
 # The story's end told (any scope; KIND one of gone, lost, time, prussia_gone, defeat, stalemate,
-# germany_gone). Card .170 to every player of the world but the one who has a card of his own for
+# germany_gone). Card .170 to every player with land in Europe but the one who has a card of his own for
 # this end (PD_story_end_own_card, PD_roles.txt), ONCE AN END: the global PD_story_end_told is the
 # latch, and only a stage that OPENS afterwards takes it away (PD_story_end_rearm below - a corner;
 # in every other game the card goes out once a campaign). The card's text is chosen by a global a
@@ -61,6 +62,7 @@ PD_story_end_tell = {
 		every_country = {
 			limit = {
 				is_ai = no
+				PD_holds_land_in_continent = { CONTINENT = europe }
 				NOT = {
 					PD_story_end_own_card = yes
 				}

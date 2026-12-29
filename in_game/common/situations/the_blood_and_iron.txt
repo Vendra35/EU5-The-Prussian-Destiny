@@ -180,7 +180,7 @@
 				has_global_variable = blood_and_iron_lost
 			}
 		}
-		# The plan's step 5 (A2): the story's end told to every player of the world but the
+		# The plan's step 5 (A2): the story's end told to every player with land in Europe but the
 		# two courts, which have their own cards (.307 the Rival, .308 the German power) -
 		# once a campaign (PD_story_end_tell, scripted_effects/PD_telling.txt - card .170).
 		immediate = {
@@ -207,7 +207,7 @@
 				}
 			}
 		}
-		# The plan's step 5 (A2): told to every player of the world, once a campaign.
+		# The plan's step 5 (A2): told to every player with land in Europe, once a campaign.
 		immediate = {
 			PD_story_end_tell = { KIND = germany_gone }
 		}
@@ -355,7 +355,7 @@
 			}
 		}
 		# The plan's step 5 (A2): until this step the stalemate closed the stage with no word
-		# to anyone. Told to every player of the world, the two courts among them - neither
+		# to anyone. Told to every player with land in Europe, the two courts among them - neither
 		# has a card of its own here - once a campaign; a player who decides for the German
 		# power was warned a year ahead (.321, on_monthly below).
 		immediate = {
@@ -499,14 +499,15 @@
 				trigger_event_non_silently = pd_brandenburg.300
 			}
 		}
-		# Stage 3 opens - A MILESTONE (the plan's step 5, D5): .320 to every player of the
-		# world but the two courts, which have their own cards - the German power as .300
+		# Stage 3 opens - A MILESTONE (the plan's step 5, D5): .320 to every player with
+		# land in Europe but the two courts, which have their own cards - the German power as .300
 		# above addresses it (PD_bi_opening_power, PD_roles.txt) and the Rival (.301, from
 		# PD_bi_choose_rival_effect). Until this step a bystander was told nothing.
 		# verify_pd.py's check "milestones told" holds the walk.
 		every_country = {
 			limit = {
 				is_ai = no
+				PD_holds_land_in_continent = { CONTINENT = europe }
 				NOT = {
 					PD_bi_opening_power = yes
 				}
